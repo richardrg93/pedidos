@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=27" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -173,7 +173,11 @@
                   <button type="button" class="tipo-tab" data-tipo="mesa">Mesa</button>
                   <button type="button" class="tipo-tab" data-tipo="envio">Envío</button>
                 </div>
-                <input type="text" id="cart-cliente" class="input" placeholder="Cliente / N° mesa" />
+                <label class="hora-lbl">
+                  <span>Nombre / N° mesa <strong style="color:#DC2626">*</strong></span>
+                  <input type="text" id="cart-cliente" class="input" placeholder="Nombre o N° de mesa" required />
+                  <span class="field-err" id="err-cart-cliente" hidden></span>
+                </label>
                 <div class="hora-row" id="cart-hora-wrap">
                   <label class="hora-lbl">
                     <span id="cart-hora-txt">Hora retiro</span>
@@ -307,7 +311,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
-        <span>v26 · Panel lateral de pedido</span>
+        <span>v27 · Nombre obligatorio</span>
       </footer>
     </div>
   </div>
@@ -463,6 +467,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=1"></script>
-  <script src="app.js?v=26"></script>
+  <script src="app.js?v=27"></script>
 </body>
 </html>

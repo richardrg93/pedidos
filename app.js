@@ -896,9 +896,30 @@
     renderPos();
   });
 
+  // Validación nombre obligatorio en carrito
+  const clearCartClienteErr = () => {
+    const inp = document.getElementById("cart-cliente");
+    const err = document.getElementById("err-cart-cliente");
+    if (inp) inp.classList.remove("input-invalid");
+    if (err) { err.hidden = true; err.textContent = ""; }
+  };
+  document.getElementById("cart-cliente").addEventListener("input", clearCartClienteErr);
+
   // Confirmar pedido (o sumar ítems a un pedido abierto sin cobrar)
   document.getElementById("btn-confirm-order").addEventListener("click", async () => {
     if (!cart.length) { toast("Agregá al menos un plato."); return; }
+    if (!appendingPedidoId) {
+      clearCartClienteErr();
+      const cliInp = document.getElementById("cart-cliente");
+      if (!cliInp.value.trim()) {
+        const err = document.getElementById("err-cart-cliente");
+        cliInp.classList.add("input-invalid");
+        if (err) { err.textContent = "Ingresá el nombre o N° de mesa."; err.hidden = false; }
+        cliInp.focus();
+        toast("Ingresá un nombre para confirmar el pedido.");
+        return;
+      }
+    }
     const btn = document.getElementById("btn-confirm-order");
     await runLocked("confirm-order", btn, "Guardando…", async () => {
       // MODO: Sumar ítems a un pedido existente sin cobrar (Cliente o Cajero/Mesero)
@@ -970,7 +991,7 @@
       // MODO CLIENTE (visitante sin login): envía por RPC segura a Supabase
       if (IS_GUEST_MODE) {
         if (!sbClient) { toast("Sin conexión al servidor."); return; }
-        const cliente = document.getElementById("cart-cliente").value.trim() || (URL_MESA ? `Mesa ${URL_MESA}` : "Cliente");
+        const cliente = document.getElementById("cart-cliente").value.trim();
         const nota = document.getElementById("cart-nota").value.trim();
         const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
         const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad }));
