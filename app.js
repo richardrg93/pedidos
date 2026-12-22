@@ -303,7 +303,7 @@
     if (cajaPill) {
       if (openC) {
         cajaPill.textContent = `Caja abierta · ${fmtDmy(openC.fecha_caja)}`;
-        cajaPill.style.background = "#2DB3A3";
+        cajaPill.style.background = "#E86A17";
       } else {
         cajaPill.textContent = "Sin caja abierta";
         cajaPill.style.background = "rgba(255,255,255,0.14)";
