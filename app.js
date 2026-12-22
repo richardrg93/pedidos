@@ -179,7 +179,7 @@
       authLbl.textContent = "Conectar nube";
       banner.hidden = false;
     }
-    const activos = getKitchenTandas().filter((t) => ["pendiente", "en_cocina", "listo"].includes(t.estado)).length;
+    const activos = getKitchenTandas().filter((t) => ["pendiente", "en_cocina"].includes(t.estado)).length;
     document.getElementById("nav-badge-com").textContent = activos;
     const abiertas = state.pedidos.filter((p) => !p.pagado && p.estado !== "cancelado").length;
     const ctaBadge = document.getElementById("nav-badge-cta");
@@ -370,10 +370,9 @@
     const byEst = {
       pendiente: allTandas.filter((t) => t.estado === "pendiente"),
       en_cocina: allTandas.filter((t) => t.estado === "en_cocina"),
-      listo: allTandas.filter((t) => t.estado === "listo"),
-      entregado: allTandas.filter((t) => t.estado === "entregado"),
+      listo: allTandas.filter((t) => t.estado === "listo" || t.estado === "entregado"),
     };
-    const activos = [...byEst.pendiente, ...byEst.en_cocina, ...byEst.listo];
+    const activos = [...byEst.pendiente, ...byEst.en_cocina];
 
     // Live counters in tabs
     const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
@@ -381,7 +380,6 @@
     setCnt("cnt-pendiente", byEst.pendiente.length);
     setCnt("cnt-en_cocina", byEst.en_cocina.length);
     setCnt("cnt-listo", byEst.listo.length);
-    setCnt("cnt-entregado", byEst.entregado.length);
 
     // Top kitchen alert banner
     const alertEl = document.getElementById("kitchen-alert");
@@ -404,12 +402,10 @@
       const p = t.pedido;
       const nextBtn =
         t.estado === "pendiente"
-          ? `<button type="button" class="btn btn-primary btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="en_cocina">A cocina</button>`
+          ? `<button type="button" class="btn btn-primary btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="en_cocina">Empezar</button>`
           : t.estado === "en_cocina"
-            ? `<button type="button" class="btn btn-ok btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="listo">Marcar listo</button>`
-            : t.estado === "listo"
-              ? `<button type="button" class="btn btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="entregado">Entregado</button>`
-              : "";
+            ? `<button type="button" class="btn btn-ok btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="listo">Listo ✓</button>`
+            : "";
       return `<div class="comanda-card ${esc(t.estado)}">
         <div class="comanda-head">
           <div>
@@ -434,7 +430,6 @@
       const sections = [
         ["pendiente", "Pendientes · por empezar", "warn", byEst.pendiente],
         ["en_cocina", "En cocina · preparando", "info", byEst.en_cocina],
-        ["listo", "Listos · para retirar / entregar", "ok", byEst.listo],
       ].filter(([, , , arr]) => arr.length > 0);
 
       container.innerHTML = sections
