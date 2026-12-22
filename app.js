@@ -375,26 +375,40 @@
       : `<div class="empty-state">No hay categorías cargadas.</div>`;
 
     const prodsEl = document.getElementById("carta-prods-list");
-    prodsEl.innerHTML = state.productos.length
-      ? state.productos
-          .map(
-            (p) => `<div class="grp-row">
-              <div class="grp-row-main">
-                <div class="grp-row-title">
-                  <span>${esc(p.nombre)}</span>
-                  ${p.disponible ? "" : `<span class="pill danger">Agotado</span>`}
-                </div>
-                <div class="grp-row-meta">${esc(catNameOf(p.categoria_id))}</div>
-              </div>
-              <div class="grp-row-right">
-                <strong class="money" style="font-size:14px">${fmtARS(p.precio)}</strong>
-                <button type="button" class="act-btn" data-edit-prod="${esc(p.id)}" title="Editar">✎</button>
-                <button type="button" class="act-btn danger" data-del-prod="${esc(p.id)}" title="Eliminar">✕</button>
-              </div>
-            </div>`
-          )
-          .join("")
-      : `<div class="empty-state">No hay productos cargados.</div>`;
+    if (!state.productos.length) {
+      prodsEl.innerHTML = `<div class="empty-state">No hay productos cargados.</div>`;
+    } else {
+      const renderProdRow = (p) => `<div class="grp-row">
+        <div class="grp-row-main">
+          <div class="grp-row-title">
+            <span>${esc(p.nombre)}</span>
+            ${p.disponible ? "" : `<span class="pill danger">Agotado</span>`}
+          </div>
+        </div>
+        <div class="grp-row-right">
+          <strong class="money" style="font-size:14px">${fmtARS(p.precio)}</strong>
+          <button type="button" class="act-btn" data-edit-prod="${esc(p.id)}" title="Editar">✎</button>
+          <button type="button" class="act-btn danger" data-del-prod="${esc(p.id)}" title="Eliminar">✕</button>
+        </div>
+      </div>`;
+
+      const groups = [];
+      state.categorias.forEach((c) => {
+        const items = state.productos.filter((p) => p.categoria_id === c.id);
+        if (items.length) groups.push([c.nombre, items]);
+      });
+      const uncat = state.productos.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
+      if (uncat.length) groups.push(["Sin categoría", uncat]);
+
+      prodsEl.innerHTML = groups
+        .map(([nombre, items], idx) => `<details class="grp-block" ${idx < 2 ? "open" : ""}>
+          <summary class="grp-head">
+            <span class="grp-head-left"><span>${esc(nombre)}</span><span class="pill neutral">${items.length}</span></span>
+          </summary>
+          <div class="grp-rows">${items.map(renderProdRow).join("")}</div>
+        </details>`)
+        .join("");
+    }
 
     document.getElementById("prod-cat").innerHTML = state.categorias
       .map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`)
