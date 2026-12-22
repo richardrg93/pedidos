@@ -859,7 +859,9 @@
   });
 
   const syncAddingMode = () => {
-    const ped = appendingPedidoId ? state.pedidos.find((x) => x.id === appendingPedidoId) : null;
+    const ped = appendingPedidoId
+      ? (IS_GUEST_MODE ? myGuestData.find((x) => x.id === appendingPedidoId) : state.pedidos.find((x) => x.id === appendingPedidoId))
+      : null;
     if (!ped) appendingPedidoId = null;
     const banner = document.getElementById("cart-adding-banner");
     const meta = document.querySelector(".cart-meta");
@@ -890,7 +892,27 @@
     if (!cart.length) { toast("Agregá al menos un plato."); return; }
     const btn = document.getElementById("btn-confirm-order");
     await runLocked("confirm-order", btn, "Guardando…", async () => {
-      // MODO: Sumar ítems a un pedido existente sin cobrar
+      // MODO: Sumar ítems a un pedido existente sin cobrar (Cliente o Cajero/Mesero)
+      if (appendingPedidoId && IS_GUEST_MODE) {
+        const ref = myGuestOrders.find((o) => o.id === appendingPedidoId);
+        if (!ref) { appendingPedidoId = null; syncAddingMode(); return; }
+        const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad }));
+        const { data, error } = await sbClient.rpc("cliente_agregar_items", {
+          p_id: ref.id,
+          p_token: ref.token,
+          p_items: rpcItems,
+        });
+        if (error || !data) { toast(error?.message || "No se pudo agregar a la cuenta."); return; }
+        appendingPedidoId = null;
+        cart = [];
+        syncAddingMode();
+        document.getElementById("cart-card").classList.remove("mobile-open");
+        renderPos();
+        await loadMyGuestOrders();
+        goView("micuenta");
+        toast(`Sumado al pedido #${data.numero} · Nuevo total ${fmtARS(data.total)}`);
+        return;
+      }
       if (appendingPedidoId) {
         const ped = state.pedidos.find((x) => x.id === appendingPedidoId);
         if (!ped) { appendingPedidoId = null; syncAddingMode(); return; }
@@ -1274,6 +1296,17 @@
       return;
     }
 
+    const addGuestBtn = e.target.closest("[data-guest-add]");
+    if (addGuestBtn) {
+      appendingPedidoId = addGuestBtn.dataset.guestAdd;
+      cart = [];
+      syncAddingMode();
+      goView("pos");
+      renderPos();
+      toast("Elegí lo que querés sumar a tu cuenta");
+      return;
+    }
+
     const addToPed = e.target.closest("[data-add-to-ped]");
     if (addToPed) {
       const p = state.pedidos.find((x) => x.id === addToPed.dataset.addToPed);
@@ -1505,7 +1538,15 @@
       listEl.innerHTML = `<div class="empty-state">No se encontraron pedidos activos.</div>`;
       return;
     }
-    listEl.innerHTML = myGuestData.map((p) => {
+    const totalPendGuest = myGuestData.filter((p) => !p.pagado).reduce((s, p) => s + Number(p.total || 0), 0);
+    const pendCountGuest = myGuestData.filter((p) => !p.pagado).length;
+    const headerSummary = pendCountGuest > 1
+      ? `<div class="summary-bar" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface-2);border-radius:10px;margin-bottom:12px;font-weight:800;color:var(--navy)">
+           <span>Total pendiente (${pendCountGuest} cuentas)</span>
+           <span class="money" style="font-size:16px">${fmtARS(totalPendGuest)}</span>
+         </div>`
+      : "";
+    listEl.innerHTML = headerSummary + myGuestData.map((p) => {
       const foodItems = (p.items || []).filter((i) => (i.destino || "cocina") === "cocina");
       let est = "listo";
       if (foodItems.some((i) => i.estado_cocina === "pendiente")) est = "pendiente";
@@ -1522,13 +1563,14 @@
           </div>
           ${buildTimelineHtml(p.items || [], p.pagado)}
           <div class="comanda-items">
-          ${(p.items || []).map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
-        </div>
-        <div class="comanda-total-bar">
-          <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `Pagado (${pmLabel(p.medio_pago)})` : "Pendiente de pago"}</span>
-          <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
-        </div>
-      </div>`;
+            ${(p.items || []).map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
+          </div>
+          <div class="comanda-total-bar">
+            <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `Pagado (${pmLabel(p.medio_pago)})` : "Pendiente de pago"}</span>
+            <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
+          </div>
+          ${!p.pagado ? `<div class="comanda-actions"><button type="button" class="btn btn-primary btn-sm" data-guest-add="${esc(p.id)}">+ Agregar a mi cuenta</button></div>` : ""}
+        </div>`;
     }).join("");
   };
 
