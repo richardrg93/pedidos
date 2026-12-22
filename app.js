@@ -2085,7 +2085,7 @@
         try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
         try {
           if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("Synaux Pedidos", { body: notifMsg, icon: "icon.svg" });
+            new Notification("Arte-Sano", { body: notifMsg, icon: "/icon.svg" });
           }
         } catch (_) {}
       }
