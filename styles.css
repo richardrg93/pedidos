@@ -824,8 +824,14 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
   font-size: 13.5px;
 }
 .act-btn:hover { background: #1E5086; }
+.act-btn.eye-on { background: var(--teal); }
+.act-btn.eye-on:hover { background: var(--teal-dark); }
+.act-btn.eye-off { background: #64748B; }
+.act-btn.eye-off:hover { background: #475569; }
 .act-btn.danger { background: #DC2626; }
 .act-btn.danger:hover { background: #B91C1C; }
+.grp-row.unavailable { opacity: 0.68; }
+.grp-row.unavailable .grp-row-title > span:first-child { text-decoration: line-through; }
 
 /* Inputs & Lists */
 .input {

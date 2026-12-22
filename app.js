@@ -731,15 +731,18 @@
     if (!state.productos.length) {
       prodsEl.innerHTML = `<div class="empty-state">No hay productos cargados.</div>`;
     } else {
-      const renderProdRow = (p) => `<div class="grp-row">
+      const eyeOpenSvg = `<svg class="ico-sm" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+      const eyeOffSvg = `<svg class="ico-sm" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+      const renderProdRow = (p) => `<div class="grp-row ${p.disponible ? "" : "unavailable"}">
         <div class="grp-row-main">
           <div class="grp-row-title">
             <span>${esc(p.nombre)}</span>
-            ${p.disponible ? "" : `<span class="pill danger">Agotado</span>`}
+            ${p.disponible ? "" : `<span class="pill danger">No disponible</span>`}
           </div>
         </div>
         <div class="grp-row-right">
           <strong class="money" style="font-size:14px">${fmtARS(p.precio)}</strong>
+          <button type="button" class="act-btn ${p.disponible ? "eye-on" : "eye-off"}" data-toggle-disp="${esc(p.id)}" title="${p.disponible ? "Ocultar (marcar no disponible)" : "Mostrar (marcar disponible)"}" aria-label="${p.disponible ? "Marcar no disponible" : "Marcar disponible"}">${p.disponible ? eyeOpenSvg : eyeOffSvg}</button>
           <button type="button" class="act-btn" data-edit-prod="${esc(p.id)}" title="Editar">✎</button>
           <button type="button" class="act-btn danger" data-del-prod="${esc(p.id)}" title="Eliminar">✕</button>
         </div>
@@ -1628,6 +1631,25 @@
         if (!(await sbDelete("categorias", id))) return;
         state.categorias = state.categorias.filter((x) => x.id !== id);
         saveLocal(); renderAll(); toast("Categoría eliminada");
+      });
+      return;
+    }
+
+    const toggleDisp = e.target.closest("[data-toggle-disp]");
+    if (toggleDisp) {
+      const id = toggleDisp.dataset.toggleDisp;
+      const p = state.productos.find((x) => x.id === id);
+      if (!p) return;
+      const nextVal = !Boolean(p.disponible);
+      await runLocked(`disp-${id}`, toggleDisp, "", async () => {
+        if (sbClient && sbUser && isUuid(p.id)) {
+          const { error } = await sbClient.from("productos").update({ disponible: nextVal }).eq("id", p.id);
+          if (error) { toast(`Error: ${error.message}`); return; }
+        }
+        p.disponible = nextVal;
+        saveLocal();
+        renderAll();
+        toast(nextVal ? `${p.nombre} disponible nuevamente ✓` : `${p.nombre} oculto (no disponible)`);
       });
       return;
     }
