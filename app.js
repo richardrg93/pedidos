@@ -114,7 +114,7 @@
   let comEstadoFilter = "activos";
   let ctaEstadoFilter = "abiertas";
   let privacyOn = localStorage.getItem(PRIV_KEY) === "1";
-  let currentRole = localStorage.getItem(ROLE_KEY) || "cajero";
+  let currentRole = localStorage.getItem(ROLE_KEY) || "encargado";
   let soundOn = localStorage.getItem(SOUND_KEY) === "1";
   let lastPendCount = null;
   let audioCtx = null;
@@ -996,7 +996,7 @@
       if (navigate) goView("pos");
       return;
     }
-    currentRole = ["mesero", "cocina", "cajero"].includes(role) ? role : "cajero";
+    currentRole = ["mesero", "cocina", "cajero", "encargado"].includes(role) ? role : "encargado";
     localStorage.setItem(ROLE_KEY, currentRole);
     document.body.dataset.role = currentRole;
     document.querySelectorAll("[data-set-role]").forEach((b) => {
@@ -1004,6 +1004,7 @@
     });
     if (navigate) {
       if (currentRole === "cocina") goView("comandas");
+      else if (currentRole === "cajero") goView("cuentas");
       else goView("pos");
     }
   };
@@ -1067,7 +1068,7 @@
       goView(prev, true);
       return;
     }
-    const home = IS_GUEST_MODE ? "pos" : (currentRole === "cocina" ? "comandas" : "pos");
+    const home = IS_GUEST_MODE ? "pos" : (currentRole === "cocina" ? "comandas" : currentRole === "cajero" ? "cuentas" : "pos");
     if (currentView !== home) {
       goView(home, true);
       return;
@@ -2017,7 +2018,8 @@
   const selectOperador = (u) => {
     activeStaff = u.nombre;
     localStorage.setItem(STAFF_KEY, activeStaff);
-    if (u.rol && u.rol !== "admin") applyRole(u.rol, false);
+    if (u.rol && u.rol !== "admin") applyRole(u.rol, true);
+    else applyRole("encargado", false);
     document.getElementById("modal-operador").hidden = true;
     updateBadges();
     toast(`Activo: ${activeStaff} ✓`);

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=44" />
+  <link rel="stylesheet" href="/styles.css?v=45" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -122,7 +122,8 @@
           <div class="role-pill-bar" id="role-pill-bar" title="Cambiar puesto actual">
             <button type="button" class="role-pill-btn" data-set-role="mesero">Mesero</button>
             <button type="button" class="role-pill-btn" data-set-role="cocina">Cocina</button>
-            <button type="button" class="role-pill-btn active" data-set-role="cajero">Cajero</button>
+            <button type="button" class="role-pill-btn" data-set-role="cajero">Cajero</button>
+            <button type="button" class="role-pill-btn active" data-set-role="encargado">Encargado</button>
           </div>
           <button type="button" class="top-pill staff-only" id="btn-operador" title="Cambiar persona activa">👤 <span id="top-op-lbl">Richard</span></button>
           <button type="button" class="top-pill icon-only" id="btn-privacy" title="Ocultar / mostrar montos" aria-label="Ocultar montos">
@@ -138,7 +139,8 @@
         <div class="role-sticky-btns">
           <button type="button" class="role-s-btn" data-set-role="mesero">Mesero</button>
           <button type="button" class="role-s-btn" data-set-role="cocina">Cocina</button>
-          <button type="button" class="role-s-btn active" data-set-role="cajero">Cajero</button>
+          <button type="button" class="role-s-btn" data-set-role="cajero">Cajero</button>
+          <button type="button" class="role-s-btn active" data-set-role="encargado">Encarg.</button>
         </div>
       </div>
 
@@ -337,7 +339,7 @@
         <span><strong>Arte-Sano</strong> · Creado por <strong>Synaux</strong></span>
         <span style="display:inline-flex;align-items:center;gap:12px">
           <a href="/admin" class="cliente-only foot-admin-link" hidden>Acceso local</a>
-          <span>v44</span>
+          <span>v45</span>
         </span>
       </footer>
     </div>
@@ -540,10 +542,11 @@
         <label>
           <span>Puesto</span>
           <select id="usr-rol" class="input">
-            <option value="cajero">Cajero</option>
-            <option value="cocina">Cocina</option>
-            <option value="mesero">Mesero</option>
-            <option value="admin">Admin</option>
+            <option value="mesero">Mesero (toma pedidos y ve cuentas)</option>
+            <option value="cocina">Cocina (solo comandas)</option>
+            <option value="cajero">Cajero (solo cobrar cuentas)</option>
+            <option value="encargado">Encargado (todos + balance del día)</option>
+            <option value="admin">Admin (acceso total)</option>
           </select>
         </label>
         <label>
@@ -577,6 +580,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=44"></script>
+  <script src="/app.js?v=45"></script>
 </body>
 </html>
