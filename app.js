@@ -429,14 +429,15 @@
       const inCartQty = cart.filter((c) => c.producto_id === p.id).reduce((s, c) => s + Number(c.cantidad || 0), 0);
       const isBarra = catDestinoOf(p.categoria_id) === "barra";
       const descHtml = IS_GUEST_MODE && p.descripcion ? `<div class="dish-desc">${esc(p.descripcion)}</div>` : "";
+      const catHtml = q ? `<div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>` : "";
       return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
         <div class="dish-name">${esc(p.nombre)}</div>
         ${descHtml}
         <div class="dish-foot">
           <span class="dish-price money">${fmtARS(p.precio)}</span>
-          ${inCartQty > 0 ? `<span class="dish-qty-badge">${inCartQty}</span>` : ""}
+          ${inCartQty > 0 ? `<span class="dish-qty-badge">${inCartQty}</span>` : `<span class="dish-add-icon" aria-hidden="true">+</span>`}
         </div>
-        <div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>
+        ${catHtml}
       </button>`;
     };
 

@@ -353,15 +353,15 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
   align-items: start;
 }
 .pos-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.cat-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 2px; }
+.cat-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }
 .cat-chip {
   border: 1.5px solid var(--border);
   background: #FFFFFF;
   color: var(--navy);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
-  padding: 7px 14px;
+  padding: 6px 12px;
   border-radius: 999px;
   white-space: nowrap;
   cursor: pointer;
@@ -400,29 +400,57 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
   background: var(--surface);
   border: 0;
   border-radius: var(--radius);
-  box-shadow: var(--shadow), inset 0 4px 0 var(--teal);
-  padding: 17px 15px 14px;
+  box-shadow: var(--shadow);
+  padding: 16px 15px 13px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 6px;
   text-align: left;
   cursor: pointer;
   position: relative;
+  overflow: hidden;
   transition: transform 0.1s, box-shadow 0.14s;
 }
-.dish-card:hover { box-shadow: 0 7px 22px rgba(21, 59, 100, 0.16), inset 0 4px 0 var(--navy); }
+.dish-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--teal);
+  transition: background 0.14s;
+}
+.dish-card:hover { box-shadow: 0 7px 22px rgba(21, 59, 100, 0.16); }
+.dish-card:hover::before { background: var(--navy); }
 .dish-card:active { transform: scale(0.98); }
-.dish-card.in-cart { box-shadow: var(--shadow), inset 0 4px 0 var(--mint), inset 0 0 0 2px var(--teal); }
-.dish-card.barra { box-shadow: var(--shadow), inset 0 4px 0 var(--mint); }
-.dish-name { font-size: 13px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.25; }
-.dish-desc { font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.3; opacity: 0.9; }
-.dish-cat { font-size: 11px; font-weight: 700; color: var(--muted); opacity: 0.82; }
-.dish-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.dish-price { font-family: "Space Grotesk", sans-serif; font-size: 20px; font-weight: 700; color: var(--navy); }
+.dish-card.in-cart { box-shadow: var(--shadow), inset 0 0 0 2px var(--teal); }
+.dish-card.in-cart::before { background: var(--mint); }
+.dish-card.barra::before { background: var(--mint); }
+.dish-name { font-size: 13.5px; font-weight: 800; color: var(--navy); text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.25; }
+.dish-desc { font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.32; }
+.dish-cat { font-size: 11px; font-weight: 700; color: var(--muted); opacity: 0.78; margin-top: 2px; }
+.dish-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 10px; }
+.dish-price { font-family: "Space Grotesk", sans-serif; font-size: 19px; font-weight: 700; color: var(--navy); }
+.dish-add-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--teal-dark);
+  font-size: 16px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: background 0.14s, color 0.14s;
+}
+.dish-card:hover .dish-add-icon { background: var(--teal); color: #FFFFFF; }
 .dish-qty-badge {
-  min-width: 24px;
-  height: 24px;
+  min-width: 26px;
+  height: 26px;
   border-radius: 999px;
   background: var(--teal);
   color: #FFFFFF;
@@ -454,6 +482,7 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
   justify-content: space-between;
 }
 .cart-head h2 { margin: 0; font-size: 15.5px; color: #FFFFFF; }
+#btn-cart-close-mob { display: none; }
 .adding-banner {
   display: flex;
   align-items: center;
@@ -1068,6 +1097,7 @@ details[open] > summary.grp-head .grp-head-left::before { transform: rotate(45de
     display: none;
   }
   .cart-card.mobile-open { display: flex; }
+  .cart-card.mobile-open #btn-cart-close-mob { display: inline-flex; align-items: center; justify-content: center; }
   .cart-card.mobile-open .cart-head { padding-top: calc(13px + env(safe-area-inset-top)); }
   .cart-card.mobile-open .cart-items { flex: 1; max-height: none; overflow-y: auto; }
   .cart-card.mobile-open .cart-foot { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
