@@ -371,23 +371,44 @@
       return true;
     });
 
+    const renderDishCard = (p) => {
+      const inCart = cart.find((c) => c.producto_id === p.id);
+      const isBarra = catDestinoOf(p.categoria_id) === "barra";
+      return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${inCart ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
+        <div class="dish-name">${esc(p.nombre)}</div>
+        <div class="dish-foot">
+          <span class="dish-price money">${fmtARS(p.precio)}</span>
+          ${inCart ? `<span class="dish-qty-badge">${inCart.cantidad}</span>` : ""}
+        </div>
+        <div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>
+      </button>`;
+    };
+
     const grid = document.getElementById("pos-menu-grid");
-    grid.innerHTML = list.length
-      ? list
-          .map((p) => {
-            const inCart = cart.find((c) => c.producto_id === p.id);
-            const isBarra = catDestinoOf(p.categoria_id) === "barra";
-            return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${inCart ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
-              <div class="dish-name">${esc(p.nombre)}</div>
-              <div class="dish-foot">
-                <span class="dish-price money">${fmtARS(p.precio)}</span>
-                ${inCart ? `<span class="dish-qty-badge">${inCart.cantidad}</span>` : ""}
-              </div>
-              <div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>
-            </button>`;
-          })
-          .join("")
-      : `<div class="empty-state" style="grid-column:1/-1">No hay platos para mostrar.</div>`;
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">No hay platos para mostrar.</div>`;
+    } else if (!activeCatFilter && !q) {
+      const sections = [];
+      state.categorias.forEach((c) => {
+        const items = list.filter((p) => p.categoria_id === c.id);
+        if (items.length) sections.push({ nombre: c.nombre, destino: c.destino || "cocina", items });
+      });
+      const uncat = list.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
+      if (uncat.length) sections.push({ nombre: "Sin categoría", destino: "cocina", items: uncat });
+      grid.innerHTML = sections
+        .map(
+          (s) => `<div class="menu-cat-section">
+            <div class="menu-cat-head ${s.destino === "barra" ? "barra" : ""}">
+              <span>${esc(s.nombre)}</span>
+              <span class="pill">${s.items.length}</span>
+            </div>
+            <div class="menu-grid">${s.items.map(renderDishCard).join("")}</div>
+          </div>`
+        )
+        .join("");
+    } else {
+      grid.innerHTML = list.map(renderDishCard).join("");
+    }
 
     renderCart();
   };

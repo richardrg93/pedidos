@@ -307,6 +307,27 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 12px;
 }
+.menu-cat-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  grid-column: 1 / -1;
+}
+.menu-cat-section + .menu-cat-section { margin-top: 8px; }
+.menu-cat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  background: var(--navy);
+  color: #FFFFFF;
+  border-radius: 9px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.menu-cat-head.barra { background: var(--teal); }
+.menu-cat-head .pill { background: rgba(255, 255, 255, 0.22); color: #FFFFFF; }
 .dish-card {
   background: var(--surface);
   border: 0;
