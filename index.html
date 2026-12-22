@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
@@ -24,12 +24,6 @@
           <div class="brand-name">Synaux Pedidos</div>
           <div class="brand-sub">Órdenes y comandas</div>
         </div>
-      </div>
-
-      <div class="role-switch-side" id="role-switch-side">
-        <button type="button" class="role-btn" data-set-role="mesero">Mesero</button>
-        <button type="button" class="role-btn" data-set-role="cocina">Cocina</button>
-        <button type="button" class="role-btn active" data-set-role="cajero">Cajero</button>
       </div>
 
       <nav class="nav">
@@ -83,6 +77,16 @@
           <button type="button" class="top-pill" id="btn-auth-modal">☁️ <span id="top-auth-lbl">Conectar nube</span></button>
         </div>
       </header>
+
+      <!-- Barra de puesto SIEMPRE visible en celular -->
+      <div class="role-sticky-bar" id="role-sticky-bar">
+        <span class="role-sticky-lbl">Puesto:</span>
+        <div class="role-sticky-btns">
+          <button type="button" class="role-s-btn" data-set-role="mesero">Mesero</button>
+          <button type="button" class="role-s-btn" data-set-role="cocina">Cocina</button>
+          <button type="button" class="role-s-btn active" data-set-role="cajero">Cajero</button>
+        </div>
+      </div>
 
       <main class="content">
         <div class="demo-banner" id="demo-banner" hidden>
@@ -229,7 +233,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
-        <span>v11 · Cocina + Cuentas</span>
+        <span>v12 · Puesto visible + Estados</span>
       </footer>
     </div>
   </div>
@@ -386,6 +390,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=1"></script>
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

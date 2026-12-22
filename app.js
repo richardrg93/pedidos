@@ -432,13 +432,13 @@
         return;
       }
       const sections = [
-        ["pendiente", "Pendientes", "warn", byEst.pendiente],
-        ["en_cocina", "En cocina", "info", byEst.en_cocina],
-        ["listo", "Listos para retirar", "ok", byEst.listo],
+        ["pendiente", "Pendientes · por empezar", "warn", byEst.pendiente],
+        ["en_cocina", "En cocina · preparando", "info", byEst.en_cocina],
+        ["listo", "Listos · para retirar / entregar", "ok", byEst.listo],
       ].filter(([, , , arr]) => arr.length > 0);
 
       container.innerHTML = sections
-        .map(([, label, cls, arr]) => `<details class="com-group" open>
+        .map(([estKey, label, cls, arr]) => `<details class="com-group ${estKey}" open>
           <summary class="com-group-head">
             <span class="grp-head-left"><span>${label}</span><span class="pill ${cls}">${arr.length}</span></span>
           </summary>
