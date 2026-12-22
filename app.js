@@ -313,15 +313,14 @@
       ? list
           .map((p) => {
             const inCart = cart.find((c) => c.producto_id === p.id);
-            return `<button type="button" class="dish-card ${inCart ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
-              <div>
-                <div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>
-                <div class="dish-name">${esc(p.nombre)}</div>
-              </div>
+            const isBarra = catDestinoOf(p.categoria_id) === "barra";
+            return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${inCart ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
+              <div class="dish-name">${esc(p.nombre)}</div>
               <div class="dish-foot">
                 <span class="dish-price money">${fmtARS(p.precio)}</span>
                 ${inCart ? `<span class="dish-qty-badge">${inCart.cantidad}</span>` : ""}
               </div>
+              <div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>
             </button>`;
           })
           .join("")

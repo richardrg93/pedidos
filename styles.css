@@ -292,24 +292,25 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
   background: var(--surface);
   border: 0;
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 14px;
+  box-shadow: var(--shadow), inset 0 4px 0 var(--teal);
+  padding: 17px 15px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   text-align: left;
   cursor: pointer;
   position: relative;
   transition: transform 0.1s, box-shadow 0.14s;
 }
-.dish-card:hover { box-shadow: 0 6px 20px rgba(21, 59, 100, 0.14); }
+.dish-card:hover { box-shadow: 0 7px 22px rgba(21, 59, 100, 0.16), inset 0 4px 0 var(--navy); }
 .dish-card:active { transform: scale(0.98); }
-.dish-card.in-cart { box-shadow: var(--shadow), inset 0 0 0 2px var(--teal); }
-.dish-name { font-size: 14px; font-weight: 800; color: var(--navy); line-height: 1.25; }
-.dish-cat { font-size: 11px; font-weight: 700; color: var(--muted); }
+.dish-card.in-cart { box-shadow: var(--shadow), inset 0 4px 0 var(--mint), inset 0 0 0 2px var(--teal); }
+.dish-card.barra { box-shadow: var(--shadow), inset 0 4px 0 var(--mint); }
+.dish-name { font-size: 13px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.25; }
+.dish-cat { font-size: 11px; font-weight: 700; color: var(--muted); opacity: 0.82; }
 .dish-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.dish-price { font-size: 15px; font-weight: 700; color: var(--teal-dark); }
+.dish-price { font-family: "Space Grotesk", sans-serif; font-size: 20px; font-weight: 700; color: var(--navy); }
 .dish-qty-badge {
   min-width: 24px;
   height: 24px;
