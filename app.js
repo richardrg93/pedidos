@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = "synaux_pedidos_state_v1";
   const PRIV_KEY = "synaux_pedidos_privacy_v1";
+  const ROLE_KEY = "synaux_pedidos_role_v1";
 
   const ARTESANO_SEED = [
     { nombre: "Pizzas", platos: [
@@ -56,6 +57,7 @@
   let activeCatFilter = "";
   let comEstadoFilter = "activos";
   let privacyOn = localStorage.getItem(PRIV_KEY) === "1";
+  let currentRole = localStorage.getItem(ROLE_KEY) || "cajero";
   let sbClient = null;
   let sbUser = null;
   let editingCatId = null;
@@ -337,7 +339,7 @@
             <span class="pill ${ESTADO_PILL[p.estado] || "neutral"}">${ESTADO_LBL[p.estado] || p.estado}</span>
           </div>
           <div class="comanda-items">
-            ${items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
+            ${items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span><span class="money comanda-item-price">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
           </div>
           ${p.nota ? `<div class="comanda-note">Nota: ${esc(p.nota)}</div>` : ""}
           <div class="comanda-total-bar">
@@ -453,6 +455,20 @@
     renderResumen();
   };
 
+  const applyRole = (role, navigate = true) => {
+    currentRole = ["mesero", "cocina", "cajero"].includes(role) ? role : "cajero";
+    localStorage.setItem(ROLE_KEY, currentRole);
+    document.body.dataset.role = currentRole;
+    document.querySelectorAll("[data-set-role]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.setRole === currentRole);
+    });
+    if (navigate) {
+      if (currentRole === "cocina") goView("comandas");
+      else if (currentRole === "mesero") goView("pos");
+      else goView("pos");
+    }
+  };
+
   // Navigation
   const TITLES = {
     pos: ["Nuevo pedido", "Elegí platos, mirá el total y pasá la comanda digital"],
@@ -558,7 +574,11 @@
       saveLocal();
       renderAll();
       toast(`Pedido #${ped.numero} creado (${fmtARS(total)})`);
-      openComandaModal(ped);
+      if (currentRole === "mesero") {
+        toast(`Pedido #${ped.numero} enviado a cocina ✓`);
+      } else {
+        openComandaModal(ped);
+      }
     });
   });
 
@@ -688,6 +708,14 @@
 
   // Global delegated clicks
   document.addEventListener("click", async (e) => {
+    const roleBtn = e.target.closest("[data-set-role]");
+    if (roleBtn) {
+      applyRole(roleBtn.dataset.setRole, true);
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("sidebar-scrim").classList.remove("open");
+      toast(`Puesto: ${roleBtn.dataset.setRole.charAt(0).toUpperCase() + roleBtn.dataset.setRole.slice(1)}`);
+      return;
+    }
     const navBtn = e.target.closest("[data-view]");
     if (navBtn) { goView(navBtn.dataset.view); return; }
     const closeBtn = e.target.closest("[data-close]");
@@ -857,6 +885,7 @@
 
   // Boot + Service Worker
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  applyRole(currentRole, true);
   renderAll();
   if (sbClient) {
     sbClient.auth.getSession().then(({ data }) => {

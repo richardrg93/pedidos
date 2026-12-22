@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
@@ -24,6 +24,12 @@
           <div class="brand-name">Synaux Pedidos</div>
           <div class="brand-sub">Órdenes y comandas</div>
         </div>
+      </div>
+
+      <div class="role-switch-side" id="role-switch-side">
+        <button type="button" class="role-btn" data-set-role="mesero">Mesero</button>
+        <button type="button" class="role-btn" data-set-role="cocina">Cocina</button>
+        <button type="button" class="role-btn active" data-set-role="cajero">Cajero</button>
       </div>
 
       <nav class="nav">
@@ -61,6 +67,11 @@
           </div>
         </div>
         <div class="topbar-right">
+          <div class="role-pill-bar" id="role-pill-bar" title="Cambiar puesto actual">
+            <button type="button" class="role-pill-btn" data-set-role="mesero">Mesero</button>
+            <button type="button" class="role-pill-btn" data-set-role="cocina">Cocina</button>
+            <button type="button" class="role-pill-btn active" data-set-role="cajero">Cajero</button>
+          </div>
           <button type="button" class="top-pill icon-only" id="btn-privacy" title="Ocultar / mostrar montos" aria-label="Ocultar montos">
             <svg class="ico-sm" id="ico-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
@@ -178,7 +189,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
-        <span>v3 · PWA</span>
+        <span>v4 · Roles + PWA</span>
       </footer>
     </div>
   </div>
@@ -327,6 +338,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=1"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

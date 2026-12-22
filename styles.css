@@ -131,6 +131,73 @@ body.privacy-on .money { filter: blur(7px); user-select: none; pointer-events: n
 .top-pill:hover { background: var(--surface-2); }
 .top-pill.icon-only { padding: 7px 9px; }
 
+/* Role switcher (Mesero / Cocina / Cajero) */
+.role-switch-side {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.10);
+  padding: 4px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+.role-btn {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 6px 2px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.role-btn.active { background: var(--teal); color: #FFFFFF; }
+
+.role-pill-bar {
+  display: inline-flex;
+  background: rgba(21, 59, 100, 0.25);
+  padding: 3px;
+  border-radius: 10px;
+  gap: 2px;
+}
+.role-pill-btn {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.role-pill-btn.active { background: #FFFFFF; color: var(--navy); }
+
+/* Role-specific visibility rules */
+body[data-role="cocina"] .comanda-item-price,
+body[data-role="cocina"] .comanda-total-bar,
+body[data-role="cocina"] [data-cobrar],
+body[data-role="cocina"] [data-del-ped],
+body[data-role="cocina"] [data-ver-comanda] { display: none !important; }
+body[data-role="cocina"] .comanda-item-line { font-size: 16.5px; padding: 4px 0; border-bottom: 1px dashed var(--border); }
+body[data-role="cocina"] .comanda-num { font-size: 20px; }
+body[data-role="cocina"] .comanda-note { font-size: 13.5px; }
+body[data-role="mesero"] [data-cobrar],
+body[data-role="mesero"] [data-del-ped] { display: none !important; }
+body[data-role="cocina"] .nav-item[data-view="pos"],
+body[data-role="cocina"] .nav-item[data-view="carta"],
+body[data-role="cocina"] .nav-item[data-view="resumen"],
+body[data-role="cocina"] .bn-item[data-view="pos"],
+body[data-role="cocina"] .bn-item[data-view="carta"],
+body[data-role="cocina"] .bn-item[data-view="resumen"] { display: none !important; }
+body[data-role="mesero"] .nav-item[data-view="carta"],
+body[data-role="mesero"] .nav-item[data-view="resumen"],
+body[data-role="mesero"] .bn-item[data-view="carta"],
+body[data-role="mesero"] .bn-item[data-view="resumen"] { display: none !important; }
+body[data-role="cocina"] .bottom-nav { grid-template-columns: 1fr; }
+body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(2, 1fr); }
+
 .content { flex: 1; padding: 20px 22px 36px; max-width: 1260px; width: 100%; margin: 0 auto; }
 .view { display: flex; flex-direction: column; gap: 16px; }
 
@@ -610,6 +677,7 @@ details[open] > summary.grp-head .grp-head-left::before { transform: rotate(45de
   .topbar-left { flex: 1; min-width: 0; overflow: hidden; }
   .topbar-title { font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
   .topbar-sub { display: none; }
+  .role-pill-bar { display: none; }
   #top-auth-lbl { display: none; }
   .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .dish-card { padding: 11px; }
