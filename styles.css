@@ -696,16 +696,16 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
   padding: 11px 16px;
   font-size: 13.5px;
   font-weight: 800;
-  color: var(--navy);
-  background: #EAF2F6;
+  color: #FFFFFF;
+  background: var(--teal);
   cursor: pointer;
   list-style: none;
   user-select: none;
   transition: background 0.14s;
 }
 .grp-head::-webkit-details-marker { display: none; }
-.grp-head:hover { background: rgba(36, 150, 167, 0.16); }
-.grp-head .pill.neutral { background: rgba(21, 59, 100, 0.12); color: var(--navy); }
+.grp-head:hover { background: var(--teal-dark); }
+.grp-head .pill.neutral { background: rgba(255, 255, 255, 0.24); color: #FFFFFF; }
 .grp-head-left { display: inline-flex; align-items: center; gap: 8px; }
 summary.grp-head .grp-head-left::before {
   content: "";
@@ -713,8 +713,8 @@ summary.grp-head .grp-head-left::before {
   width: 7px;
   height: 7px;
   margin-right: 2px;
-  border-right: 2px solid var(--teal);
-  border-bottom: 2px solid var(--teal);
+  border-right: 2px solid #FFFFFF;
+  border-bottom: 2px solid #FFFFFF;
   transform: rotate(-45deg);
   transition: transform 0.16s ease;
 }
