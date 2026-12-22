@@ -6,6 +6,14 @@
   const ROLE_KEY = "synaux_pedidos_role_v1";
   const SOUND_KEY = "synaux_pedidos_sound_v1";
   const MY_ORDERS_KEY = "synaux_pedidos_my_orders_v1";
+  const MY_HORAS_KEY = "synaux_pedidos_my_horas_v1";
+  const loadMyHoras = () => {
+    try { return JSON.parse(localStorage.getItem(MY_HORAS_KEY) || "{}") || {}; } catch (_) { return {}; }
+  };
+  const saveMyHoras = (obj) => {
+    try { localStorage.setItem(MY_HORAS_KEY, JSON.stringify(obj)); } catch (_) {}
+  };
+  let myGuestHoras = loadMyHoras();
   const URL_PARAMS = new URLSearchParams(window.location.search);
   const IS_GUEST_MODE = URL_PARAMS.get("cliente") === "1";
   const URL_MESA = (URL_PARAMS.get("mesa") || "").trim();
@@ -539,12 +547,22 @@
       : `<div class="empty-state">No hay comandas en esta pestaña.</div>`;
   };
 
+  const defaultHoraPlus45 = () => {
+    const d = new Date(Date.now() + 45 * 60000);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const ensureDefaultCartHora = (force = false) => {
+    const hEl = document.getElementById("cart-hora");
+    if (!hEl || cartTipo === "mesa") return;
+    if (force || !hEl.value) hEl.value = defaultHoraPlus45();
+  };
   const syncCartHoraVisibility = () => {
     const wrap = document.getElementById("cart-hora-wrap");
     const txt = document.getElementById("cart-hora-txt");
     if (!wrap) return;
     wrap.hidden = cartTipo === "mesa";
     if (txt) txt.textContent = cartTipo === "envio" ? "Hora envío" : "Hora retiro";
+    ensureDefaultCartHora(false);
   };
 
   const getHoraBannerHtml = (p, isDone = false) => {
@@ -1043,10 +1061,19 @@
         }
         myGuestOrders.unshift({ id: data.id, token: data.client_token, numero: data.numero });
         saveMyOrders(myGuestOrders);
+        if (cartTipo !== "mesa" && hora_entrega) {
+          myGuestHoras[data.id] = { initial: hora_entrega, last: hora_entrega, changed: false };
+          saveMyHoras(myGuestHoras);
+        }
+        try {
+          if (IS_GUEST_MODE && "Notification" in window && Notification.permission === "default") {
+            Notification.requestPermission().catch(() => {});
+          }
+        } catch (_) {}
         cart = [];
         document.getElementById("cart-nota").value = "";
         const hEl = document.getElementById("cart-hora");
-        if (hEl) hEl.value = "";
+        if (hEl) hEl.value = defaultHoraPlus45();
         closeCartDrawer();
         renderPos();
         await loadMyGuestOrders();
@@ -1118,7 +1145,7 @@
       document.getElementById("cart-cliente").value = "";
       document.getElementById("cart-nota").value = "";
       const hEl = document.getElementById("cart-hora");
-      if (hEl) hEl.value = "";
+      if (hEl) hEl.value = defaultHoraPlus45();
       closeCartDrawer();
       saveLocal();
       renderAll();
@@ -1176,7 +1203,9 @@
       saveLocal();
       document.getElementById("modal-hora").hidden = true;
       renderAll();
-      toast(`Horario actualizado: ${hora_entrega} hs`);
+      toast(p.tipo === "envio"
+        ? `Horario actualizado: ${hora_entrega} hs · Cliente notificado en Mi cuenta ✓`
+        : `Horario actualizado: ${hora_entrega} hs`);
     });
   });
 
@@ -1746,6 +1775,34 @@
       listEl.innerHTML = `<div class="empty-state">No se encontraron pedidos activos.</div>`;
       return;
     }
+    // Detectar cambios de horario hechos por el admin y notificar al cliente
+    let horasDirty = false;
+    myGuestData.forEach((p) => {
+      if (p.tipo === "mesa" || !p.hora_entrega) return;
+      const rec = myGuestHoras[p.id];
+      if (!rec) {
+        myGuestHoras[p.id] = { initial: p.hora_entrega, last: p.hora_entrega, changed: false };
+        horasDirty = true;
+        return;
+      }
+      if (rec.last !== p.hora_entrega) {
+        rec.last = p.hora_entrega;
+        rec.changed = rec.initial !== p.hora_entrega;
+        horasDirty = true;
+        const notifMsg = p.tipo === "envio"
+          ? `Tu pedido #${p.numero} está en proceso de entrega. Nuevo horario: ${p.hora_entrega} hs.`
+          : `Horario actualizado para retirar tu pedido #${p.numero}: ${p.hora_entrega} hs.`;
+        toast(`🔔 ${notifMsg}`);
+        try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
+        try {
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("Synaux Pedidos", { body: notifMsg, icon: "icon.svg" });
+          }
+        } catch (_) {}
+      }
+    });
+    if (horasDirty) saveMyHoras(myGuestHoras);
+
     const totalPendGuest = myGuestData.filter((p) => !p.pagado).reduce((s, p) => s + Number(p.total || 0), 0);
     const pendCountGuest = myGuestData.filter((p) => !p.pagado).length;
     const headerSummary = pendCountGuest > 1
@@ -1761,6 +1818,12 @@
       else if (foodItems.some((i) => i.estado_cocina === "en_cocina")) est = "en_cocina";
       const estLbl = est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "Preparándose" : "Listo";
       const estCls = est === "pendiente" ? "warn" : est === "en_cocina" ? "info" : "ok";
+      const hRec = myGuestHoras[p.id];
+      const changedBanner = p.tipo !== "mesa" && p.hora_entrega && hRec?.changed && !p.pagado
+        ? `<div class="hora-changed-alert">${p.tipo === "envio"
+            ? `🚚 Tu pedido está en proceso de entrega · Nuevo horario: ${esc(p.hora_entrega)} hs (pediste ${esc(hRec.initial)} hs)`
+            : `🔔 Horario actualizado para retirar: ${esc(p.hora_entrega)} hs (pediste ${esc(hRec.initial)} hs)`}</div>`
+        : "";
       return `<div class="comanda-card ${est}" style="margin-bottom:12px">
           <div class="comanda-head">
             <div>
@@ -1770,6 +1833,7 @@
             <span class="pill ${estCls}">${estLbl}</span>
           </div>
           ${buildTimelineHtml(p.items || [], p.pagado)}
+          ${changedBanner}
           ${p.tipo !== "mesa" && p.hora_entrega ? `<div class="hora-banner"><span>⏰ ${p.tipo === "envio" ? "Envío" : "Retiro"} pactado: ${esc(p.hora_entrega)} hs</span></div>` : ""}
           <div class="comanda-items">
             ${(p.items || []).map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
