@@ -397,10 +397,7 @@
             ${t.items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span></div>`).join("")}
           </div>
           ${p.nota && t.tanda === 1 ? `<div class="comanda-note">Nota: ${esc(p.nota)}</div>` : ""}
-          <div class="comanda-actions">
-            ${nextBtn}
-            <button type="button" class="btn btn-sm" data-ver-comanda="${esc(p.id)}">Ticket</button>
-          </div>
+          ${nextBtn ? `<div class="comanda-actions">${nextBtn}</div>` : ""}
         </div>`;
       })
       .join("");
