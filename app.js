@@ -342,6 +342,9 @@
 
   const catNameOf = (catId) => state.categorias.find((c) => c.id === catId)?.nombre || "Sin categoría";
   const catDestinoOf = (catId) => state.categorias.find((c) => c.id === catId)?.destino || "cocina";
+  const sortCats = (arr) => arr.slice().sort((a, b) => Number(a.orden ?? 0) - Number(b.orden ?? 0) || String(a.nombre || "").localeCompare(String(b.nombre || "")));
+  const getTopCats = () => sortCats(state.categorias.filter((c) => !c.parent_id));
+  const getSubCats = (parentId) => sortCats(state.categorias.filter((c) => c.parent_id === parentId));
   const prodDestinoOf = (prodId) => {
     const p = state.productos.find((x) => x.id === prodId);
     return p ? catDestinoOf(p.categoria_id) : "cocina";
@@ -408,20 +411,32 @@
     window.open(url, "_blank", "noopener");
   });
 
-  // Render POS (Nuevo pedido)
+  // Render POS (Nuevo pedido) — con soporte de Categoría -> Subcategoría
   const renderPos = () => {
     const q = (document.getElementById("pos-search").value || "").trim().toLowerCase();
+    const topCats = getTopCats();
     const chipsEl = document.getElementById("pos-cat-chips");
     chipsEl.innerHTML =
       `<button type="button" class="cat-chip ${activeCatFilter === "" ? "active" : ""}" data-cat-pick="">Todas</button>` +
-      state.categorias
+      topCats
         .map((c) => `<button type="button" class="cat-chip ${activeCatFilter === c.id ? "active" : ""}" data-cat-pick="${esc(c.id)}">${esc(c.nombre)}</button>`)
         .join("");
 
+    const activeIds = (() => {
+      if (!activeCatFilter) return null;
+      const subs = getSubCats(activeCatFilter).map((s) => s.id);
+      return new Set([activeCatFilter, ...subs]);
+    })();
+
     const list = state.productos.filter((p) => {
       if (!p.disponible) return false;
-      if (activeCatFilter && p.categoria_id !== activeCatFilter) return false;
-      if (q && !`${p.nombre} ${catNameOf(p.categoria_id)} ${IS_GUEST_MODE ? (p.descripcion || "") : ""}`.toLowerCase().includes(q)) return false;
+      if (activeIds && !activeIds.has(p.categoria_id)) return false;
+      if (q) {
+        const catObj = state.categorias.find((c) => c.id === p.categoria_id);
+        const parentName = catObj?.parent_id ? catNameOf(catObj.parent_id) : "";
+        const hay = `${p.nombre} ${catNameOf(p.categoria_id)} ${parentName} ${IS_GUEST_MODE ? (p.descripcion || "") : ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
 
@@ -441,28 +456,51 @@
       </button>`;
     };
 
+    const renderTopSection = (c) => {
+      const subs = getSubCats(c.id);
+      const directItems = list.filter((p) => p.categoria_id === c.id);
+      const subBlocks = subs
+        .map((s) => ({ sub: s, items: list.filter((p) => p.categoria_id === s.id) }))
+        .filter((b) => b.items.length > 0);
+      const totalItems = directItems.length + subBlocks.reduce((sum, b) => sum + b.items.length, 0);
+      if (!totalItems) return "";
+
+      let bodyHtml = "";
+      if (directItems.length) {
+        bodyHtml += `<div class="menu-grid">${directItems.map(renderDishCard).join("")}</div>`;
+      }
+      subBlocks.forEach((b) => {
+        bodyHtml += `<div class="menu-subcat-section">
+          <div class="menu-subcat-head"><span>${esc(b.sub.nombre)}</span><span class="pill">${b.items.length}</span></div>
+          <div class="menu-grid">${b.items.map(renderDishCard).join("")}</div>
+        </div>`;
+      });
+
+      return `<div class="menu-cat-section">
+        <div class="menu-cat-head ${c.destino === "barra" ? "barra" : ""}">
+          <span>${esc(c.nombre)}</span>
+          <span class="pill">${totalItems}</span>
+        </div>
+        ${bodyHtml}
+      </div>`;
+    };
+
     const grid = document.getElementById("pos-menu-grid");
     if (!list.length) {
       grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">No hay platos para mostrar.</div>`;
-    } else if (!activeCatFilter && !q) {
-      const sections = [];
-      state.categorias.forEach((c) => {
-        const items = list.filter((p) => p.categoria_id === c.id);
-        if (items.length) sections.push({ nombre: c.nombre, destino: c.destino || "cocina", items });
-      });
-      const uncat = list.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
-      if (uncat.length) sections.push({ nombre: "Sin categoría", destino: "cocina", items: uncat });
-      grid.innerHTML = sections
-        .map(
-          (s) => `<div class="menu-cat-section">
-            <div class="menu-cat-head ${s.destino === "barra" ? "barra" : ""}">
-              <span>${esc(s.nombre)}</span>
-              <span class="pill">${s.items.length}</span>
-            </div>
-            <div class="menu-grid">${s.items.map(renderDishCard).join("")}</div>
-          </div>`
-        )
-        .join("");
+    } else if (!q) {
+      const targetCats = activeCatFilter ? topCats.filter((c) => c.id === activeCatFilter) : topCats;
+      let html = targetCats.map(renderTopSection).filter(Boolean).join("");
+      if (!activeCatFilter) {
+        const uncat = list.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
+        if (uncat.length) {
+          html += `<div class="menu-cat-section">
+            <div class="menu-cat-head"><span>Sin categoría</span><span class="pill">${uncat.length}</span></div>
+            <div class="menu-grid">${uncat.map(renderDishCard).join("")}</div>
+          </div>`;
+        }
+      }
+      grid.innerHTML = html || `<div class="empty-state" style="grid-column:1/-1">No hay platos para mostrar.</div>`;
     } else {
       grid.innerHTML = list.map(renderDishCard).join("");
     }
@@ -739,23 +777,30 @@
       .join("");
   };
 
-  // Render Carta (ABM)
+  // Render Carta (ABM) — con soporte de Categoría -> Subcategoría
   const renderCarta = () => {
+    const topCats = getTopCats();
     const catsEl = document.getElementById("carta-cats-list");
-    catsEl.innerHTML = state.categorias.length
-      ? state.categorias
-          .map(
-            (c) => `<div class="grp-row">
-              <div class="grp-row-main">
-                <div class="grp-row-title"><span>${esc(c.nombre)}</span><span class="pill neutral">${state.productos.filter((p) => p.categoria_id === c.id).length} platos</span><span class="pill ${c.destino === "barra" ? "info" : "ok"}">${c.destino === "barra" ? "Bebida/Barra" : "Cocina"}</span></div>
-              </div>
-              <div class="grp-row-right">
-                <button type="button" class="act-btn" data-edit-cat="${esc(c.id)}" title="Editar">✎</button>
-                <button type="button" class="act-btn danger" data-del-cat="${esc(c.id)}" title="Eliminar">✕</button>
-              </div>
-            </div>`
-          )
-          .join("")
+    const renderCatRow = (c, isSub = false) => {
+      const subs = isSub ? [] : getSubCats(c.id);
+      const directCnt = state.productos.filter((p) => p.categoria_id === c.id).length;
+      const totalCnt = directCnt + subs.reduce((s, sub) => s + state.productos.filter((p) => p.categoria_id === sub.id).length, 0);
+      return `<div class="grp-row ${isSub ? "subcat" : ""}">
+        <div class="grp-row-main">
+          <div class="grp-row-title">
+            <span>${isSub ? "↳ " : ""}${esc(c.nombre)}</span>
+            <span class="pill neutral">${totalCnt} ${totalCnt === 1 ? "producto" : "productos"}</span>
+            <span class="pill ${c.destino === "barra" ? "info" : "ok"}">${c.destino === "barra" ? "Bebida/Barra" : "Cocina"}</span>
+          </div>
+        </div>
+        <div class="grp-row-right">
+          <button type="button" class="act-btn" data-edit-cat="${esc(c.id)}" title="Editar">✎</button>
+          <button type="button" class="act-btn danger" data-del-cat="${esc(c.id)}" title="Eliminar">✕</button>
+        </div>
+      </div>`;
+    };
+    catsEl.innerHTML = topCats.length
+      ? topCats.map((c) => renderCatRow(c, false) + getSubCats(c.id).map((s) => renderCatRow(s, true)).join("")).join("")
       : `<div class="empty-state">No hay categorías cargadas.</div>`;
 
     const prodsEl = document.getElementById("carta-prods-list");
@@ -779,27 +824,56 @@
         </div>
       </div>`;
 
-      const groups = [];
-      state.categorias.forEach((c) => {
-        const items = state.productos.filter((p) => p.categoria_id === c.id);
-        if (items.length) groups.push([c.nombre, items]);
-      });
-      const uncat = state.productos.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
-      if (uncat.length) groups.push(["Sin categoría", uncat]);
-
-      prodsEl.innerHTML = groups
-        .map(([nombre, items], idx) => `<details class="grp-block" ${idx < 2 ? "open" : ""}>
+      const blocks = [];
+      topCats.forEach((c, idx) => {
+        const direct = state.productos.filter((p) => p.categoria_id === c.id);
+        const subs = getSubCats(c.id).map((s) => ({ sub: s, items: state.productos.filter((p) => p.categoria_id === s.id) })).filter((x) => x.items.length);
+        const total = direct.length + subs.reduce((s, x) => s + x.items.length, 0);
+        if (!total) return;
+        let inner = direct.map(renderProdRow).join("");
+        subs.forEach((x) => {
+          inner += `<div class="grp-subhead"><span>${esc(x.sub.nombre)}</span><span class="pill neutral">${x.items.length}</span></div>` + x.items.map(renderProdRow).join("");
+        });
+        blocks.push(`<details class="grp-block" ${idx < 2 ? "open" : ""}>
           <summary class="grp-head">
-            <span class="grp-head-left"><span>${esc(nombre)}</span><span class="pill neutral">${items.length}</span></span>
+            <span class="grp-head-left"><span>${esc(c.nombre)}</span><span class="pill neutral">${total}</span></span>
           </summary>
-          <div class="grp-rows">${items.map(renderProdRow).join("")}</div>
-        </details>`)
-        .join("");
+          <div class="grp-rows">${inner}</div>
+        </details>`);
+      });
+
+      const uncat = state.productos.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
+      if (uncat.length) {
+        blocks.push(`<details class="grp-block">
+          <summary class="grp-head">
+            <span class="grp-head-left"><span>Sin categoría</span><span class="pill neutral">${uncat.length}</span></span>
+          </summary>
+          <div class="grp-rows">${uncat.map(renderProdRow).join("")}</div>
+        </details>`);
+      }
+      prodsEl.innerHTML = blocks.join("");
     }
 
-    document.getElementById("prod-cat").innerHTML = state.categorias
-      .map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`)
-      .join("");
+    // Selector de categoría en modal Producto (incluye subcategorías con prefijo padre)
+    const prodCatOpts = [];
+    topCats.forEach((c) => {
+      prodCatOpts.push(`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`);
+      getSubCats(c.id).forEach((s) => {
+        prodCatOpts.push(`<option value="${esc(s.id)}">${esc(c.nombre)} › ${esc(s.nombre)}</option>`);
+      });
+    });
+    document.getElementById("prod-cat").innerHTML = prodCatOpts.join("");
+
+    // Selector de categoría padre en modal Categoría
+    const parentEl = document.getElementById("cat-parent");
+    if (parentEl) {
+      parentEl.innerHTML =
+        `<option value="">— Categoría principal —</option>` +
+        topCats
+          .filter((c) => c.id !== editingCatId)
+          .map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`)
+          .join("");
+    }
   };
 
   // Render Resumen por Turno / Caja (soporta turnos nocturnos que cruzan medianoche)
@@ -1361,12 +1435,16 @@
     document.getElementById("cat-modal-title").textContent = "Nueva categoría";
     document.getElementById("form-cat").reset();
     document.getElementById("cat-destino").value = "cocina";
+    const parEl = document.getElementById("cat-parent");
+    if (parEl) parEl.value = "";
+    renderCarta();
     document.getElementById("modal-cat").hidden = false;
   });
   document.getElementById("form-cat").addEventListener("submit", async (e) => {
     e.preventDefault();
     const nombre = document.getElementById("cat-nombre").value.trim();
     const destino = document.getElementById("cat-destino").value || "cocina";
+    const parent_id = document.getElementById("cat-parent")?.value || null;
     if (!nombre) { toast("Ingresá un nombre."); return; }
     const btn = e.currentTarget.querySelector('button[type="submit"]');
     await runLocked("form-cat", btn, "Guardando…", async () => {
@@ -1374,17 +1452,18 @@
         const c = state.categorias.find((x) => x.id === editingCatId);
         if (c) {
           if (sbClient && sbUser && isUuid(c.id)) {
-            const { error } = await sbClient.from("categorias").update({ nombre, destino }).eq("id", c.id);
+            const { error } = await sbClient.from("categorias").update({ nombre, destino, parent_id: isUuid(parent_id) ? parent_id : null }).eq("id", c.id);
             if (error) { toast(`Error: ${error.message}`); return; }
           }
           c.nombre = nombre;
           c.destino = destino;
+          c.parent_id = parent_id;
         }
         toast("Categoría actualizada");
       } else {
-        const entry = { id: `c${Date.now()}`, nombre, destino, orden: state.categorias.length, activo: true };
+        const entry = { id: `c${Date.now()}`, nombre, destino, parent_id, orden: state.categorias.length, activo: true };
         if (sbClient && sbUser) {
-          const { data, error } = await sbClient.from("categorias").insert({ user_id: sbUser.id, nombre, destino, orden: entry.orden }).select().single();
+          const { data, error } = await sbClient.from("categorias").insert({ user_id: sbUser.id, nombre, destino, parent_id: isUuid(parent_id) ? parent_id : null, orden: entry.orden }).select().single();
           if (error) { toast(`Error: ${error.message}`); return; }
           if (data) entry.id = data.id;
         }
@@ -1698,9 +1777,12 @@
       const c = state.categorias.find((x) => x.id === editCat.dataset.editCat);
       if (!c) return;
       editingCatId = c.id;
+      renderCarta();
       document.getElementById("cat-modal-title").textContent = "Editar categoría";
       document.getElementById("cat-nombre").value = c.nombre;
       document.getElementById("cat-destino").value = c.destino || "cocina";
+      const parEl = document.getElementById("cat-parent");
+      if (parEl) parEl.value = c.parent_id || "";
       document.getElementById("modal-cat").hidden = false;
       return;
     }

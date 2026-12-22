@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=40" />
+  <link rel="stylesheet" href="/styles.css?v=41" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -336,7 +336,7 @@
         <span><strong>Arte-Sano</strong> · Creado por <strong>Synaux</strong></span>
         <span style="display:inline-flex;align-items:center;gap:12px">
           <a href="/admin" class="cliente-only foot-admin-link" hidden>Acceso local</a>
-          <span>v40</span>
+          <span>v41</span>
         </span>
       </footer>
     </div>
@@ -409,6 +409,10 @@
             <option value="cocina">Cocina (comida — va a Comandas)</option>
             <option value="barra">Bebida / Barra (solo suma a Cuenta)</option>
           </select>
+        </label>
+        <label class="full">
+          <span>Pertenece a (opcional — subcategoría)</span>
+          <select id="cat-parent" class="input"></select>
         </label>
         <div class="modal-actions full">
           <button type="button" class="btn" data-close="modal-cat">Cancelar</button>
@@ -554,6 +558,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=40"></script>
+  <script src="/app.js?v=41"></script>
 </body>
 </html>

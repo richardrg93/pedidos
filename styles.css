@@ -396,6 +396,35 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
 }
 .menu-cat-head.barra { background: var(--teal); }
 .menu-cat-head .pill { background: rgba(255, 255, 255, 0.22); color: #FFFFFF; }
+.menu-subcat-section { display: flex; flex-direction: column; gap: 8px; }
+.menu-subcat-section + .menu-subcat-section { margin-top: 6px; }
+.menu-subcat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 11px;
+  background: rgba(36, 150, 167, 0.12);
+  color: var(--navy);
+  border-left: 3px solid var(--teal);
+  border-radius: 6px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.menu-subcat-head .pill { background: rgba(21, 59, 100, 0.10); color: var(--navy); }
+.grp-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 16px;
+  background: rgba(36, 150, 167, 0.12);
+  color: var(--navy);
+  border-top: 1px solid #DCE7EE;
+  border-left: 4px solid var(--teal);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.grp-row.subcat { padding-left: 34px; background: #FAFDFE; }
 .dish-card {
   background: var(--surface);
   border: 0;
