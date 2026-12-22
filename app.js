@@ -30,6 +30,9 @@
       ["Canelones de verdura con salsa mixta", 15000], ["Canelones de carne con salsa blanca", 16500],
       ["Tallarines con pesto", 12500], ["Tallarines con estofado", 15000],
     ]},
+    { nombre: "Bebidas", destino: "barra", platos: [
+      ["Coca-Cola", 2500], ["Fanta", 2500], ["Sprite", 2500], ["Pomelo", 2500],
+    ]},
   ];
 
   const makeDemoState = () => {
