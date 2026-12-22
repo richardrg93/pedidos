@@ -365,42 +365,93 @@
   const TIPO_LBL = { mesa: "Mesa", retiro: "Retiro", envio: "Envío" };
 
   const renderComandas = () => {
-    const grid = document.getElementById("comandas-grid");
-    const tandas = getKitchenTandas().filter((t) => {
-      if (comEstadoFilter === "activos") return ["pendiente", "en_cocina", "listo"].includes(t.estado);
-      return t.estado === comEstadoFilter;
-    });
-    if (!tandas.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">No hay comandas de cocina en esta sección.</div>`;
+    const container = document.getElementById("comandas-grid");
+    const allTandas = getKitchenTandas();
+    const byEst = {
+      pendiente: allTandas.filter((t) => t.estado === "pendiente"),
+      en_cocina: allTandas.filter((t) => t.estado === "en_cocina"),
+      listo: allTandas.filter((t) => t.estado === "listo"),
+      entregado: allTandas.filter((t) => t.estado === "entregado"),
+    };
+    const activos = [...byEst.pendiente, ...byEst.en_cocina, ...byEst.listo];
+
+    // Live counters in tabs
+    const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
+    setCnt("cnt-activos", activos.length);
+    setCnt("cnt-pendiente", byEst.pendiente.length);
+    setCnt("cnt-en_cocina", byEst.en_cocina.length);
+    setCnt("cnt-listo", byEst.listo.length);
+    setCnt("cnt-entregado", byEst.entregado.length);
+
+    // Top kitchen alert banner
+    const alertEl = document.getElementById("kitchen-alert");
+    if (alertEl) {
+      alertEl.hidden = false;
+      if (byEst.pendiente.length > 0) {
+        alertEl.className = "kitchen-alert";
+        alertEl.innerHTML = `<span>🔔 Tenés <strong>${byEst.pendiente.length}</strong> ${byEst.pendiente.length === 1 ? "pedido pendiente" : "pedidos pendientes"} en cocina</span>
+          <button type="button" class="btn btn-sm btn-primary" data-jump-com="pendiente">Ver pendientes</button>`;
+      } else if (byEst.en_cocina.length > 0) {
+        alertEl.className = "kitchen-alert ok";
+        alertEl.innerHTML = `<span>🔥 <strong>${byEst.en_cocina.length}</strong> en preparación · Sin pendientes nuevos</span>`;
+      } else {
+        alertEl.className = "kitchen-alert ok";
+        alertEl.innerHTML = `<span>✓ Todo al día en cocina — sin pedidos pendientes</span>`;
+      }
+    }
+
+    const renderCard = (t) => {
+      const p = t.pedido;
+      const nextBtn =
+        t.estado === "pendiente"
+          ? `<button type="button" class="btn btn-primary btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="en_cocina">A cocina</button>`
+          : t.estado === "en_cocina"
+            ? `<button type="button" class="btn btn-ok btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="listo">Marcar listo</button>`
+            : t.estado === "listo"
+              ? `<button type="button" class="btn btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="entregado">Entregado</button>`
+              : "";
+      return `<div class="comanda-card ${esc(t.estado)}">
+        <div class="comanda-head">
+          <div>
+            <div class="comanda-num">#${p.numero}${t.tanda > 1 ? ` · Tanda ${t.tanda}` : ""} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Pedido")}</div>
+            <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${t.tanda > 1 ? " · Agregado" : ""}</div>
+          </div>
+          <span class="pill ${ESTADO_PILL[t.estado] || "neutral"}">${ESTADO_LBL[t.estado] || t.estado}</span>
+        </div>
+        <div class="comanda-items">
+          ${t.items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span></div>`).join("")}
+        </div>
+        ${p.nota && t.tanda === 1 ? `<div class="comanda-note">Nota: ${esc(p.nota)}</div>` : ""}
+        ${nextBtn ? `<div class="comanda-actions">${nextBtn}</div>` : ""}
+      </div>`;
+    };
+
+    if (comEstadoFilter === "activos") {
+      if (!activos.length) {
+        container.innerHTML = `<div class="empty-state">No hay comandas activas en cocina ✓</div>`;
+        return;
+      }
+      const sections = [
+        ["pendiente", "Pendientes", "warn", byEst.pendiente],
+        ["en_cocina", "En cocina", "info", byEst.en_cocina],
+        ["listo", "Listos para retirar", "ok", byEst.listo],
+      ].filter(([, , , arr]) => arr.length > 0);
+
+      container.innerHTML = sections
+        .map(([, label, cls, arr]) => `<details class="com-group" open>
+          <summary class="com-group-head">
+            <span class="grp-head-left"><span>${label}</span><span class="pill ${cls}">${arr.length}</span></span>
+          </summary>
+          <div class="comandas-grid">${arr.map(renderCard).join("")}</div>
+        </details>`)
+        .join("");
       return;
     }
-    grid.innerHTML = tandas
-      .map((t) => {
-        const p = t.pedido;
-        const nextBtn =
-          t.estado === "pendiente"
-            ? `<button type="button" class="btn btn-primary btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="en_cocina">A cocina</button>`
-            : t.estado === "en_cocina"
-              ? `<button type="button" class="btn btn-ok btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="listo">Marcar listo</button>`
-              : t.estado === "listo"
-                ? `<button type="button" class="btn btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="entregado">Entregado</button>`
-                : "";
-        return `<div class="comanda-card ${esc(t.estado)}">
-          <div class="comanda-head">
-            <div>
-              <div class="comanda-num">#${p.numero}${t.tanda > 1 ? ` · Tanda ${t.tanda}` : ""} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Pedido")}</div>
-              <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${t.tanda > 1 ? " · Agregado" : ""}</div>
-            </div>
-            <span class="pill ${ESTADO_PILL[t.estado] || "neutral"}">${ESTADO_LBL[t.estado] || t.estado}</span>
-          </div>
-          <div class="comanda-items">
-            ${t.items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span></div>`).join("")}
-          </div>
-          ${p.nota && t.tanda === 1 ? `<div class="comanda-note">Nota: ${esc(p.nota)}</div>` : ""}
-          ${nextBtn ? `<div class="comanda-actions">${nextBtn}</div>` : ""}
-        </div>`;
-      })
-      .join("");
+
+    const filtered = byEst[comEstadoFilter] || [];
+    container.innerHTML = filtered.length
+      ? `<div class="comandas-grid">${filtered.map(renderCard).join("")}</div>`
+      : `<div class="empty-state">No hay comandas en esta pestaña.</div>`;
   };
 
   // Render Cuentas (TODO lo consumido acumulado: comida + bebidas + todas las tandas)
@@ -960,6 +1011,14 @@
       saveLocal();
       renderAll();
       toast(`Tanda ${tanda > 1 ? tanda + " " : ""}→ ${ESTADO_LBL[est]}`);
+      return;
+    }
+
+    const jumpCom = e.target.closest("[data-jump-com]");
+    if (jumpCom) {
+      comEstadoFilter = jumpCom.dataset.jumpCom;
+      document.querySelectorAll("#com-estado-chips button").forEach((x) => x.classList.toggle("active", x.dataset.comFilter === comEstadoFilter));
+      renderComandas();
       return;
     }
 
