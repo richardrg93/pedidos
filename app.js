@@ -53,7 +53,32 @@
     { nombre: "Bebidas", destino: "barra", platos: [
       ["Coca-Cola", 2500], ["Fanta", 2500], ["Sprite", 2500], ["Pomelo", 2500],
     ]},
+    { nombre: "Helados", destino: "barra", platos: [
+      ["Pote de helado 1/4 KG", 7000], ["Pote de helado 1/2 KG", 13000], ["Pote de helado 1 KG", 21000],
+    ]},
   ];
+
+  const HELADO_SABORES = [
+    "Limón",
+    "Dulce de leche",
+    "Super dulce de leche",
+    "Dulce de granizado",
+    "Tramontana",
+    "Frutos rojos al agua",
+    "Crema americana",
+    "Menta granizada",
+    "Chocolate",
+    "Chocolate con almendras",
+    "Granizado",
+    "Sambayón",
+    "Frutilla al agua",
+    "Frutilla a la crema",
+    "Banana con dulce de leche",
+    "Maracuyá",
+  ];
+  let heladoProd = null;
+  let heladoMax = 3;
+  let heladoPicked = [];
 
   const makeDemoState = () => {
     const categorias = [];
@@ -338,7 +363,7 @@
       `Hora: ${fmtTime(p.created_at)} hs`,
       p.cliente ? `Cliente/Mesa: ${p.cliente}` : null,
       `------------------------------`,
-      ...items.map((it) => `${it.cantidad}x ${it.nombre}  (${fmtARS(Number(it.precio) * Number(it.cantidad))})`),
+      ...items.map((it) => `${it.cantidad}x ${it.nombre}  (${fmtARS(Number(it.precio) * Number(it.cantidad))})${it.nota ? `\n   ↳ ${it.nota}` : ""}`),
       `------------------------------`,
       p.nota ? `NOTA: ${p.nota}` : null,
       `TOTAL: ${fmtARS(p.total)}`,
@@ -384,13 +409,13 @@
     });
 
     const renderDishCard = (p) => {
-      const inCart = cart.find((c) => c.producto_id === p.id);
+      const inCartQty = cart.filter((c) => c.producto_id === p.id).reduce((s, c) => s + Number(c.cantidad || 0), 0);
       const isBarra = catDestinoOf(p.categoria_id) === "barra";
-      return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${inCart ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
+      return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
         <div class="dish-name">${esc(p.nombre)}</div>
         <div class="dish-foot">
           <span class="dish-price money">${fmtARS(p.precio)}</span>
-          ${inCart ? `<span class="dish-qty-badge">${inCart.cantidad}</span>` : ""}
+          ${inCartQty > 0 ? `<span class="dish-qty-badge">${inCartQty}</span>` : ""}
         </div>
         <div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>
       </button>`;
@@ -436,12 +461,13 @@
             (it) => `<div class="cart-row">
               <div class="cart-row-main">
                 <div class="cart-row-name">${esc(it.nombre)}</div>
+                ${it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : ""}
                 <div class="cart-row-price money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</div>
               </div>
               <div class="qty-ctrl">
-                <button type="button" class="qty-btn" data-qty-dec="${esc(it.producto_id)}">−</button>
+                <button type="button" class="qty-btn" data-qty-dec="${esc(it.cartKey || it.producto_id)}">−</button>
                 <span class="qty-num">${it.cantidad}</span>
-                <button type="button" class="qty-btn" data-qty-inc="${esc(it.producto_id)}">+</button>
+                <button type="button" class="qty-btn" data-qty-inc="${esc(it.cartKey || it.producto_id)}">+</button>
               </div>
             </div>`
           )
@@ -658,7 +684,7 @@
           ${buildTimelineHtml(items, p.pagado)}
           ${getHoraBannerHtml(p, p.pagado)}
           <div class="comanda-items">
-            ${items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${(it.destino || "cocina") === "barra" ? ` <span class="pill neutral" style="font-size:10px;padding:1px 6px">Bebida</span>` : ""}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}</span><span class="money comanda-item-price">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
+            ${items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${(it.destino || "cocina") === "barra" ? ` <span class="pill neutral" style="font-size:10px;padding:1px 6px">Barra</span>` : ""}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}${it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : ""}</span><span class="money comanda-item-price">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
           </div>
           ${p.nota ? `<div class="comanda-note">Nota: ${esc(p.nota)}</div>` : ""}
           <div class="comanda-total-bar">
@@ -979,7 +1005,7 @@
       if (appendingPedidoId && IS_GUEST_MODE) {
         const ref = myGuestOrders.find((o) => o.id === appendingPedidoId);
         if (!ref) { appendingPedidoId = null; syncAddingMode(); return; }
-        const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad }));
+        const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad, nota: it.nota || "" }));
         const { data, error } = await sbClient.rpc("cliente_agregar_items", {
           p_id: ref.id,
           p_token: ref.token,
@@ -1010,7 +1036,7 @@
           nombre: it.nombre,
           precio: it.precio,
           cantidad: it.cantidad,
-          nota: "",
+          nota: it.nota || "",
           destino: prodDestinoOf(it.producto_id),
           tanda: nextTanda,
           estado_cocina: "pendiente",
@@ -1018,7 +1044,7 @@
         if (sbClient && sbUser && isUuid(ped.id)) {
           const rows = newItems.map((it) => ({
             user_id: sbUser.id, pedido_id: ped.id, producto_id: it.producto_id,
-            nombre: it.nombre, precio: it.precio, cantidad: it.cantidad, nota: "",
+            nombre: it.nombre, precio: it.precio, cantidad: it.cantidad, nota: it.nota || "",
             destino: it.destino, tanda: it.tanda, estado_cocina: "pendiente",
           }));
           const { data: iData, error: iErr } = await sbClient.from("pedido_items").insert(rows).select();
@@ -1047,7 +1073,7 @@
         const cliente = document.getElementById("cart-cliente").value.trim();
         const nota = document.getElementById("cart-nota").value.trim();
         const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
-        const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad }));
+        const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad, nota: it.nota || "" }));
         const { data, error } = await sbClient.rpc("cliente_crear_pedido", {
           p_cliente: cliente,
           p_tipo: cartTipo,
@@ -1113,7 +1139,7 @@
         nombre: it.nombre,
         precio: it.precio,
         cantidad: it.cantidad,
-        nota: "",
+        nota: it.nota || "",
         destino: prodDestinoOf(it.producto_id),
         tanda: 1,
         estado_cocina: "pendiente",
@@ -1131,7 +1157,7 @@
         ped.created_at = pData.created_at;
         const rows = newItems.map((it) => ({
           user_id: sbUser.id, pedido_id: ped.id, producto_id: it.producto_id,
-          nombre: it.nombre, precio: it.precio, cantidad: it.cantidad, nota: "",
+          nombre: it.nombre, precio: it.precio, cantidad: it.cantidad, nota: it.nota || "",
           destino: it.destino, tanda: 1, estado_cocina: "pendiente",
         }));
         const { data: iData, error: iErr } = await sbClient.from("pedido_items").insert(rows).select();
@@ -1375,25 +1401,64 @@
       return;
     }
 
+    const openHeladoModal = (p) => {
+      heladoProd = p;
+      heladoMax = /1\/4/.test(p.nombre) ? 3 : 4;
+      heladoPicked = [];
+      document.getElementById("helado-modal-title").textContent = p.nombre;
+      document.getElementById("helado-modal-sub").textContent = `${fmtARS(p.precio)} · Elegí hasta ${heladoMax} gustos`;
+      document.getElementById("err-helado").hidden = true;
+      renderHeladoPicker();
+      document.getElementById("modal-helado").hidden = false;
+    };
+    const renderHeladoPicker = () => {
+      const cntEl = document.getElementById("helado-counter");
+      if (cntEl) cntEl.textContent = `${heladoPicked.length} / ${heladoMax} gustos`;
+      const gridEl = document.getElementById("helado-flavor-grid");
+      if (gridEl) {
+        gridEl.innerHTML = HELADO_SABORES.map((s) =>
+          `<button type="button" class="flavor-chip ${heladoPicked.includes(s) ? "active" : ""}" data-flavor="${esc(s)}">${esc(s)}</button>`
+        ).join("");
+      }
+    };
+
+    const flavorBtn = e.target.closest("[data-flavor]");
+    if (flavorBtn) {
+      const s = flavorBtn.dataset.flavor;
+      const idx = heladoPicked.indexOf(s);
+      if (idx >= 0) heladoPicked.splice(idx, 1);
+      else if (heladoPicked.length < heladoMax) heladoPicked.push(s);
+      else { toast(`Podés elegir hasta ${heladoMax} gustos.`); return; }
+      document.getElementById("err-helado").hidden = true;
+      flavorBtn.classList.toggle("active", heladoPicked.includes(s));
+      const cntEl = document.getElementById("helado-counter");
+      if (cntEl) cntEl.textContent = `${heladoPicked.length} / ${heladoMax} gustos`;
+      return;
+    }
+
     const addProd = e.target.closest("[data-add-prod]");
     if (addProd) {
       const p = state.productos.find((x) => x.id === addProd.dataset.addProd);
       if (!p) return;
-      const ex = cart.find((c) => c.producto_id === p.id);
+      if (catNameOf(p.categoria_id).toLowerCase().includes("helado")) {
+        openHeladoModal(p);
+        return;
+      }
+      const ex = cart.find((c) => (c.cartKey || c.producto_id) === p.id);
       if (ex) ex.cantidad += 1;
-      else cart.push({ producto_id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1 });
+      else cart.push({ cartKey: p.id, producto_id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1, nota: "" });
       renderPos();
       return;
     }
     const inc = e.target.closest("[data-qty-inc]");
     if (inc) {
-      const ex = cart.find((c) => c.producto_id === inc.dataset.qtyInc);
+      const ex = cart.find((c) => (c.cartKey || c.producto_id) === inc.dataset.qtyInc);
       if (ex) { ex.cantidad += 1; renderPos(); }
       return;
     }
     const dec = e.target.closest("[data-qty-dec]");
     if (dec) {
-      const idx = cart.findIndex((c) => c.producto_id === dec.dataset.qtyDec);
+      const idx = cart.findIndex((c) => (c.cartKey || c.producto_id) === dec.dataset.qtyDec);
       if (idx >= 0) {
         cart[idx].cantidad -= 1;
         if (cart[idx].cantidad <= 0) cart.splice(idx, 1);
@@ -1728,6 +1793,25 @@
     );
   });
 
+  // Confirmar gustos de helado
+  document.getElementById("btn-helado-add").addEventListener("click", () => {
+    if (!heladoProd) return;
+    if (!heladoPicked.length) {
+      const errEl = document.getElementById("err-helado");
+      errEl.textContent = "Elegí al menos 1 gusto.";
+      errEl.hidden = false;
+      return;
+    }
+    const nota = `Sabores: ${heladoPicked.join(", ")}`;
+    const cartKey = `${heladoProd.id}__${heladoPicked.slice().sort().join("|")}`;
+    const ex = cart.find((c) => c.cartKey === cartKey);
+    if (ex) ex.cantidad += 1;
+    else cart.push({ cartKey, producto_id: heladoProd.id, nombre: heladoProd.nombre, precio: heladoProd.precio, cantidad: 1, nota });
+    document.getElementById("modal-helado").hidden = true;
+    renderPos();
+    toast(`${heladoProd.nombre} agregado ✓`);
+  });
+
   // Botón sonido alarma cocina (requiere 1 clic por política del navegador)
   const btnSound = document.getElementById("btn-kitchen-sound");
   if (btnSound) {
@@ -1836,7 +1920,7 @@
           ${changedBanner}
           ${p.tipo !== "mesa" && p.hora_entrega ? `<div class="hora-banner"><span>⏰ ${p.tipo === "envio" ? "Envío" : "Retiro"} pactado: ${esc(p.hora_entrega)} hs</span></div>` : ""}
           <div class="comanda-items">
-            ${(p.items || []).map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
+            ${(p.items || []).map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}${it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : ""}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
           </div>
           <div class="comanda-total-bar">
             <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `Pagado (${pmLabel(p.medio_pago)})` : "Pendiente de pago"}</span>

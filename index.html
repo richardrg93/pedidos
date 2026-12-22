@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="styles.css?v=30" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -313,7 +313,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
-        <span>v29 · Hora +45 min y aviso al cliente</span>
+        <span>v30 · Helados y gustos</span>
       </footer>
     </div>
   </div>
@@ -426,6 +426,26 @@
     </div>
   </div>
 
+  <!-- MODAL: Elegir gustos de helado -->
+  <div class="modal-backdrop" id="modal-helado" hidden>
+    <div class="modal" style="max-width:460px">
+      <div class="modal-head">
+        <div>
+          <h3 id="helado-modal-title">Elegí tus gustos</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px" id="helado-modal-sub">Seleccioná los sabores</div>
+        </div>
+        <button class="btn-icon" data-close="modal-helado">✕</button>
+      </div>
+      <div class="helado-counter" id="helado-counter">0 seleccionados</div>
+      <div class="flavor-grid" id="helado-flavor-grid"></div>
+      <div class="field-err" id="err-helado" hidden style="margin-top:8px"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="modal-helado">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-helado-add">Agregar a la orden</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Editar hora prometida (Retiro/Envío) -->
   <div class="modal-backdrop" id="modal-hora" hidden>
     <div class="modal" style="max-width:360px">
@@ -469,6 +489,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=1"></script>
-  <script src="app.js?v=29"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>

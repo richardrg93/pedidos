@@ -982,6 +982,50 @@ details[open] > summary.grp-head .grp-head-left::before { transform: rotate(45de
 .toast-container { position: fixed; right: 16px; bottom: 16px; z-index: 250; display: flex; flex-direction: column; gap: 8px; }
 .toast { background: var(--navy); color: #FFFFFF; padding: 10px 15px; border-radius: 10px; font-size: 13px; font-weight: 700; box-shadow: var(--shadow-lg); }
 
+/* Selector de gustos de helado */
+.helado-counter {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--teal-dark);
+  background: var(--surface-2);
+  padding: 6px 10px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  display: inline-block;
+  align-self: flex-start;
+}
+.flavor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.flavor-chip {
+  border: 1.5px solid var(--border);
+  background: #FFFFFF;
+  color: var(--navy);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 9px 10px;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.flavor-chip:hover { border-color: var(--teal); }
+.flavor-chip.active { background: var(--teal); color: #FFFFFF; border-color: var(--teal); }
+.item-subnota {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.25;
+}
+
 .bottom-nav { display: none; }
 .sidebar-scrim { display: none; }
 
