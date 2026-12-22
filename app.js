@@ -63,6 +63,7 @@
   let editingCatId = null;
   let editingProdId = null;
   let chargingPedidoId = null;
+  let appendingPedidoId = null;
   let chosenPayMethod = "efectivo";
   let confirmCallback = null;
   let lastComandaText = "";
@@ -369,6 +370,7 @@
           </div>
           <div class="comanda-actions">
             ${nextBtn}
+            ${!p.pagado ? `<button type="button" class="btn btn-sm" data-add-to-ped="${esc(p.id)}">+ Agregar</button>` : ""}
             ${!p.pagado ? `<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>` : ""}
             <button type="button" class="btn btn-sm" data-ver-comanda="${esc(p.id)}">Comanda</button>
             <button type="button" class="act-btn danger" data-del-ped="${esc(p.id)}" title="Eliminar">✕</button>
@@ -572,11 +574,77 @@
     renderPos();
   });
 
-  // Confirmar pedido
+  const syncAddingMode = () => {
+    const ped = appendingPedidoId ? state.pedidos.find((x) => x.id === appendingPedidoId) : null;
+    if (!ped) appendingPedidoId = null;
+    const banner = document.getElementById("cart-adding-banner");
+    const meta = document.querySelector(".cart-meta");
+    const btnConf = document.getElementById("btn-confirm-order");
+    const headTitle = document.getElementById("cart-head-title");
+    if (ped) {
+      banner.hidden = false;
+      document.getElementById("cart-adding-label").textContent = `Sumando al #${ped.numero}${ped.cliente ? ` · ${ped.cliente}` : ""}`;
+      headTitle.textContent = `Agregar al #${ped.numero}`;
+      meta.hidden = true;
+      btnConf.textContent = `Sumar al pedido #${ped.numero}`;
+    } else {
+      banner.hidden = true;
+      headTitle.textContent = "Orden actual";
+      meta.hidden = false;
+      btnConf.textContent = "Confirmar pedido";
+    }
+  };
+  document.getElementById("btn-cancel-adding").addEventListener("click", () => {
+    appendingPedidoId = null;
+    cart = [];
+    syncAddingMode();
+    renderPos();
+  });
+
+  // Confirmar pedido (o sumar ítems a un pedido abierto sin cobrar)
   document.getElementById("btn-confirm-order").addEventListener("click", async () => {
     if (!cart.length) { toast("Agregá al menos un plato."); return; }
     const btn = document.getElementById("btn-confirm-order");
     await runLocked("confirm-order", btn, "Guardando…", async () => {
+      // MODO: Sumar ítems a un pedido existente sin cobrar
+      if (appendingPedidoId) {
+        const ped = state.pedidos.find((x) => x.id === appendingPedidoId);
+        if (!ped) { appendingPedidoId = null; syncAddingMode(); return; }
+        const addedTotal = cart.reduce((s, it) => s + Number(it.precio) * Number(it.cantidad), 0);
+        const newTotal = Math.round((Number(ped.total || 0) + addedTotal) * 100) / 100;
+        let newItems = cart.map((it, idx) => ({
+          id: `it${Date.now()}_${idx}`,
+          pedido_id: ped.id,
+          producto_id: isUuid(it.producto_id) ? it.producto_id : null,
+          nombre: it.nombre,
+          precio: it.precio,
+          cantidad: it.cantidad,
+          nota: "",
+        }));
+        if (sbClient && sbUser && isUuid(ped.id)) {
+          const rows = newItems.map((it) => ({
+            user_id: sbUser.id, pedido_id: ped.id, producto_id: it.producto_id,
+            nombre: it.nombre, precio: it.precio, cantidad: it.cantidad, nota: "",
+          }));
+          const { data: iData, error: iErr } = await sbClient.from("pedido_items").insert(rows).select();
+          if (iErr) { toast(`Error al sumar ítems: ${iErr.message}`); return; }
+          const { error: uErr } = await sbClient.from("pedidos").update({ total: newTotal }).eq("id", ped.id);
+          if (uErr) { toast(`Error al actualizar total: ${uErr.message}`); return; }
+          if (iData) newItems = iData;
+        }
+        state.items.push(...newItems);
+        ped.total = newTotal;
+        appendingPedidoId = null;
+        cart = [];
+        syncAddingMode();
+        document.getElementById("cart-card").classList.remove("mobile-open");
+        saveLocal();
+        renderAll();
+        toast(`Sumado al pedido #${ped.numero} · Nuevo total ${fmtARS(newTotal)}`);
+        goView("comandas");
+        return;
+      }
+
       const cliente = document.getElementById("cart-cliente").value.trim();
       const nota = document.getElementById("cart-nota").value.trim();
       const total = cart.reduce((s, it) => s + Number(it.precio) * Number(it.cantidad), 0);
@@ -832,6 +900,19 @@
       saveLocal();
       renderAll();
       toast(`Pedido #${p.numero} → ${ESTADO_LBL[est]}`);
+      return;
+    }
+
+    const addToPed = e.target.closest("[data-add-to-ped]");
+    if (addToPed) {
+      const p = state.pedidos.find((x) => x.id === addToPed.dataset.addToPed);
+      if (!p || p.pagado) return;
+      appendingPedidoId = p.id;
+      cart = [];
+      syncAddingMode();
+      goView("pos");
+      renderPos();
+      toast(`Elegí los ítems para sumar al #${p.numero}`);
       return;
     }
 

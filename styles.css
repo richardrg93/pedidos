@@ -178,6 +178,7 @@ body.privacy-on .money { filter: blur(7px); user-select: none; pointer-events: n
 body[data-role="cocina"] .comanda-item-price,
 body[data-role="cocina"] .comanda-total-bar,
 body[data-role="cocina"] [data-cobrar],
+body[data-role="cocina"] [data-add-to-ped],
 body[data-role="cocina"] [data-del-ped],
 body[data-role="cocina"] [data-ver-comanda] { display: none !important; }
 body[data-role="cocina"] .comanda-item-line { font-size: 16.5px; padding: 4px 0; border-bottom: 1px dashed var(--border); }
@@ -302,6 +303,18 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(2, 1fr); }
   justify-content: space-between;
 }
 .cart-head h2 { margin: 0; font-size: 15.5px; color: #FFFFFF; }
+.adding-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 12.5px;
+  font-weight: 800;
+  border-bottom: 1px solid #FDE68A;
+}
 .cart-items { max-height: 300px; overflow-y: auto; }
 .cart-row {
   display: flex;

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
@@ -100,11 +100,15 @@
             <!-- Carrito / Orden actual -->
             <aside class="cart-card" id="cart-card">
               <div class="cart-head">
-                <h2>Orden actual</h2>
+                <h2 id="cart-head-title">Orden actual</h2>
                 <div style="display:flex;align-items:center;gap:6px">
                   <button type="button" class="btn btn-sm" id="btn-cart-clear" style="background:rgba(255,255,255,0.16);border-color:transparent;color:#fff">Vaciar</button>
                   <button type="button" class="btn-icon" id="btn-cart-close-mob" style="color:#fff" aria-label="Cerrar">✕</button>
                 </div>
+              </div>
+              <div class="adding-banner" id="cart-adding-banner" hidden>
+                <span id="cart-adding-label">Sumando al pedido #1</span>
+                <button type="button" class="btn btn-sm" id="btn-cancel-adding">Cancelar</button>
               </div>
               <div class="cart-items" id="cart-items"></div>
               <div class="cart-meta">
@@ -211,7 +215,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
-        <span>v7 · Turnos + PWA</span>
+        <span>v8 · Turnos + PWA</span>
       </footer>
     </div>
   </div>
@@ -360,6 +364,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=1"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
