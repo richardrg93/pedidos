@@ -841,12 +841,16 @@
     document.getElementById("sidebar").classList.remove("open");
     document.getElementById("sidebar-scrim").classList.remove("open");
   });
+  const closeCartDrawer = () => {
+    document.getElementById("cart-card").classList.remove("mobile-open");
+    document.getElementById("cart-scrim")?.classList.remove("mobile-open");
+  };
   document.getElementById("mobile-cart-bar").addEventListener("click", () => {
     document.getElementById("cart-card").classList.add("mobile-open");
+    document.getElementById("cart-scrim")?.classList.add("mobile-open");
   });
-  document.getElementById("btn-cart-close-mob").addEventListener("click", () => {
-    document.getElementById("cart-card").classList.remove("mobile-open");
-  });
+  document.getElementById("btn-cart-close-mob").addEventListener("click", closeCartDrawer);
+  document.getElementById("cart-scrim")?.addEventListener("click", closeCartDrawer);
 
   // Search & tipo tabs
   document.getElementById("pos-search").addEventListener("input", renderPos);
@@ -911,7 +915,7 @@
         appendingPedidoId = null;
         cart = [];
         syncAddingMode();
-        document.getElementById("cart-card").classList.remove("mobile-open");
+        closeCartDrawer();
         renderPos();
         await loadMyGuestOrders();
         goView("micuenta");
@@ -955,7 +959,7 @@
         appendingPedidoId = null;
         cart = [];
         syncAddingMode();
-        document.getElementById("cart-card").classList.remove("mobile-open");
+        closeCartDrawer();
         saveLocal();
         renderAll();
         toast(sentToKitchen ? `Tanda ${nextTanda} enviada a cocina · Cuenta #${ped.numero} (${fmtARS(newTotal)})` : `Bebidas sumadas a la cuenta #${ped.numero} (${fmtARS(newTotal)})`);
@@ -987,7 +991,7 @@
         document.getElementById("cart-nota").value = "";
         const hEl = document.getElementById("cart-hora");
         if (hEl) hEl.value = "";
-        document.getElementById("cart-card").classList.remove("mobile-open");
+        closeCartDrawer();
         renderPos();
         await loadMyGuestOrders();
         goView("micuenta");
@@ -1059,7 +1063,7 @@
       document.getElementById("cart-nota").value = "";
       const hEl = document.getElementById("cart-hora");
       if (hEl) hEl.value = "";
-      document.getElementById("cart-card").classList.remove("mobile-open");
+      closeCartDrawer();
       saveLocal();
       renderAll();
       toast(`Pedido #${ped.numero} creado (${fmtARS(total)})`);
