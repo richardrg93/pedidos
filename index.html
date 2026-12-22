@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=34" />
+  <link rel="stylesheet" href="/styles.css?v=35" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -24,7 +24,7 @@
         </div>
       </div>
 
-      <div class="auth-tabs" id="auth-mode-tabs">
+      <div class="auth-tabs" id="auth-mode-tabs" hidden>
         <button type="button" class="auth-tab active" data-auth-mode="login">Iniciar sesión</button>
         <button type="button" class="auth-tab" data-auth-mode="signup">Crear cuenta</button>
       </div>
@@ -86,6 +86,9 @@
         </button>
         <button class="nav-item" data-view="resumen">
           <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Resumen hoy</span></span>
+        </button>
+        <button class="nav-item admin-only" data-view="usuarios" hidden>
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Usuarios</span></span>
         </button>
         <button class="nav-item cliente-only" data-view="micuenta" hidden>
           <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Mi cuenta</span></span>
@@ -310,13 +313,29 @@
             <div id="cajas-hist-list"></div>
           </div>
         </section>
+        <!-- VISTA 5: USUARIOS (solo admin ricardogarci4@gmail.com) -->
+        <section class="view" id="view-usuarios" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Usuarios del local</h2>
+                <span class="card-desc">Solo el administrador (ricardogarci4@gmail.com) puede crear cuentas</span>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-new-user">+ Usuario</button>
+            </div>
+            <div id="usuarios-list"></div>
+          </div>
+          <div class="card" style="padding:14px 16px;font-size:12.5px;color:var(--muted)">
+            <strong>Registro público de clientes:</strong> código conservado y deshabilitado temporalmente hasta ampliar el plan de Supabase.
+          </div>
+        </section>
       </main>
 
       <footer class="app-footer">
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
         <span style="display:inline-flex;align-items:center;gap:12px">
           <a href="/admin" class="cliente-only foot-admin-link" hidden>Acceso local</a>
-          <span>v34 · Toggle disponible (ojo)</span>
+          <span>v35 · Admin y Usuarios</span>
         </span>
       </footer>
     </div>
@@ -478,6 +497,43 @@
     </div>
   </div>
 
+  <!-- MODAL: Crear usuario del local (solo admin) -->
+  <div class="modal-backdrop" id="modal-usuario" hidden>
+    <div class="modal" style="max-width:420px">
+      <div class="modal-head">
+        <h3>Nuevo usuario</h3>
+        <button class="btn-icon" data-close="modal-usuario">✕</button>
+      </div>
+      <form id="form-usuario" class="form-grid" novalidate>
+        <label class="full">
+          <span>Nombre</span>
+          <input type="text" id="usr-nombre" class="input" placeholder="Nombre del usuario" required />
+        </label>
+        <label class="full">
+          <span>Email</span>
+          <input type="email" id="usr-email" class="input" placeholder="usuario@local.com" required />
+        </label>
+        <label>
+          <span>Contraseña</span>
+          <input type="password" id="usr-pass" class="input" placeholder="Mínimo 6 caracteres" required />
+        </label>
+        <label>
+          <span>Puesto</span>
+          <select id="usr-rol" class="input">
+            <option value="cajero">Cajero</option>
+            <option value="cocina">Cocina</option>
+            <option value="mesero">Mesero</option>
+            <option value="admin">Admin</option>
+          </select>
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn" data-close="modal-usuario">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Crear usuario</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: Confirmación -->
   <div class="modal-backdrop" id="modal-confirm" hidden>
     <div class="modal" style="max-width:380px">
@@ -497,6 +553,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=34"></script>
+  <script src="/app.js?v=35"></script>
 </body>
 </html>

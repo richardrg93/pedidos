@@ -2,6 +2,9 @@
   "use strict";
 
   const STORAGE_KEY = "synaux_pedidos_state_v1";
+  const ADMIN_EMAIL = "ricardogarci4@gmail.com";
+  // Registro público para clientes nuevos: se conserva el código y queda deshabilitado hasta ampliar Supabase
+  const CLIENT_SIGNUP_ENABLED = false;
   const PRIV_KEY = "synaux_pedidos_privacy_v1";
   const ROLE_KEY = "synaux_pedidos_role_v1";
   const SOUND_KEY = "synaux_pedidos_sound_v1";
@@ -154,6 +157,8 @@
   };
   let sbClient = null;
   let sbUser = null;
+  let staffUsuarios = [];
+  const isAdminUser = () => Boolean(sbUser && String(sbUser.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase());
   let editingCatId = null;
   let editingProdId = null;
   let chargingPedidoId = null;
@@ -265,6 +270,9 @@
     const authLbl = document.getElementById("top-auth-lbl");
     const banner = document.getElementById("demo-banner");
     const logoutBtn = document.getElementById("btn-logout");
+    const isAdm = isAdminUser();
+    document.body.dataset.admin = isAdm ? "1" : "0";
+    document.querySelectorAll(".admin-only").forEach((el) => { el.hidden = !isAdm || IS_GUEST_MODE; });
     if (sbUser) {
       pill.textContent = "Conectado · Nube";
       authLbl.textContent = sbUser.email.split("@")[0];
@@ -322,6 +330,12 @@
     if (!peds.error) state.pedidos = peds.data || [];
     if (!items.error) state.items = items.data || [];
     if (!cajas.error) state.cajas = cajas.data || [];
+    if (isAdminUser()) {
+      const { data: usrs, error: uErr } = await sbClient.from("staff_usuarios").select("*").order("created_at");
+      if (!uErr) staffUsuarios = usrs || [];
+    } else {
+      staffUsuarios = [];
+    }
     saveLocal();
     renderAll();
   };
@@ -837,6 +851,35 @@
       : `<div class="empty-state">Todavía no hay cajas cerradas.</div>`;
   };
 
+  const renderUsuarios = () => {
+    const box = document.getElementById("usuarios-list");
+    if (!box) return;
+    if (!isAdminUser()) {
+      box.innerHTML = `<div class="empty-state">Solo el administrador (${esc(ADMIN_EMAIL)}) puede gestionar usuarios.</div>`;
+      return;
+    }
+    if (!staffUsuarios.length) {
+      box.innerHTML = `<div class="empty-state">No hay usuarios cargados.</div>`;
+      return;
+    }
+    box.innerHTML = staffUsuarios.map((u) => {
+      const isMain = String(u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      return `<div class="grp-row ${u.activo ? "" : "unavailable"}">
+        <div class="grp-row-main">
+          <div class="grp-row-title">
+            <span>${esc(u.nombre || u.email)}</span>
+            <span class="pill ${u.rol === "admin" ? "info" : "neutral"}">${esc(String(u.rol || "cajero").toUpperCase())}</span>
+            ${u.activo ? "" : `<span class="pill danger">Inactivo</span>`}
+          </div>
+          <div class="grp-row-meta">${esc(u.email)}</div>
+        </div>
+        <div class="grp-row-right">
+          ${!isMain ? `<button type="button" class="act-btn danger" data-del-usr="${esc(u.id)}" title="Eliminar">✕</button>` : `<span class="pill ok">Principal</span>`}
+        </div>
+      </div>`;
+    }).join("");
+  };
+
   const renderAll = () => {
     updateBadges();
     renderPos();
@@ -844,6 +887,7 @@
     renderCuentas();
     renderCarta();
     renderResumen();
+    renderUsuarios();
   };
 
   const applyRole = (role, navigate = true) => {
@@ -873,6 +917,7 @@
     micuenta: ["Mi cuenta", "Seguimiento en vivo de tus pedidos"],
     carta: ["Carta (ABM)", "Categorías, destino (Cocina/Barra), productos y precios"],
     resumen: ["Resumen de turno", "Total vendido y cobrado por medio de pago"],
+    usuarios: ["Usuarios", "Cuentas del local (solo administrador)"],
   };
   let currentView = "pos";
   const viewHistory = [];
@@ -1669,6 +1714,20 @@
       document.getElementById("modal-prod").hidden = false;
       return;
     }
+    const delUsr = e.target.closest("[data-del-usr]");
+    if (delUsr) {
+      const id = delUsr.dataset.delUsr;
+      const u = staffUsuarios.find((x) => x.id === id);
+      if (!u) return;
+      openConfirm("Eliminar usuario", `¿Querés quitar a ${u.email} de la lista de usuarios?`, async () => {
+        if (!(await sbDelete("staff_usuarios", id))) return;
+        staffUsuarios = staffUsuarios.filter((x) => x.id !== id);
+        renderUsuarios();
+        toast("Usuario quitado");
+      });
+      return;
+    }
+
     const delProd = e.target.closest("[data-del-prod]");
     if (delProd) {
       const id = delProd.dataset.delProd;
@@ -1707,7 +1766,14 @@
     authMsg.hidden = false;
   };
   const setAuthMode = (mode) => {
-    authMode = mode === "signup" ? "signup" : "login";
+    // Si el registro público está deshabilitado, siempre mantenemos solo "Iniciar sesión"
+    if (mode === "signup" && !CLIENT_SIGNUP_ENABLED) {
+      authMode = "login";
+    } else {
+      authMode = mode === "signup" ? "signup" : "login";
+    }
+    const tabsEl = document.getElementById("auth-mode-tabs");
+    if (tabsEl) tabsEl.hidden = !CLIENT_SIGNUP_ENABLED;
     document.querySelectorAll("#auth-mode-tabs [data-auth-mode]").forEach((b) => {
       b.classList.toggle("active", b.dataset.authMode === authMode);
     });
@@ -1763,6 +1829,10 @@
 
     await runLocked("auth", btnAuthSubmit, authMode === "signup" ? "Creando cuenta…" : "Ingresando…", async () => {
       if (authMode === "signup") {
+        if (!CLIENT_SIGNUP_ENABLED) {
+          showAuthMsg("El registro público de cuentas está deshabilitado temporalmente.", "err");
+          return;
+        }
         const { data, error } = await sbClient.auth.signUp({ email, password });
         if (error) {
           const msg = /already registered/i.test(error.message)
@@ -1796,6 +1866,59 @@
       }
     });
   });
+
+  // Gestión de usuarios (solo admin ricardogarci4@gmail.com)
+  const btnNewUser = document.getElementById("btn-new-user");
+  if (btnNewUser) {
+    btnNewUser.addEventListener("click", () => {
+      if (!isAdminUser()) { toast("Solo el administrador puede crear cuentas."); return; }
+      document.getElementById("form-usuario").reset();
+      document.getElementById("modal-usuario").hidden = false;
+    });
+  }
+  const formUsuario = document.getElementById("form-usuario");
+  if (formUsuario) {
+    formUsuario.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdminUser() || !sbClient) { toast("Solo el administrador puede crear cuentas."); return; }
+      const nombre = document.getElementById("usr-nombre").value.trim();
+      const email = document.getElementById("usr-email").value.trim().toLowerCase();
+      const password = document.getElementById("usr-pass").value;
+      const rol = document.getElementById("usr-rol").value || "cajero";
+      if (!nombre || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        toast("Completá nombre y email válido."); return;
+      }
+      if (!password || password.length < 6) {
+        toast("La contraseña debe tener al menos 6 caracteres."); return;
+      }
+      const btn = e.currentTarget.querySelector('button[type="submit"]');
+      await runLocked("form-usuario", btn, "Creando…", async () => {
+        // Cliente temporal sin persistir sesión para no cerrar la sesión del admin
+        const tmpClient = window.supabase.createClient(
+          window.SYNAUX_PEDIDOS_CONFIG.url,
+          window.SYNAUX_PEDIDOS_CONFIG.publishableKey,
+          { auth: { persistSession: false, autoRefreshToken: false } }
+        );
+        const { error: authErr } = await tmpClient.auth.signUp({ email, password });
+        if (authErr && !/already registered/i.test(authErr.message)) {
+          toast(`No se pudo crear la cuenta: ${authErr.message}`);
+          return;
+        }
+        const { data: uRow, error: dbErr } = await sbClient
+          .from("staff_usuarios")
+          .upsert({ owner_id: sbUser.id, email, nombre, rol, activo: true }, { onConflict: "owner_id,email" })
+          .select()
+          .single();
+        if (dbErr) { toast(`Error al registrar usuario: ${dbErr.message}`); return; }
+        const idx = staffUsuarios.findIndex((x) => x.email.toLowerCase() === email);
+        if (idx >= 0) staffUsuarios[idx] = uRow;
+        else staffUsuarios.push(uRow);
+        document.getElementById("modal-usuario").hidden = true;
+        renderUsuarios();
+        toast(`Usuario ${email} creado ✓`);
+      });
+    });
+  }
 
   // Cerrar sesión (staff/admin)
   const btnLogout = document.getElementById("btn-logout");
