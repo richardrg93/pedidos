@@ -745,7 +745,20 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
   gap: 4px;
   position: relative;
 }
+.tl-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: calc(50% + 13px);
+  width: calc(100% - 22px);
+  height: 2px;
+  background: #DCE7EE;
+  z-index: 0;
+}
+.tl-step.done:not(:last-child)::after { background: var(--mint); }
 .tl-dot {
+  position: relative;
+  z-index: 1;
   width: 22px;
   height: 22px;
   border-radius: 50%;
