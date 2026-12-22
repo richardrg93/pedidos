@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
@@ -131,6 +131,16 @@
                   <button type="button" class="tipo-tab" data-tipo="envio">Envío</button>
                 </div>
                 <input type="text" id="cart-cliente" class="input" placeholder="Cliente / N° mesa" />
+                <div class="hora-row" id="cart-hora-wrap">
+                  <label class="hora-lbl">
+                    <span id="cart-hora-txt">Hora retiro</span>
+                    <input type="time" id="cart-hora" class="input" />
+                  </label>
+                  <label class="hora-lbl">
+                    <span>Aviso (min)</span>
+                    <input type="number" id="cart-aviso" class="input" min="5" max="180" step="5" value="30" />
+                  </label>
+                </div>
                 <input type="text" id="cart-nota" class="input" placeholder="Nota cocina (opcional)" />
               </div>
               <div class="cart-foot">
@@ -254,7 +264,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
-        <span>v21 · Línea de tiempo</span>
+        <span>v22 · Horario retiro/envío</span>
       </footer>
     </div>
   </div>
@@ -413,6 +423,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=1"></script>
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>

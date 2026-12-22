@@ -499,6 +499,7 @@
           </div>
           <span class="pill ${ESTADO_PILL[t.estado] || "neutral"}">${ESTADO_LBL[t.estado] || t.estado}</span>
         </div>
+        ${getHoraBannerHtml(p, t.estado === "listo" || t.estado === "entregado")}
         <div class="comanda-items">
           ${t.items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span></div>`).join("")}
         </div>
@@ -532,6 +533,57 @@
     container.innerHTML = filtered.length
       ? `<div class="comandas-grid">${filtered.map(renderCard).join("")}</div>`
       : `<div class="empty-state">No hay comandas en esta pestaña.</div>`;
+  };
+
+  const syncCartHoraVisibility = () => {
+    const wrap = document.getElementById("cart-hora-wrap");
+    const txt = document.getElementById("cart-hora-txt");
+    if (!wrap) return;
+    wrap.hidden = cartTipo === "mesa";
+    if (txt) txt.textContent = cartTipo === "envio" ? "Hora envío" : "Hora retiro";
+  };
+
+  const getHoraBannerHtml = (p, isDone = false) => {
+    if (!p || p.tipo === "mesa" || !p.hora_entrega) return "";
+    const lbl = p.tipo === "envio" ? "ENVÍO" : "RETIRO";
+    const aviso = Math.max(5, Number(p.aviso_min || 30));
+    let cls = "";
+    let remTxt = `Aviso ${aviso} min antes`;
+    if (!isDone) {
+      const [hh, mm] = String(p.hora_entrega).split(":").map(Number);
+      if (!Number.isNaN(hh) && !Number.isNaN(mm)) {
+        const now = new Date();
+        const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+        const diffMin = Math.round((target.getTime() - now.getTime()) / 60000);
+        if (diffMin < 0) { cls = "late"; remTxt = `¡Pasada ${Math.abs(diffMin)} min!`; }
+        else if (diffMin <= aviso) { cls = "soon"; remTxt = diffMin === 0 ? "¡Es ahora!" : `Faltan ${diffMin} min`; }
+        else { remTxt = `Faltan ${diffMin} min`; }
+      }
+    } else {
+      remTxt = "Listo ✓";
+    }
+    return `<div class="hora-banner ${cls}"><span>⏰ ${lbl} ${esc(p.hora_entrega)} HS</span><span class="hora-rem">${remTxt}</span></div>`;
+  };
+
+  const alertedHoras = new Set();
+  const checkHoraReminders = () => {
+    if (IS_GUEST_MODE) return;
+    const now = new Date();
+    state.pedidos.forEach((p) => {
+      if (p.tipo === "mesa" || !p.hora_entrega || p.estado === "cancelado" || p.pagado) return;
+      const food = state.items.filter((i) => i.pedido_id === p.id && (i.destino || "cocina") === "cocina");
+      if (food.length && food.every((i) => i.estado_cocina === "listo" || i.estado_cocina === "entregado")) return;
+      const [hh, mm] = String(p.hora_entrega).split(":").map(Number);
+      if (Number.isNaN(hh) || Number.isNaN(mm)) return;
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+      const diffMin = Math.round((target.getTime() - now.getTime()) / 60000);
+      const aviso = Math.max(5, Number(p.aviso_min || 30));
+      if (diffMin <= aviso && diffMin >= -30 && !alertedHoras.has(p.id)) {
+        alertedHoras.add(p.id);
+        playKitchenBell();
+        toast(`⏰ Recordatorio: #${p.numero} ${p.cliente || ""} para ${p.tipo === "envio" ? "envío" : "retiro"} a las ${p.hora_entrega} hs`);
+      }
+    });
   };
 
   // Visual timeline helper: 1 Pendiente -> 2 En cocina -> 3 Listo -> 4 Cobrado
@@ -582,6 +634,7 @@
             <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? "Cobrada" : "Abierta"}</span>
           </div>
           ${buildTimelineHtml(items, p.pagado)}
+          ${getHoraBannerHtml(p, p.pagado)}
           <div class="comanda-items">
             ${items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${(it.destino || "cocina") === "barra" ? ` <span class="pill neutral" style="font-size:10px;padding:1px 6px">Bebida</span>` : ""}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}</span><span class="money comanda-item-price">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
           </div>
@@ -797,7 +850,9 @@
     if (!b) return;
     cartTipo = b.dataset.tipo;
     document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x === b));
+    syncCartHoraVisibility();
   });
+  syncCartHoraVisibility();
   document.getElementById("btn-cart-clear").addEventListener("click", () => {
     cart = [];
     renderPos();
@@ -911,6 +966,8 @@
 
       const cliente = document.getElementById("cart-cliente").value.trim();
       const nota = document.getElementById("cart-nota").value.trim();
+      const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
+      const aviso_min = Math.max(5, Math.min(180, parseInt(document.getElementById("cart-aviso")?.value || "30", 10) || 30));
       const total = cart.reduce((s, it) => s + Number(it.precio) * Number(it.cantidad), 0);
       const nextNum = state.pedidos.reduce((m, p) => Math.max(m, Number(p.numero || 0)), 0) + 1;
       const nowIso = new Date().toISOString();
@@ -922,6 +979,8 @@
         cliente,
         tipo: cartTipo,
         mesa_o_dir: cliente,
+        hora_entrega,
+        aviso_min,
         estado: "pendiente",
         pagado: false,
         medio_pago: null,
@@ -946,6 +1005,7 @@
         const { data: pData, error: pErr } = await sbClient.from("pedidos").insert({
           user_id: sbUser.id, caja_id: openC && isUuid(openC.id) ? openC.id : null,
           numero: nextNum, cliente, tipo: cartTipo, mesa_o_dir: cliente,
+          hora_entrega, aviso_min,
           estado: "pendiente", pagado: false, total, nota,
         }).select().single();
         if (pErr) { toast(`Error al guardar pedido: ${pErr.message}`); return; }
@@ -966,6 +1026,8 @@
       cart = [];
       document.getElementById("cart-cliente").value = "";
       document.getElementById("cart-nota").value = "";
+      const hEl = document.getElementById("cart-hora");
+      if (hEl) hEl.value = "";
       document.getElementById("cart-card").classList.remove("mobile-open");
       saveLocal();
       renderAll();
@@ -1484,11 +1546,13 @@
   const btnRefMy = document.getElementById("btn-refresh-my");
   if (btnRefMy) btnRefMy.addEventListener("click", loadMyGuestOrders);
 
-  // Poll automático cada 8s (Cocina: pedidos nuevos · Cliente: estado de su pedido)
+  // Poll automático cada 8s (Cocina: pedidos nuevos · Recordatorios de retiro/envío · Cliente: estado)
   setInterval(() => {
     if (!sbClient || document.visibilityState !== "visible") return;
     if (IS_GUEST_MODE) { loadMyGuestOrders(); return; }
     if (sbUser && currentRole === "cocina") loadFromCloud();
+    checkHoraReminders();
+    if (currentRole === "cocina") renderComandas();
   }, 8000);
 
   // Boot + Service Worker
