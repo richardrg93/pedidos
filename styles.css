@@ -208,7 +208,7 @@ body.privacy-on .money { filter: blur(7px); user-select: none; pointer-events: n
 .comanda-card.en_cocina .comanda-head { background: #2496A7; }
 .comanda-card.listo .comanda-head { background: #0F766E; }
 .comanda-card.entregado .comanda-head { background: #475569; }
-.comanda-head .pill { background: rgba(255, 255, 255, 0.22); color: #FFFFFF; }
+.comanda-head .pill { background: rgba(255, 255, 255, 0.24) !important; color: #FFFFFF !important; }
 .com-group.pendiente > .com-group-head { background: #FEF3C7; color: #92400E; }
 .com-group.en_cocina > .com-group-head { background: rgba(36, 150, 167, 0.14); color: #0E5E6A; }
 .com-group.listo > .com-group-head { background: #E6F6F4; color: #0F766E; }

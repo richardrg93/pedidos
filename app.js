@@ -361,6 +361,8 @@
 
   // Render Comandas (SOLO comida — agrupada por pedido + tanda!)
   const ESTADO_LBL = { pendiente: "Pendiente", en_cocina: "En cocina", listo: "Listo", entregado: "Entregado", cancelado: "Cancelado" };
+  const PM_LBL = { efectivo: "Efectivo", transferencia: "Transferencia", mp: "Cuenta DNI", tarjeta: "Tarjeta" };
+  const pmLabel = (k) => PM_LBL[k] || String(k || "").toUpperCase();
   const ESTADO_PILL = { pendiente: "warn", en_cocina: "info", listo: "ok", entregado: "neutral", cancelado: "danger" };
   const TIPO_LBL = { mesa: "Mesa", retiro: "Retiro", envio: "Envío" };
 
@@ -477,7 +479,7 @@
           </div>
           ${p.nota ? `<div class="comanda-note">Nota: ${esc(p.nota)}</div>` : ""}
           <div class="comanda-total-bar">
-            <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `Pagado (${(p.medio_pago || "").toUpperCase()})` : "Sin cobrar"}</span>
+            <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `Pagado (${pmLabel(p.medio_pago)})` : "Sin cobrar"}</span>
             <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
           </div>
           <div class="comanda-actions">
@@ -594,7 +596,7 @@
     const medios = [
       ["efectivo", "Efectivo"],
       ["transferencia", "Transferencia"],
-      ["mp", "Mercado Pago"],
+      ["mp", "Cuenta DNI"],
       ["tarjeta", "Tarjeta"],
     ];
     document.getElementById("res-medios").innerHTML = medios
@@ -855,7 +857,7 @@
       saveLocal();
       document.getElementById("modal-cobrar").hidden = true;
       renderAll();
-      toast(`Pedido #${p.numero} cobrado (${chosenPayMethod})`);
+      toast(`Pedido #${p.numero} cobrado (${pmLabel(chosenPayMethod)})`);
     });
   });
 
