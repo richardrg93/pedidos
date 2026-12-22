@@ -1,0 +1,15 @@
+{
+  "name": "Synaux Pedidos",
+  "short_name": "Pedidos",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#153B64",
+  "theme_color": "#2496A7",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,855 @@
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "synaux_pedidos_state_v1";
+  const PRIV_KEY = "synaux_pedidos_privacy_v1";
+
+  const ARTESANO_SEED = [
+    { nombre: "Pizzas", platos: [
+      ["Pizza de muzzarella", 12000], ["Pizza napolitana", 14000], ["Pizza de jamón y morrones", 15500],
+      ["Pizza fugazzeta", 14500], ["Pizza cuatro quesos", 17000],
+    ]},
+    { nombre: "Hamburguesas", platos: [
+      ["Hamburguesa clásica", 10500], ["Hamburguesa con cheddar y panceta", 13000],
+      ["Hamburguesa doble", 15500], ["Hamburguesa completa", 14000], ["Hamburguesa de lentejas", 11000],
+    ]},
+    { nombre: "Milanesas XXL", platos: [
+      ["Milanesa XXL clásica", 23000], ["Milanesa XXL napolitana", 28000],
+      ["Milanesa XXL a caballo", 26000], ["Milanesa XXL con cheddar y panceta", 30000],
+    ]},
+    { nombre: "Empanadas", platos: [
+      ["Empanada de carne", 2200], ["Empanada de carne picante", 2300], ["Empanada de pollo", 2100],
+      ["Empanada de jamón y queso", 2000], ["Empanada de humita", 2000], ["Empanada caprese", 2100],
+    ]},
+    { nombre: "Pastas", platos: [
+      ["Ravioles de ricota con filetto", 13500], ["Ravioles de verdura con estofado", 16000],
+      ["Sorrentinos de jamón y queso con crema", 15500], ["Sorrentinos de calabaza con cuatro quesos", 17000],
+      ["Ñoquis de papa con bolognesa", 14000], ["Ñoquis de papa con salsa rosa", 13000],
+      ["Canelones de verdura con salsa mixta", 15000], ["Canelones de carne con salsa blanca", 16500],
+      ["Tallarines con pesto", 12500], ["Tallarines con estofado", 15000],
+    ]},
+  ];
+
+  const makeDemoState = () => {
+    const categorias = [];
+    const productos = [];
+    ARTESANO_SEED.forEach((g, ci) => {
+      const catId = `c${ci + 1}`;
+      categorias.push({ id: catId, nombre: g.nombre, orden: ci, activo: true });
+      g.platos.forEach(([nombre, precio], pi) => {
+        productos.push({ id: `pr${ci + 1}_${pi + 1}`, categoria_id: catId, nombre, precio, disponible: true });
+      });
+    });
+    return { categorias, productos, pedidos: [], items: [] };
+  };
+
+  let state = (() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return makeDemoState();
+  })();
+
+  let cart = [];
+  let cartTipo = "retiro";
+  let activeCatFilter = "";
+  let comEstadoFilter = "activos";
+  let privacyOn = localStorage.getItem(PRIV_KEY) === "1";
+  let sbClient = null;
+  let sbUser = null;
+  let editingCatId = null;
+  let editingProdId = null;
+  let chargingPedidoId = null;
+  let chosenPayMethod = "efectivo";
+  let confirmCallback = null;
+  let lastComandaText = "";
+
+  const fmtARS = (v) =>
+    "$ " + Number(v || 0).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const esc = (s) =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  const isUuid = (id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id || ""));
+  const todayIso = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const fmtTime = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso).slice(11, 16);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const toast = (msg) => {
+    const box = document.getElementById("toast-container");
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  };
+  const saveLocal = () => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  };
+
+  // Anti-double-submit lock + awaited Supabase delete helper
+  const busyKeys = new Set();
+  const runLocked = async (key, btn, busyText, fn) => {
+    if (busyKeys.has(key)) return;
+    busyKeys.add(key);
+    const prev = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; if (busyText) btn.textContent = busyText; }
+    try {
+      return await fn();
+    } finally {
+      busyKeys.delete(key);
+      if (btn) { btn.disabled = false; if (busyText) btn.textContent = prev; }
+    }
+  };
+  const sbDelete = async (table, id) => {
+    if (!sbClient || !sbUser || !isUuid(id)) return true;
+    const { error } = await sbClient.from(table).delete().eq("id", id);
+    if (error) {
+      toast(`No se pudo eliminar: ${error.message}`);
+      return false;
+    }
+    return true;
+  };
+
+  const openConfirm = (title, msg, onYes) => {
+    document.getElementById("confirm-title").textContent = title;
+    document.getElementById("confirm-msg").textContent = msg;
+    confirmCallback = onYes;
+    document.getElementById("modal-confirm").hidden = false;
+  };
+  document.getElementById("confirm-ok").addEventListener("click", async () => {
+    const fn = confirmCallback;
+    const okBtn = document.getElementById("confirm-ok");
+    if (!fn) { document.getElementById("modal-confirm").hidden = true; return; }
+    await runLocked("confirm", okBtn, "Eliminando…", async () => {
+      confirmCallback = null;
+      await fn();
+      document.getElementById("modal-confirm").hidden = true;
+    });
+  });
+
+  // Privacy mode
+  const applyPrivacy = () => {
+    document.body.classList.toggle("privacy-on", privacyOn);
+    const eye = document.getElementById("ico-eye");
+    if (eye) {
+      eye.innerHTML = privacyOn
+        ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>`
+        : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+    }
+  };
+  applyPrivacy();
+  document.getElementById("btn-privacy").addEventListener("click", () => {
+    privacyOn = !privacyOn;
+    localStorage.setItem(PRIV_KEY, privacyOn ? "1" : "0");
+    applyPrivacy();
+  });
+
+  // Supabase init
+  if (window.supabase && window.SYNAUX_PEDIDOS_CONFIG) {
+    sbClient = window.supabase.createClient(window.SYNAUX_PEDIDOS_CONFIG.url, window.SYNAUX_PEDIDOS_CONFIG.publishableKey);
+  }
+
+  const updateBadges = () => {
+    const pill = document.getElementById("sync-status-pill");
+    const authLbl = document.getElementById("top-auth-lbl");
+    const banner = document.getElementById("demo-banner");
+    if (sbUser) {
+      pill.textContent = "Conectado · Nube";
+      authLbl.textContent = sbUser.email.split("@")[0];
+      banner.hidden = true;
+    } else {
+      pill.textContent = "Modo demo local";
+      authLbl.textContent = "Conectar nube";
+      banner.hidden = false;
+    }
+    const activos = state.pedidos.filter((p) => ["pendiente", "en_cocina", "listo"].includes(p.estado)).length;
+    document.getElementById("nav-badge-com").textContent = activos;
+    document.getElementById("nav-badge-prod").textContent = state.productos.length;
+    const seedBtn = document.getElementById("btn-seed-artesano");
+    if (seedBtn) seedBtn.hidden = !(sbUser && state.productos.length === 0);
+  };
+
+  const loadFromCloud = async () => {
+    if (!sbClient || !sbUser) return;
+    const [cats, prods, peds, items] = await Promise.all([
+      sbClient.from("categorias").select("*").order("orden").order("nombre"),
+      sbClient.from("productos").select("*").order("nombre"),
+      sbClient.from("pedidos").select("*").order("created_at", { ascending: false }).limit(200),
+      sbClient.from("pedido_items").select("*"),
+    ]);
+    if (!cats.error) state.categorias = cats.data || [];
+    if (!prods.error) state.productos = prods.data || [];
+    if (!peds.error) state.pedidos = peds.data || [];
+    if (!items.error) state.items = items.data || [];
+    saveLocal();
+    renderAll();
+  };
+
+  const catNameOf = (catId) => state.categorias.find((c) => c.id === catId)?.nombre || "Sin categoría";
+
+  // Build digital comanda text (NO printer needed!)
+  const buildComandaText = (p) => {
+    const items = state.items.filter((i) => i.pedido_id === p.id);
+    const tipoLbl = p.tipo === "mesa" ? "MESA" : p.tipo === "envio" ? "ENVÍO" : "RETIRO";
+    const lines = [
+      `🧾 COMANDA #${p.numero}  (${tipoLbl})`,
+      `Hora: ${fmtTime(p.created_at)} hs`,
+      p.cliente ? `Cliente/Mesa: ${p.cliente}` : null,
+      `------------------------------`,
+      ...items.map((it) => `${it.cantidad}x ${it.nombre}  (${fmtARS(Number(it.precio) * Number(it.cantidad))})`),
+      `------------------------------`,
+      p.nota ? `NOTA: ${p.nota}` : null,
+      `TOTAL: ${fmtARS(p.total)}`,
+      `Estado pago: ${p.pagado ? `PAGADO (${(p.medio_pago || "").toUpperCase()})` : "PENDIENTE DE COBRO"}`,
+    ].filter(Boolean);
+    return lines.join("\n");
+  };
+
+  const openComandaModal = (p) => {
+    lastComandaText = buildComandaText(p);
+    document.getElementById("com-modal-title").textContent = `Comanda #${p.numero}`;
+    document.getElementById("com-modal-text").textContent = lastComandaText;
+    document.getElementById("modal-comanda").hidden = false;
+  };
+  document.getElementById("btn-copy-comanda").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(lastComandaText);
+      toast("Comanda copiada ✓");
+    } catch (_) {
+      toast("No se pudo copiar automáticamente.");
+    }
+  });
+  document.getElementById("btn-wa-comanda").addEventListener("click", () => {
+    const url = `https://wa.me/?text=${encodeURIComponent(lastComandaText)}`;
+    window.open(url, "_blank", "noopener");
+  });
+
+  // Render POS (Nuevo pedido)
+  const renderPos = () => {
+    const q = (document.getElementById("pos-search").value || "").trim().toLowerCase();
+    const chipsEl = document.getElementById("pos-cat-chips");
+    chipsEl.innerHTML =
+      `<button type="button" class="cat-chip ${activeCatFilter === "" ? "active" : ""}" data-cat-pick="">Todas</button>` +
+      state.categorias
+        .map((c) => `<button type="button" class="cat-chip ${activeCatFilter === c.id ? "active" : ""}" data-cat-pick="${esc(c.id)}">${esc(c.nombre)}</button>`)
+        .join("");
+
+    const list = state.productos.filter((p) => {
+      if (!p.disponible) return false;
+      if (activeCatFilter && p.categoria_id !== activeCatFilter) return false;
+      if (q && !`${p.nombre} ${catNameOf(p.categoria_id)}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const grid = document.getElementById("pos-menu-grid");
+    grid.innerHTML = list.length
+      ? list
+          .map((p) => {
+            const inCart = cart.find((c) => c.producto_id === p.id);
+            return `<button type="button" class="dish-card ${inCart ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
+              <div>
+                <div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>
+                <div class="dish-name">${esc(p.nombre)}</div>
+              </div>
+              <div class="dish-foot">
+                <span class="dish-price money">${fmtARS(p.precio)}</span>
+                ${inCart ? `<span class="dish-qty-badge">${inCart.cantidad}</span>` : ""}
+              </div>
+            </button>`;
+          })
+          .join("")
+      : `<div class="empty-state" style="grid-column:1/-1">No hay platos para mostrar.</div>`;
+
+    renderCart();
+  };
+
+  const renderCart = () => {
+    const itemsEl = document.getElementById("cart-items");
+    const total = cart.reduce((s, it) => s + Number(it.precio) * Number(it.cantidad), 0);
+    const count = cart.reduce((s, it) => s + Number(it.cantidad), 0);
+
+    itemsEl.innerHTML = cart.length
+      ? cart
+          .map(
+            (it) => `<div class="cart-row">
+              <div class="cart-row-main">
+                <div class="cart-row-name">${esc(it.nombre)}</div>
+                <div class="cart-row-price money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</div>
+              </div>
+              <div class="qty-ctrl">
+                <button type="button" class="qty-btn" data-qty-dec="${esc(it.producto_id)}">−</button>
+                <span class="qty-num">${it.cantidad}</span>
+                <button type="button" class="qty-btn" data-qty-inc="${esc(it.producto_id)}">+</button>
+              </div>
+            </div>`
+          )
+          .join("")
+      : `<div class="empty-state" style="padding:20px 14px">Tocá los platos para armar la orden.</div>`;
+
+    document.getElementById("cart-total").textContent = fmtARS(total);
+    document.getElementById("mob-cart-count").textContent = `${count} ${count === 1 ? "ítem" : "ítems"}`;
+    document.getElementById("mob-cart-total").textContent = fmtARS(total);
+    document.getElementById("mobile-cart-bar").classList.toggle("has-items", count > 0);
+  };
+
+  // Render Comandas
+  const ESTADO_LBL = { pendiente: "Pendiente", en_cocina: "En cocina", listo: "Listo", entregado: "Entregado", cancelado: "Cancelado" };
+  const ESTADO_PILL = { pendiente: "warn", en_cocina: "info", listo: "ok", entregado: "neutral", cancelado: "danger" };
+  const TIPO_LBL = { mesa: "Mesa", retiro: "Retiro", envio: "Envío" };
+
+  const renderComandas = () => {
+    const grid = document.getElementById("comandas-grid");
+    const list = state.pedidos.filter((p) => {
+      if (comEstadoFilter === "activos") return ["pendiente", "en_cocina", "listo"].includes(p.estado);
+      return p.estado === comEstadoFilter;
+    });
+    if (!list.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">No hay comandas en esta sección.</div>`;
+      return;
+    }
+    grid.innerHTML = list
+      .map((p) => {
+        const items = state.items.filter((i) => i.pedido_id === p.id);
+        const nextBtn =
+          p.estado === "pendiente"
+            ? `<button type="button" class="btn btn-primary btn-sm" data-set-est="${esc(p.id)}" data-est="en_cocina">A cocina</button>`
+            : p.estado === "en_cocina"
+              ? `<button type="button" class="btn btn-ok btn-sm" data-set-est="${esc(p.id)}" data-est="listo">Marcar listo</button>`
+              : p.estado === "listo"
+                ? `<button type="button" class="btn btn-sm" data-set-est="${esc(p.id)}" data-est="entregado">Entregado</button>`
+                : "";
+        return `<div class="comanda-card ${esc(p.estado)}">
+          <div class="comanda-head">
+            <div>
+              <div class="comanda-num">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Pedido")}</div>
+              <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs</div>
+            </div>
+            <span class="pill ${ESTADO_PILL[p.estado] || "neutral"}">${ESTADO_LBL[p.estado] || p.estado}</span>
+          </div>
+          <div class="comanda-items">
+            ${items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
+          </div>
+          ${p.nota ? `<div class="comanda-note">Nota: ${esc(p.nota)}</div>` : ""}
+          <div class="comanda-total-bar">
+            <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `Pagado (${(p.medio_pago || "").toUpperCase()})` : "Sin cobrar"}</span>
+            <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
+          </div>
+          <div class="comanda-actions">
+            ${nextBtn}
+            ${!p.pagado ? `<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>` : ""}
+            <button type="button" class="btn btn-sm" data-ver-comanda="${esc(p.id)}">Comanda</button>
+            <button type="button" class="act-btn danger" data-del-ped="${esc(p.id)}" title="Eliminar">✕</button>
+          </div>
+        </div>`;
+      })
+      .join("");
+  };
+
+  // Render Carta (ABM)
+  const renderCarta = () => {
+    const catsEl = document.getElementById("carta-cats-list");
+    catsEl.innerHTML = state.categorias.length
+      ? state.categorias
+          .map(
+            (c) => `<div class="grp-row">
+              <div class="grp-row-main">
+                <div class="grp-row-title"><span>${esc(c.nombre)}</span><span class="pill neutral">${state.productos.filter((p) => p.categoria_id === c.id).length} platos</span></div>
+              </div>
+              <div class="grp-row-right">
+                <button type="button" class="act-btn" data-edit-cat="${esc(c.id)}" title="Editar">✎</button>
+                <button type="button" class="act-btn danger" data-del-cat="${esc(c.id)}" title="Eliminar">✕</button>
+              </div>
+            </div>`
+          )
+          .join("")
+      : `<div class="empty-state">No hay categorías cargadas.</div>`;
+
+    const prodsEl = document.getElementById("carta-prods-list");
+    prodsEl.innerHTML = state.productos.length
+      ? state.productos
+          .map(
+            (p) => `<div class="grp-row">
+              <div class="grp-row-main">
+                <div class="grp-row-title">
+                  <span>${esc(p.nombre)}</span>
+                  ${p.disponible ? "" : `<span class="pill danger">Agotado</span>`}
+                </div>
+                <div class="grp-row-meta">${esc(catNameOf(p.categoria_id))}</div>
+              </div>
+              <div class="grp-row-right">
+                <strong class="money" style="font-size:14px">${fmtARS(p.precio)}</strong>
+                <button type="button" class="act-btn" data-edit-prod="${esc(p.id)}" title="Editar">✎</button>
+                <button type="button" class="act-btn danger" data-del-prod="${esc(p.id)}" title="Eliminar">✕</button>
+              </div>
+            </div>`
+          )
+          .join("")
+      : `<div class="empty-state">No hay productos cargados.</div>`;
+
+    document.getElementById("prod-cat").innerHTML = state.categorias
+      .map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`)
+      .join("");
+  };
+
+  // Render Resumen hoy
+  const renderResumen = () => {
+    const today = todayIso();
+    const hoyPeds = state.pedidos.filter((p) => String(p.created_at || "").slice(0, 10) === today && p.estado !== "cancelado");
+    const totalVendido = hoyPeds.reduce((s, p) => s + Number(p.total || 0), 0);
+    const cobrados = hoyPeds.filter((p) => p.pagado);
+    const totalCobrado = cobrados.reduce((s, p) => s + Number(p.total || 0), 0);
+    const totalPend = totalVendido - totalCobrado;
+
+    document.getElementById("res-kpis").innerHTML = `
+      <div class="kpi mint"><div class="kpi-lbl">Total vendido hoy</div><div class="kpi-val money">${fmtARS(totalVendido)}</div><div class="kpi-sub">${hoyPeds.length} pedido(s)</div></div>
+      <div class="kpi navy"><div class="kpi-lbl">Cobrado</div><div class="kpi-val money">${fmtARS(totalCobrado)}</div><div class="kpi-sub">${cobrados.length} pagado(s)</div></div>
+      <div class="kpi amber"><div class="kpi-lbl">Sin cobrar</div><div class="kpi-val money">${fmtARS(totalPend)}</div><div class="kpi-sub">${hoyPeds.length - cobrados.length} pendiente(s)</div></div>
+      <div class="kpi"><div class="kpi-lbl">Ticket promedio</div><div class="kpi-val money">${fmtARS(hoyPeds.length ? totalVendido / hoyPeds.length : 0)}</div><div class="kpi-sub">Promedio por orden</div></div>
+    `;
+
+    const medios = [
+      ["efectivo", "Efectivo"],
+      ["transferencia", "Transferencia"],
+      ["mp", "Mercado Pago"],
+      ["tarjeta", "Tarjeta"],
+    ];
+    document.getElementById("res-medios").innerHTML = medios
+      .map(([k, lbl]) => {
+        const sum = cobrados.filter((p) => p.medio_pago === k).reduce((s, p) => s + Number(p.total || 0), 0);
+        return `<div class="split-box"><div class="split-box-lbl">${lbl}</div><div class="split-box-val money">${fmtARS(sum)}</div></div>`;
+      })
+      .join("");
+  };
+
+  const renderAll = () => {
+    updateBadges();
+    renderPos();
+    renderComandas();
+    renderCarta();
+    renderResumen();
+  };
+
+  // Navigation
+  const TITLES = {
+    pos: ["Nuevo pedido", "Elegí platos, mirá el total y pasá la comanda digital"],
+    comandas: ["Comandas", "Órdenes en curso sin necesidad de impresora"],
+    carta: ["Carta (ABM)", "Categorías, productos y precios"],
+    resumen: ["Resumen de hoy", "Total vendido y cobrado por medio de pago"],
+  };
+  const goView = (v) => {
+    document.querySelectorAll(".view").forEach((el) => (el.hidden = el.id !== `view-${v}`));
+    document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+    const [t, s] = TITLES[v] || TITLES.pos;
+    document.getElementById("topbar-title").textContent = t;
+    document.getElementById("topbar-sub").textContent = s;
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sidebar-scrim").classList.remove("open");
+  };
+
+  // Mobile sidebar + cart drawer
+  document.getElementById("btn-menu").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.add("open");
+    document.getElementById("sidebar-scrim").classList.add("open");
+  });
+  document.getElementById("sidebar-scrim").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sidebar-scrim").classList.remove("open");
+  });
+  document.getElementById("mobile-cart-bar").addEventListener("click", () => {
+    document.getElementById("cart-card").classList.add("mobile-open");
+  });
+  document.getElementById("btn-cart-close-mob").addEventListener("click", () => {
+    document.getElementById("cart-card").classList.remove("mobile-open");
+  });
+
+  // Search & tipo tabs
+  document.getElementById("pos-search").addEventListener("input", renderPos);
+  document.getElementById("cart-tipo-tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tipo]");
+    if (!b) return;
+    cartTipo = b.dataset.tipo;
+    document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x === b));
+  });
+  document.getElementById("btn-cart-clear").addEventListener("click", () => {
+    cart = [];
+    renderPos();
+  });
+
+  // Confirmar pedido
+  document.getElementById("btn-confirm-order").addEventListener("click", async () => {
+    if (!cart.length) { toast("Agregá al menos un plato."); return; }
+    const btn = document.getElementById("btn-confirm-order");
+    await runLocked("confirm-order", btn, "Guardando…", async () => {
+      const cliente = document.getElementById("cart-cliente").value.trim();
+      const nota = document.getElementById("cart-nota").value.trim();
+      const total = cart.reduce((s, it) => s + Number(it.precio) * Number(it.cantidad), 0);
+      const nextNum = state.pedidos.reduce((m, p) => Math.max(m, Number(p.numero || 0)), 0) + 1;
+      const nowIso = new Date().toISOString();
+      const ped = {
+        id: `pd${Date.now()}`,
+        numero: nextNum,
+        cliente,
+        tipo: cartTipo,
+        mesa_o_dir: cliente,
+        estado: "pendiente",
+        pagado: false,
+        medio_pago: null,
+        total,
+        nota,
+        created_at: nowIso,
+      };
+      const newItems = cart.map((it, idx) => ({
+        id: `it${Date.now()}_${idx}`,
+        pedido_id: ped.id,
+        producto_id: isUuid(it.producto_id) ? it.producto_id : null,
+        nombre: it.nombre,
+        precio: it.precio,
+        cantidad: it.cantidad,
+        nota: "",
+      }));
+
+      if (sbClient && sbUser) {
+        const { data: pData, error: pErr } = await sbClient.from("pedidos").insert({
+          user_id: sbUser.id, numero: nextNum, cliente, tipo: cartTipo, mesa_o_dir: cliente,
+          estado: "pendiente", pagado: false, total, nota,
+        }).select().single();
+        if (pErr) { toast(`Error al guardar pedido: ${pErr.message}`); return; }
+        ped.id = pData.id;
+        ped.created_at = pData.created_at;
+        const rows = newItems.map((it) => ({
+          user_id: sbUser.id, pedido_id: ped.id, producto_id: it.producto_id,
+          nombre: it.nombre, precio: it.precio, cantidad: it.cantidad, nota: "",
+        }));
+        const { data: iData, error: iErr } = await sbClient.from("pedido_items").insert(rows).select();
+        if (iErr) { toast(`Error al guardar ítems: ${iErr.message}`); return; }
+        newItems.splice(0, newItems.length, ...(iData || []));
+      }
+
+      state.pedidos.unshift(ped);
+      state.items.push(...newItems);
+      cart = [];
+      document.getElementById("cart-cliente").value = "";
+      document.getElementById("cart-nota").value = "";
+      document.getElementById("cart-card").classList.remove("mobile-open");
+      saveLocal();
+      renderAll();
+      toast(`Pedido #${ped.numero} creado (${fmtARS(total)})`);
+      openComandaModal(ped);
+    });
+  });
+
+  // Cobrar modal
+  document.getElementById("cob-methods").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-pm]");
+    if (!b) return;
+    chosenPayMethod = b.dataset.pm;
+    document.querySelectorAll("#cob-methods button").forEach((x) => x.classList.toggle("active", x === b));
+  });
+  document.getElementById("btn-cob-confirm").addEventListener("click", async () => {
+    const p = state.pedidos.find((x) => x.id === chargingPedidoId);
+    if (!p) return;
+    const btn = document.getElementById("btn-cob-confirm");
+    await runLocked("cobrar", btn, "Cobrando…", async () => {
+      if (sbClient && sbUser && isUuid(p.id)) {
+        const { error } = await sbClient.from("pedidos").update({ pagado: true, medio_pago: chosenPayMethod }).eq("id", p.id);
+        if (error) { toast(`Error al cobrar: ${error.message}`); return; }
+      }
+      p.pagado = true;
+      p.medio_pago = chosenPayMethod;
+      saveLocal();
+      document.getElementById("modal-cobrar").hidden = true;
+      renderAll();
+      toast(`Pedido #${p.numero} cobrado (${chosenPayMethod})`);
+    });
+  });
+
+  // Categoría ABM
+  document.getElementById("btn-new-cat").addEventListener("click", () => {
+    editingCatId = null;
+    document.getElementById("cat-modal-title").textContent = "Nueva categoría";
+    document.getElementById("form-cat").reset();
+    document.getElementById("modal-cat").hidden = false;
+  });
+  document.getElementById("form-cat").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nombre = document.getElementById("cat-nombre").value.trim();
+    if (!nombre) { toast("Ingresá un nombre."); return; }
+    const btn = e.currentTarget.querySelector('button[type="submit"]');
+    await runLocked("form-cat", btn, "Guardando…", async () => {
+      if (editingCatId) {
+        const c = state.categorias.find((x) => x.id === editingCatId);
+        if (c) {
+          if (sbClient && sbUser && isUuid(c.id)) {
+            const { error } = await sbClient.from("categorias").update({ nombre }).eq("id", c.id);
+            if (error) { toast(`Error: ${error.message}`); return; }
+          }
+          c.nombre = nombre;
+        }
+        toast("Categoría actualizada");
+      } else {
+        const entry = { id: `c${Date.now()}`, nombre, orden: state.categorias.length, activo: true };
+        if (sbClient && sbUser) {
+          const { data, error } = await sbClient.from("categorias").insert({ user_id: sbUser.id, nombre, orden: entry.orden }).select().single();
+          if (error) { toast(`Error: ${error.message}`); return; }
+          if (data) entry.id = data.id;
+        }
+        state.categorias.push(entry);
+        toast("Categoría creada");
+      }
+      saveLocal();
+      document.getElementById("modal-cat").hidden = true;
+      renderAll();
+    });
+  });
+
+  // Producto ABM
+  document.getElementById("btn-new-prod").addEventListener("click", () => {
+    editingProdId = null;
+    document.getElementById("prod-modal-title").textContent = "Nuevo producto";
+    document.getElementById("form-prod").reset();
+    document.getElementById("prod-disp").checked = true;
+    document.getElementById("modal-prod").hidden = false;
+  });
+  document.getElementById("form-prod").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nombre = document.getElementById("prod-nombre").value.trim();
+    const categoria_id = document.getElementById("prod-cat").value || null;
+    const precio = parseFloat(document.getElementById("prod-precio").value);
+    const disponible = document.getElementById("prod-disp").checked;
+    if (!nombre || Number.isNaN(precio) || precio < 0) { toast("Completá nombre y precio válido."); return; }
+    const btn = e.currentTarget.querySelector('button[type="submit"]');
+    await runLocked("form-prod", btn, "Guardando…", async () => {
+      if (editingProdId) {
+        const p = state.productos.find((x) => x.id === editingProdId);
+        if (p) {
+          if (sbClient && sbUser && isUuid(p.id)) {
+            const { error } = await sbClient.from("productos").update({ nombre, categoria_id, precio, disponible }).eq("id", p.id);
+            if (error) { toast(`Error: ${error.message}`); return; }
+          }
+          Object.assign(p, { nombre, categoria_id, precio, disponible });
+        }
+        toast("Producto actualizado");
+      } else {
+        const entry = { id: `pr${Date.now()}`, nombre, categoria_id, precio, disponible };
+        if (sbClient && sbUser) {
+          const { data, error } = await sbClient.from("productos").insert({ user_id: sbUser.id, nombre, categoria_id: isUuid(categoria_id) ? categoria_id : null, precio, disponible }).select().single();
+          if (error) { toast(`Error: ${error.message}`); return; }
+          if (data) entry.id = data.id;
+        }
+        state.productos.push(entry);
+        toast("Producto creado");
+      }
+      saveLocal();
+      document.getElementById("modal-prod").hidden = true;
+      renderAll();
+    });
+  });
+
+  // 1-click import Arte-Sano menu into cloud
+  document.getElementById("btn-seed-artesano").addEventListener("click", async () => {
+    if (!sbClient || !sbUser) return;
+    const btn = document.getElementById("btn-seed-artesano");
+    await runLocked("seed", btn, "Cargando…", async () => {
+      for (let i = 0; i < ARTESANO_SEED.length; i++) {
+        const g = ARTESANO_SEED[i];
+        const { data: cat } = await sbClient.from("categorias").insert({ user_id: sbUser.id, nombre: g.nombre, orden: i }).select().single();
+        if (!cat) continue;
+        const rows = g.platos.map(([nombre, precio]) => ({ user_id: sbUser.id, categoria_id: cat.id, nombre, precio, disponible: true }));
+        await sbClient.from("productos").insert(rows);
+      }
+      await loadFromCloud();
+      toast("Carta Arte-Sano cargada ✓");
+    });
+  });
+
+  // Global delegated clicks
+  document.addEventListener("click", async (e) => {
+    const navBtn = e.target.closest("[data-view]");
+    if (navBtn) { goView(navBtn.dataset.view); return; }
+    const closeBtn = e.target.closest("[data-close]");
+    if (closeBtn) { document.getElementById(closeBtn.dataset.close).hidden = true; return; }
+
+    const catPick = e.target.closest("[data-cat-pick]");
+    if (catPick) { activeCatFilter = catPick.dataset.catPick; renderPos(); return; }
+
+    const comFilt = e.target.closest("[data-com-filter]");
+    if (comFilt) {
+      comEstadoFilter = comFilt.dataset.comFilter;
+      document.querySelectorAll("#com-estado-chips button").forEach((x) => x.classList.toggle("active", x === comFilt));
+      renderComandas();
+      return;
+    }
+
+    const addProd = e.target.closest("[data-add-prod]");
+    if (addProd) {
+      const p = state.productos.find((x) => x.id === addProd.dataset.addProd);
+      if (!p) return;
+      const ex = cart.find((c) => c.producto_id === p.id);
+      if (ex) ex.cantidad += 1;
+      else cart.push({ producto_id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1 });
+      renderPos();
+      return;
+    }
+    const inc = e.target.closest("[data-qty-inc]");
+    if (inc) {
+      const ex = cart.find((c) => c.producto_id === inc.dataset.qtyInc);
+      if (ex) { ex.cantidad += 1; renderPos(); }
+      return;
+    }
+    const dec = e.target.closest("[data-qty-dec]");
+    if (dec) {
+      const idx = cart.findIndex((c) => c.producto_id === dec.dataset.qtyDec);
+      if (idx >= 0) {
+        cart[idx].cantidad -= 1;
+        if (cart[idx].cantidad <= 0) cart.splice(idx, 1);
+        renderPos();
+      }
+      return;
+    }
+
+    const setEst = e.target.closest("[data-set-est]");
+    if (setEst) {
+      const p = state.pedidos.find((x) => x.id === setEst.dataset.setEst);
+      const est = setEst.dataset.est;
+      if (!p) return;
+      if (sbClient && sbUser && isUuid(p.id)) {
+        const { error } = await sbClient.from("pedidos").update({ estado: est }).eq("id", p.id);
+        if (error) { toast(`Error: ${error.message}`); return; }
+      }
+      p.estado = est;
+      saveLocal();
+      renderAll();
+      toast(`Pedido #${p.numero} → ${ESTADO_LBL[est]}`);
+      return;
+    }
+
+    const cobBtn = e.target.closest("[data-cobrar]");
+    if (cobBtn) {
+      const p = state.pedidos.find((x) => x.id === cobBtn.dataset.cobrar);
+      if (!p) return;
+      chargingPedidoId = p.id;
+      document.getElementById("cob-title").textContent = `Cobrar pedido #${p.numero}`;
+      document.getElementById("cob-total").textContent = fmtARS(p.total);
+      document.getElementById("modal-cobrar").hidden = false;
+      return;
+    }
+
+    const verCom = e.target.closest("[data-ver-comanda]");
+    if (verCom) {
+      const p = state.pedidos.find((x) => x.id === verCom.dataset.verComanda);
+      if (p) openComandaModal(p);
+      return;
+    }
+
+    const delPed = e.target.closest("[data-del-ped]");
+    if (delPed) {
+      const id = delPed.dataset.delPed;
+      const p = state.pedidos.find((x) => x.id === id);
+      if (!p) return;
+      openConfirm("Eliminar pedido", `¿Querés eliminar el pedido #${p.numero} (${fmtARS(p.total)})?`, async () => {
+        if (!(await sbDelete("pedidos", id))) return;
+        state.pedidos = state.pedidos.filter((x) => x.id !== id);
+        state.items = state.items.filter((x) => x.pedido_id !== id);
+        saveLocal(); renderAll(); toast("Pedido eliminado");
+      });
+      return;
+    }
+
+    const editCat = e.target.closest("[data-edit-cat]");
+    if (editCat) {
+      const c = state.categorias.find((x) => x.id === editCat.dataset.editCat);
+      if (!c) return;
+      editingCatId = c.id;
+      document.getElementById("cat-modal-title").textContent = "Editar categoría";
+      document.getElementById("cat-nombre").value = c.nombre;
+      document.getElementById("modal-cat").hidden = false;
+      return;
+    }
+    const delCat = e.target.closest("[data-del-cat]");
+    if (delCat) {
+      const id = delCat.dataset.delCat;
+      const c = state.categorias.find((x) => x.id === id);
+      if (!c) return;
+      openConfirm("Eliminar categoría", `¿Querés eliminar "${c.nombre}"?`, async () => {
+        if (!(await sbDelete("categorias", id))) return;
+        state.categorias = state.categorias.filter((x) => x.id !== id);
+        saveLocal(); renderAll(); toast("Categoría eliminada");
+      });
+      return;
+    }
+
+    const editProd = e.target.closest("[data-edit-prod]");
+    if (editProd) {
+      const p = state.productos.find((x) => x.id === editProd.dataset.editProd);
+      if (!p) return;
+      editingProdId = p.id;
+      document.getElementById("prod-modal-title").textContent = "Editar producto";
+      document.getElementById("prod-nombre").value = p.nombre;
+      document.getElementById("prod-cat").value = p.categoria_id || "";
+      document.getElementById("prod-precio").value = p.precio;
+      document.getElementById("prod-disp").checked = Boolean(p.disponible);
+      document.getElementById("modal-prod").hidden = false;
+      return;
+    }
+    const delProd = e.target.closest("[data-del-prod]");
+    if (delProd) {
+      const id = delProd.dataset.delProd;
+      const p = state.productos.find((x) => x.id === id);
+      if (!p) return;
+      openConfirm("Eliminar producto", `¿Querés eliminar "${p.nombre}"?`, async () => {
+        if (!(await sbDelete("productos", id))) return;
+        state.productos = state.productos.filter((x) => x.id !== id);
+        saveLocal(); renderAll(); toast("Producto eliminado");
+      });
+    }
+  });
+
+  // Auth modal
+  const openAuth = () => { document.getElementById("auth-msg").textContent = ""; document.getElementById("modal-auth").hidden = false; };
+  document.getElementById("btn-auth-modal").addEventListener("click", openAuth);
+  document.getElementById("btn-demo-connect").addEventListener("click", openAuth);
+  document.getElementById("form-auth").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!sbClient) return;
+    const email = document.getElementById("auth-email").value.trim();
+    const password = document.getElementById("auth-pass").value;
+    const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+    if (error) { document.getElementById("auth-msg").textContent = "Email o contraseña incorrectos."; return; }
+    sbUser = data.user;
+    document.getElementById("modal-auth").hidden = true;
+    await loadFromCloud();
+    toast("Conectado a Supabase ✓");
+  });
+  document.getElementById("btn-auth-signup").addEventListener("click", async () => {
+    if (!sbClient) return;
+    const email = document.getElementById("auth-email").value.trim();
+    const password = document.getElementById("auth-pass").value;
+    if (!email || password.length < 6) { document.getElementById("auth-msg").textContent = "Email y contraseña de al menos 6 caracteres."; return; }
+    const { error } = await sbClient.auth.signUp({ email, password });
+    if (error) { document.getElementById("auth-msg").textContent = error.message; return; }
+    document.getElementById("auth-msg").style.color = "#0F766E";
+    document.getElementById("auth-msg").textContent = "Cuenta creada. Revisá tu mail o iniciá sesión.";
+  });
+
+  // Boot + Service Worker
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  renderAll();
+  if (sbClient) {
+    sbClient.auth.getSession().then(({ data }) => {
+      if (data?.session?.user) {
+        sbUser = data.session.user;
+        loadFromCloud();
+      }
+    });
+  }
+})();

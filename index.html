@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Synaux Pedidos — Órdenes y Comandas</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2496A7" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=1" />
+</head>
+<body>
+  <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar fijo azul profundo -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img src="icon.svg" alt="Synaux Pedidos" class="brand-logo" />
+        <div>
+          <div class="brand-name">Synaux Pedidos</div>
+          <div class="brand-sub">Órdenes y comandas</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="pos">
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Nuevo pedido</span></span>
+        </button>
+        <button class="nav-item" data-view="comandas">
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Comandas</span></span>
+          <span class="nav-badge warn" id="nav-badge-com">0</span>
+        </button>
+        <button class="nav-item" data-view="carta">
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg><span>Carta (ABM)</span></span>
+          <span class="nav-badge" id="nav-badge-prod">0</span>
+        </button>
+        <button class="nav-item" data-view="resumen">
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Resumen hoy</span></span>
+        </button>
+      </nav>
+
+      <div class="side-foot">
+        <div class="pill neutral" id="sync-status-pill" style="justify-content:center;background:rgba(255,255,255,0.14);color:#fff">Modo demo local</div>
+      </div>
+    </aside>
+
+    <!-- Main column -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-btn" id="btn-menu" aria-label="Menú">
+            <svg class="ico-sm" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 class="topbar-title" id="topbar-title">Nuevo pedido</h1>
+            <div class="topbar-sub" id="topbar-sub">Elegí platos, mirá el total y pasá la comanda digital</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="top-pill icon-only" id="btn-privacy" title="Ocultar / mostrar montos" aria-label="Ocultar montos">
+            <svg class="ico-sm" id="ico-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button type="button" class="top-pill" id="btn-auth-modal">☁️ <span id="top-auth-lbl">Conectar nube</span></button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="demo-banner" id="demo-banner" hidden>
+          <span>Estás en <strong>modo prueba local</strong> — conectá la nube para sincronizar pedidos.</span>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-demo-connect">Conectar nube</button>
+        </div>
+
+        <!-- VISTA 1: NUEVO PEDIDO (POS) -->
+        <section class="view" id="view-pos">
+          <div class="pos-layout">
+            <div class="pos-main">
+              <div class="filters-bar">
+                <input type="search" id="pos-search" class="input" placeholder="Buscar plato..." />
+              </div>
+              <div class="cat-chips" id="pos-cat-chips"></div>
+              <div class="menu-grid" id="pos-menu-grid"></div>
+            </div>
+
+            <!-- Carrito / Orden actual -->
+            <aside class="cart-card" id="cart-card">
+              <div class="cart-head">
+                <h2>Orden actual</h2>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <button type="button" class="btn btn-sm" id="btn-cart-clear" style="background:rgba(255,255,255,0.16);border-color:transparent;color:#fff">Vaciar</button>
+                  <button type="button" class="btn-icon" id="btn-cart-close-mob" style="color:#fff" aria-label="Cerrar">✕</button>
+                </div>
+              </div>
+              <div class="cart-items" id="cart-items"></div>
+              <div class="cart-meta">
+                <div class="tipo-tabs" id="cart-tipo-tabs">
+                  <button type="button" class="tipo-tab active" data-tipo="retiro">Retiro</button>
+                  <button type="button" class="tipo-tab" data-tipo="mesa">Mesa</button>
+                  <button type="button" class="tipo-tab" data-tipo="envio">Envío</button>
+                </div>
+                <input type="text" id="cart-cliente" class="input" placeholder="Cliente / N° mesa" />
+                <input type="text" id="cart-nota" class="input" placeholder="Nota cocina (opcional)" />
+              </div>
+              <div class="cart-foot">
+                <div class="cart-total-row">
+                  <span>TOTAL</span>
+                  <strong class="cart-total-val money" id="cart-total">$ 0,00</strong>
+                </div>
+                <button type="button" class="btn btn-primary" id="btn-confirm-order" style="width:100%;justify-content:center;padding:12px;font-size:14.5px">Confirmar pedido</button>
+              </div>
+            </aside>
+          </div>
+          <button type="button" class="mobile-cart-bar" id="mobile-cart-bar">
+            <span id="mob-cart-count">0 ítems</span>
+            <span>Ver orden · <strong class="money" id="mob-cart-total">$ 0,00</strong></span>
+          </button>
+        </section>
+
+        <!-- VISTA 2: COMANDAS DIGITALES -->
+        <section class="view" id="view-comandas" hidden>
+          <div class="filters-bar" style="align-items:center">
+            <div class="cat-chips" id="com-estado-chips" style="flex:1">
+              <button type="button" class="cat-chip active" data-com-filter="activos">Activos</button>
+              <button type="button" class="cat-chip" data-com-filter="pendiente">Pendientes</button>
+              <button type="button" class="cat-chip" data-com-filter="en_cocina">En cocina</button>
+              <button type="button" class="cat-chip" data-com-filter="listo">Listos</button>
+              <button type="button" class="cat-chip" data-com-filter="entregado">Entregados</button>
+            </div>
+          </div>
+          <div class="comandas-grid" id="comandas-grid"></div>
+        </section>
+
+        <!-- VISTA 3: CARTA (ABM) -->
+        <section class="view" id="view-carta" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Categorías</h2>
+                <span class="card-desc">Organizá los platos de la carta</span>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-new-cat">+ Categoría</button>
+            </div>
+            <div id="carta-cats-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Productos</h2>
+                <span class="card-desc">Precios y disponibilidad</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn btn-sm" id="btn-seed-artesano" hidden>Cargar carta Arte-Sano</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-new-prod">+ Producto</button>
+              </div>
+            </div>
+            <div id="carta-prods-list"></div>
+          </div>
+        </section>
+
+        <!-- VISTA 4: RESUMEN DEL DÍA -->
+        <section class="view" id="view-resumen" hidden>
+          <div class="kpi-grid" id="res-kpis"></div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Cobrado por medio de pago</h2>
+                <span class="card-desc">Pedidos cobrados hoy</span>
+              </div>
+            </div>
+            <div class="split-grid" id="res-medios"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
+        <span>v1 · PWA</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Bottom nav mobile -->
+  <nav class="bottom-nav">
+    <button class="bn-item active" data-view="pos"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Pedido</span></button>
+    <button class="bn-item" data-view="comandas"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span>Comandas</span></button>
+    <button class="bn-item" data-view="carta"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg><span>Carta</span></button>
+    <button class="bn-item" data-view="resumen"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Resumen</span></button>
+  </nav>
+
+  <!-- MODAL: Comanda digital (sin impresora: copiar / WhatsApp) -->
+  <div class="modal-backdrop" id="modal-comanda" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="com-modal-title">Comanda</h3>
+        <button class="btn-icon" data-close="modal-comanda">✕</button>
+      </div>
+      <pre class="ticket-pre" id="com-modal-text"></pre>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="btn-copy-comanda">Copiar</button>
+        <button type="button" class="btn btn-primary" id="btn-wa-comanda">WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Cobrar pedido -->
+  <div class="modal-backdrop" id="modal-cobrar" hidden>
+    <div class="modal" style="max-width:390px">
+      <div class="modal-head">
+        <h3 id="cob-title">Cobrar pedido</h3>
+        <button class="btn-icon" data-close="modal-cobrar">✕</button>
+      </div>
+      <div style="text-align:center;margin-bottom:14px">
+        <div style="font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase">Total a cobrar</div>
+        <div class="money" id="cob-total" style="font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:700;color:var(--navy)"></div>
+      </div>
+      <div class="pay-methods" id="cob-methods">
+        <button type="button" class="pay-method-btn active" data-pm="efectivo">💵 Efectivo</button>
+        <button type="button" class="pay-method-btn" data-pm="transferencia">🏦 Transferencia</button>
+        <button type="button" class="pay-method-btn" data-pm="mp">📱 Mercado Pago</button>
+        <button type="button" class="pay-method-btn" data-pm="tarjeta">💳 Tarjeta</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="modal-cobrar">Cancelar</button>
+        <button type="button" class="btn btn-ok" id="btn-cob-confirm">Confirmar cobro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Categoría ABM -->
+  <div class="modal-backdrop" id="modal-cat" hidden>
+    <div class="modal" style="max-width:380px">
+      <div class="modal-head">
+        <h3 id="cat-modal-title">Nueva categoría</h3>
+        <button class="btn-icon" data-close="modal-cat">✕</button>
+      </div>
+      <form id="form-cat" class="form-grid" novalidate>
+        <label class="full">
+          <span>Nombre</span>
+          <input type="text" id="cat-nombre" class="input" placeholder="Pizzas, Bebidas..." required />
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn" data-close="modal-cat">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Producto ABM -->
+  <div class="modal-backdrop" id="modal-prod" hidden>
+    <div class="modal" style="max-width:420px">
+      <div class="modal-head">
+        <h3 id="prod-modal-title">Nuevo producto</h3>
+        <button class="btn-icon" data-close="modal-prod">✕</button>
+      </div>
+      <form id="form-prod" class="form-grid" novalidate>
+        <label class="full">
+          <span>Nombre</span>
+          <input type="text" id="prod-nombre" class="input" placeholder="Nombre del plato" required />
+        </label>
+        <label>
+          <span>Categoría</span>
+          <select id="prod-cat" class="input"></select>
+        </label>
+        <label>
+          <span>Precio (ARS)</span>
+          <input type="number" id="prod-precio" class="input" step="1" min="0" placeholder="0" required />
+        </label>
+        <label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--text)">
+          <input type="checkbox" id="prod-disp" checked style="width:16px;height:16px;accent-color:var(--teal)" />
+          <span>Disponible para vender</span>
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn" data-close="modal-prod">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirmación -->
+  <div class="modal-backdrop" id="modal-confirm" hidden>
+    <div class="modal" style="max-width:380px">
+      <div class="modal-head">
+        <h3 id="confirm-title">Confirmar</h3>
+        <button class="btn-icon" data-close="modal-confirm">✕</button>
+      </div>
+      <p id="confirm-msg" style="margin:0;font-size:13.5px;color:var(--muted)"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="modal-confirm">Cancelar</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Auth Supabase -->
+  <div class="modal-backdrop" id="modal-auth" hidden>
+    <div class="modal" style="max-width:400px">
+      <div class="modal-head">
+        <h3>Cuenta en la nube (Supabase)</h3>
+        <button class="btn-icon" data-close="modal-auth">✕</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:0">Iniciá sesión para sincronizar órdenes y carta en <strong>Synaux-pedidos</strong>.</p>
+      <form id="form-auth" class="form-grid" novalidate>
+        <label class="full">
+          <span>Email</span>
+          <input type="email" id="auth-email" class="input" placeholder="negocio@gmail.com" required />
+        </label>
+        <label class="full">
+          <span>Contraseña</span>
+          <input type="password" id="auth-pass" class="input" placeholder="••••••" required />
+        </label>
+        <div class="full" id="auth-msg" style="font-size:12.5px;font-weight:700;color:var(--danger)"></div>
+        <div class="modal-actions full">
+          <button type="button" class="btn" id="btn-auth-signup">Crear cuenta</button>
+          <button type="submit" class="btn btn-primary">Iniciar sesión</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
+  <script src="supabase-config.js?v=1"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>
