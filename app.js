@@ -87,13 +87,21 @@
       if (!audioCtx) audioCtx = new AC();
       if (audioCtx.state === "suspended") audioCtx.resume();
       const now = audioCtx.currentTime;
-      [[880, 0, 0.18], [1174, 0.2, 0.28]].forEach(([freq, delay, dur]) => {
+      // Alarma fuerte tipo timbre/chicharra de cocina (se escucha con ruido ambiente)
+      const pattern = [
+        [1400, 0.00, 0.16],
+        [1900, 0.18, 0.16],
+        [1400, 0.36, 0.16],
+        [1900, 0.54, 0.16],
+        [2200, 0.72, 0.32],
+      ];
+      pattern.forEach(([freq, delay, dur]) => {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.type = "triangle";
+        osc.type = "square";
         osc.frequency.setValueAtTime(freq, now + delay);
         gain.gain.setValueAtTime(0.001, now + delay);
-        gain.gain.exponentialRampToValueAtTime(0.32, now + delay + 0.02);
+        gain.gain.linearRampToValueAtTime(0.45, now + delay + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
