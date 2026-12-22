@@ -41,7 +41,7 @@
         productos.push({ id: `pr${ci + 1}_${pi + 1}`, categoria_id: catId, nombre, precio, disponible: true });
       });
     });
-    return { categorias, productos, pedidos: [], items: [] };
+    return { categorias, productos, pedidos: [], items: [], cajas: [] };
   };
 
   let state = (() => {
@@ -122,9 +122,12 @@
     return true;
   };
 
-  const openConfirm = (title, msg, onYes) => {
+  const openConfirm = (title, msg, onYes, okLabel = "Eliminar", isDanger = true) => {
     document.getElementById("confirm-title").textContent = title;
     document.getElementById("confirm-msg").textContent = msg;
+    const okBtn = document.getElementById("confirm-ok");
+    okBtn.textContent = okLabel;
+    okBtn.className = isDanger ? "btn btn-danger" : "btn btn-primary";
     confirmCallback = onYes;
     document.getElementById("modal-confirm").hidden = false;
   };
@@ -179,20 +182,38 @@
     document.getElementById("nav-badge-prod").textContent = state.productos.length;
     const seedBtn = document.getElementById("btn-seed-artesano");
     if (seedBtn) seedBtn.hidden = !(sbUser && state.productos.length === 0);
+    const cajaPill = document.getElementById("caja-status-pill");
+    const openC = getOpenCaja();
+    if (cajaPill) {
+      if (openC) {
+        cajaPill.textContent = `Caja abierta · ${fmtDmy(openC.fecha_caja)}`;
+        cajaPill.style.background = "#2DB3A3";
+      } else {
+        cajaPill.textContent = "Sin caja abierta";
+        cajaPill.style.background = "rgba(255,255,255,0.14)";
+      }
+    }
   };
 
+  const fmtDmy = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+  };
+  const getOpenCaja = () => (state.cajas || []).find((c) => c.estado === "abierta") || null;
   const loadFromCloud = async () => {
     if (!sbClient || !sbUser) return;
-    const [cats, prods, peds, items] = await Promise.all([
+    const [cats, prods, peds, items, cajas] = await Promise.all([
       sbClient.from("categorias").select("*").order("orden").order("nombre"),
       sbClient.from("productos").select("*").order("nombre"),
       sbClient.from("pedidos").select("*").order("created_at", { ascending: false }).limit(200),
       sbClient.from("pedido_items").select("*"),
+      sbClient.from("cajas").select("*").order("abierta_at", { ascending: false }).limit(60),
     ]);
     if (!cats.error) state.categorias = cats.data || [];
     if (!prods.error) state.productos = prods.data || [];
     if (!peds.error) state.pedidos = peds.data || [];
     if (!items.error) state.items = items.data || [];
+    if (!cajas.error) state.cajas = cajas.data || [];
     saveLocal();
     renderAll();
   };
@@ -417,20 +438,44 @@
       .join("");
   };
 
-  // Render Resumen hoy
+  // Render Resumen por Turno / Caja (soporta turnos nocturnos que cruzan medianoche)
   const renderResumen = () => {
-    const today = todayIso();
-    const hoyPeds = state.pedidos.filter((p) => String(p.created_at || "").slice(0, 10) === today && p.estado !== "cancelado");
-    const totalVendido = hoyPeds.reduce((s, p) => s + Number(p.total || 0), 0);
-    const cobrados = hoyPeds.filter((p) => p.pagado);
+    if (!state.cajas) state.cajas = [];
+    const openC = getOpenCaja();
+    const btnOpen = document.getElementById("btn-abrir-caja");
+    const btnClose = document.getElementById("btn-cerrar-caja");
+    const headTitle = document.getElementById("caja-head-title");
+    const headSub = document.getElementById("caja-head-sub");
+    const mediosSub = document.getElementById("res-medios-sub");
+
+    let turnoPeds = [];
+    if (openC) {
+      btnOpen.hidden = true;
+      btnClose.hidden = false;
+      headTitle.textContent = `Caja abierta · ${fmtDmy(openC.fecha_caja)}`;
+      headSub.textContent = `Abierta a las ${fmtTime(openC.abierta_at)} hs. Todo pedido nuevo entra en esta misma caja aunque pase medianoche.`;
+      mediosSub.textContent = `Turno del ${fmtDmy(openC.fecha_caja)} (abierta ${fmtTime(openC.abierta_at)} hs)`;
+      turnoPeds = state.pedidos.filter((p) => p.estado !== "cancelado" && (p.caja_id === openC.id || (!p.caja_id && p.created_at >= openC.abierta_at)));
+    } else {
+      btnOpen.hidden = false;
+      btnClose.hidden = true;
+      headTitle.textContent = "Sin caja abierta";
+      headSub.textContent = "Tocá Abrir caja al iniciar el turno. La fecha del día queda fijada hasta que la cierres.";
+      const today = todayIso();
+      mediosSub.textContent = "Pedidos de hoy (sin turno abierto)";
+      turnoPeds = state.pedidos.filter((p) => p.estado !== "cancelado" && !p.caja_id && String(p.created_at || "").slice(0, 10) === today);
+    }
+
+    const totalVendido = turnoPeds.reduce((s, p) => s + Number(p.total || 0), 0);
+    const cobrados = turnoPeds.filter((p) => p.pagado);
     const totalCobrado = cobrados.reduce((s, p) => s + Number(p.total || 0), 0);
     const totalPend = totalVendido - totalCobrado;
 
     document.getElementById("res-kpis").innerHTML = `
-      <div class="kpi mint"><div class="kpi-lbl">Total vendido hoy</div><div class="kpi-val money">${fmtARS(totalVendido)}</div><div class="kpi-sub">${hoyPeds.length} pedido(s)</div></div>
+      <div class="kpi mint"><div class="kpi-lbl">${openC ? "Vendido en turno" : "Total vendido"}</div><div class="kpi-val money">${fmtARS(totalVendido)}</div><div class="kpi-sub">${turnoPeds.length} pedido(s)</div></div>
       <div class="kpi navy"><div class="kpi-lbl">Cobrado</div><div class="kpi-val money">${fmtARS(totalCobrado)}</div><div class="kpi-sub">${cobrados.length} pagado(s)</div></div>
-      <div class="kpi amber"><div class="kpi-lbl">Sin cobrar</div><div class="kpi-val money">${fmtARS(totalPend)}</div><div class="kpi-sub">${hoyPeds.length - cobrados.length} pendiente(s)</div></div>
-      <div class="kpi"><div class="kpi-lbl">Ticket promedio</div><div class="kpi-val money">${fmtARS(hoyPeds.length ? totalVendido / hoyPeds.length : 0)}</div><div class="kpi-sub">Promedio por orden</div></div>
+      <div class="kpi amber"><div class="kpi-lbl">Sin cobrar</div><div class="kpi-val money">${fmtARS(totalPend)}</div><div class="kpi-sub">${turnoPeds.length - cobrados.length} pendiente(s)</div></div>
+      <div class="kpi"><div class="kpi-lbl">Ticket promedio</div><div class="kpi-val money">${fmtARS(turnoPeds.length ? totalVendido / turnoPeds.length : 0)}</div><div class="kpi-sub">Promedio por orden</div></div>
     `;
 
     const medios = [
@@ -445,6 +490,18 @@
         return `<div class="split-box"><div class="split-box-lbl">${lbl}</div><div class="split-box-val money">${fmtARS(sum)}</div></div>`;
       })
       .join("");
+
+    const cerradas = state.cajas.filter((c) => c.estado === "cerrada").sort((a, b) => String(b.abierta_at || "").localeCompare(String(a.abierta_at || "")));
+    document.getElementById("cajas-hist-list").innerHTML = cerradas.length
+      ? cerradas.map((c) => `
+          <div class="grp-row">
+            <div class="grp-row-main">
+              <div class="grp-row-title"><span>Caja ${fmtDmy(c.fecha_caja)}</span><span class="pill ok">Cerrada</span></div>
+              <div class="grp-row-meta">${fmtTime(c.abierta_at)} → ${fmtTime(c.cerrada_at)} hs · ${c.cant_pedidos} pedido(s) · Cobrado ${fmtARS(c.total_cobrado)}</div>
+            </div>
+            <div class="grp-row-right"><strong class="money" style="font-size:15px">${fmtARS(c.total_vendido)}</strong></div>
+          </div>`).join("")
+      : `<div class="empty-state">Todavía no hay cajas cerradas.</div>`;
   };
 
   const renderAll = () => {
@@ -525,8 +582,10 @@
       const total = cart.reduce((s, it) => s + Number(it.precio) * Number(it.cantidad), 0);
       const nextNum = state.pedidos.reduce((m, p) => Math.max(m, Number(p.numero || 0)), 0) + 1;
       const nowIso = new Date().toISOString();
+      const openC = getOpenCaja();
       const ped = {
         id: `pd${Date.now()}`,
+        caja_id: openC ? openC.id : null,
         numero: nextNum,
         cliente,
         tipo: cartTipo,
@@ -550,7 +609,8 @@
 
       if (sbClient && sbUser) {
         const { data: pData, error: pErr } = await sbClient.from("pedidos").insert({
-          user_id: sbUser.id, numero: nextNum, cliente, tipo: cartTipo, mesa_o_dir: cliente,
+          user_id: sbUser.id, caja_id: openC && isUuid(openC.id) ? openC.id : null,
+          numero: nextNum, cliente, tipo: cartTipo, mesa_o_dir: cliente,
           estado: "pendiente", pagado: false, total, nota,
         }).select().single();
         if (pErr) { toast(`Error al guardar pedido: ${pErr.message}`); return; }
@@ -881,6 +941,68 @@
     if (error) { document.getElementById("auth-msg").textContent = error.message; return; }
     document.getElementById("auth-msg").style.color = "#0F766E";
     document.getElementById("auth-msg").textContent = "Cuenta creada. Revisá tu mail o iniciá sesión.";
+  });
+
+  // Abrir / Cerrar caja (turno nocturno)
+  document.getElementById("btn-abrir-caja").addEventListener("click", async () => {
+    if (getOpenCaja()) { toast("Ya hay una caja abierta."); return; }
+    const btn = document.getElementById("btn-abrir-caja");
+    await runLocked("abrir-caja", btn, "Abriendo…", async () => {
+      const nowIso = new Date().toISOString();
+      const entry = {
+        id: `cj${Date.now()}`,
+        fecha_caja: todayIso(),
+        abierta_at: nowIso,
+        cerrada_at: null,
+        estado: "abierta",
+        total_vendido: 0,
+        total_cobrado: 0,
+        cant_pedidos: 0,
+      };
+      if (sbClient && sbUser) {
+        const { data, error } = await sbClient.from("cajas").insert({
+          user_id: sbUser.id, fecha_caja: entry.fecha_caja, abierta_at: nowIso, estado: "abierta",
+        }).select().single();
+        if (error) { toast(`Error al abrir caja: ${error.message}`); return; }
+        if (data) Object.assign(entry, data);
+      }
+      if (!state.cajas) state.cajas = [];
+      state.cajas.unshift(entry);
+      saveLocal();
+      renderAll();
+      toast(`Caja abierta · ${fmtDmy(entry.fecha_caja)} (${fmtTime(entry.abierta_at)} hs)`);
+    });
+  });
+
+  document.getElementById("btn-cerrar-caja").addEventListener("click", () => {
+    const openC = getOpenCaja();
+    if (!openC) return;
+    const turnoPeds = state.pedidos.filter((p) => p.estado !== "cancelado" && (p.caja_id === openC.id || (!p.caja_id && p.created_at >= openC.abierta_at)));
+    const totalVendido = turnoPeds.reduce((s, p) => s + Number(p.total || 0), 0);
+    const totalCobrado = turnoPeds.filter((p) => p.pagado).reduce((s, p) => s + Number(p.total || 0), 0);
+    openConfirm(
+      `Cerrar caja ${fmtDmy(openC.fecha_caja)}`,
+      `Se cerrará el turno abierto a las ${fmtTime(openC.abierta_at)} hs con ${turnoPeds.length} pedido(s). Total vendido: ${fmtARS(totalVendido)} (cobrado: ${fmtARS(totalCobrado)}).`,
+      async () => {
+        const closedAt = new Date().toISOString();
+        if (sbClient && sbUser && isUuid(openC.id)) {
+          const { error } = await sbClient.from("cajas").update({
+            estado: "cerrada", cerrada_at: closedAt,
+            total_vendido: totalVendido, total_cobrado: totalCobrado, cant_pedidos: turnoPeds.length,
+          }).eq("id", openC.id);
+          if (error) { toast(`Error al cerrar caja: ${error.message}`); return; }
+        }
+        Object.assign(openC, {
+          estado: "cerrada", cerrada_at: closedAt,
+          total_vendido: totalVendido, total_cobrado: totalCobrado, cant_pedidos: turnoPeds.length,
+        });
+        saveLocal();
+        renderAll();
+        toast(`Caja ${fmtDmy(openC.fecha_caja)} cerrada ✓`);
+      },
+      "Confirmar cierre",
+      false
+    );
   });
 
   // Boot + Service Worker
