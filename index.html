@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=43" />
+  <link rel="stylesheet" href="/styles.css?v=44" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -124,6 +124,7 @@
             <button type="button" class="role-pill-btn" data-set-role="cocina">Cocina</button>
             <button type="button" class="role-pill-btn active" data-set-role="cajero">Cajero</button>
           </div>
+          <button type="button" class="top-pill staff-only" id="btn-operador" title="Cambiar persona activa">👤 <span id="top-op-lbl">Richard</span></button>
           <button type="button" class="top-pill icon-only" id="btn-privacy" title="Ocultar / mostrar montos" aria-label="Ocultar montos">
             <svg class="ico-sm" id="ico-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
@@ -320,7 +321,7 @@
             <div class="card-head">
               <div>
                 <h2>Usuarios del local</h2>
-                <span class="card-desc">Solo el administrador (ricardogarci4@gmail.com) puede crear cuentas</span>
+                <span class="card-desc">Solo nombre (y PIN opcional). Cada pedido queda registrado con quién lo tomó.</span>
               </div>
               <button type="button" class="btn btn-primary btn-sm" id="btn-new-user">+ Usuario</button>
             </div>
@@ -336,7 +337,7 @@
         <span><strong>Arte-Sano</strong> · Creado por <strong>Synaux</strong></span>
         <span style="display:inline-flex;align-items:center;gap:12px">
           <a href="/admin" class="cliente-only foot-admin-link" hidden>Acceso local</a>
-          <span>v43</span>
+          <span>v44</span>
         </span>
       </footer>
     </div>
@@ -502,9 +503,31 @@
     </div>
   </div>
 
-  <!-- MODAL: Crear usuario del local (solo admin) -->
+  <!-- MODAL: Cambiar operador activo (¿Quién sos?) -->
+  <div class="modal-backdrop" id="modal-operador" hidden>
+    <div class="modal" style="max-width:400px">
+      <div class="modal-head">
+        <h3>¿Quién está usando la app?</h3>
+        <button class="btn-icon" data-close="modal-operador">✕</button>
+      </div>
+      <div class="op-grid" id="op-list"></div>
+      <form id="form-op-pin" style="margin-top:12px" hidden novalidate>
+        <label class="hora-lbl">
+          <span id="op-pin-lbl">Ingresá tu PIN</span>
+          <input type="password" inputmode="numeric" maxlength="4" id="op-pin-input" class="input" placeholder="4 dígitos" style="margin-top:4px;font-size:18px;letter-spacing:0.3em;text-align:center" />
+          <span class="field-err" id="err-op-pin" hidden></span>
+        </label>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:10px">Entrar</button>
+      </form>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="modal-operador">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Crear usuario del local (por nombre, solo admin) -->
   <div class="modal-backdrop" id="modal-usuario" hidden>
-    <div class="modal" style="max-width:420px">
+    <div class="modal" style="max-width:400px">
       <div class="modal-head">
         <h3>Nuevo usuario</h3>
         <button class="btn-icon" data-close="modal-usuario">✕</button>
@@ -513,14 +536,6 @@
         <label class="full">
           <span>Nombre</span>
           <input type="text" id="usr-nombre" class="input" placeholder="Nombre del usuario" required />
-        </label>
-        <label class="full">
-          <span>Email</span>
-          <input type="email" id="usr-email" class="input" placeholder="usuario@local.com" required />
-        </label>
-        <label>
-          <span>Contraseña</span>
-          <input type="password" id="usr-pass" class="input" placeholder="Mínimo 6 caracteres" required />
         </label>
         <label>
           <span>Puesto</span>
@@ -531,9 +546,13 @@
             <option value="admin">Admin</option>
           </select>
         </label>
+        <label>
+          <span>PIN 4 dígitos (opcional)</span>
+          <input type="text" inputmode="numeric" maxlength="4" id="usr-pin" class="input" placeholder="Opcional" />
+        </label>
         <div class="modal-actions full">
           <button type="button" class="btn" data-close="modal-usuario">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Crear usuario</button>
+          <button type="submit" class="btn btn-primary">Guardar usuario</button>
         </div>
       </form>
     </div>
@@ -558,6 +577,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=43"></script>
+  <script src="/app.js?v=44"></script>
 </body>
 </html>

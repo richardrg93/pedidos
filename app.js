@@ -7,6 +7,7 @@
   const CLIENT_SIGNUP_ENABLED = false;
   const PRIV_KEY = "synaux_pedidos_privacy_v1";
   const ROLE_KEY = "synaux_pedidos_role_v1";
+  const STAFF_KEY = "synaux_pedidos_staff_v1";
   const SOUND_KEY = "synaux_pedidos_sound_v1";
   const MY_ORDERS_KEY = "synaux_pedidos_my_orders_v1";
   const MY_HORAS_KEY = "synaux_pedidos_my_horas_v1";
@@ -158,6 +159,8 @@
   let sbClient = null;
   let sbUser = null;
   let staffUsuarios = [];
+  let activeStaff = localStorage.getItem(STAFF_KEY) || "Richard";
+  let pendingOpUser = null;
   const isAdminUser = () => Boolean(sbUser && String(sbUser.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase());
   let editingCatId = null;
   let editingProdId = null;
@@ -273,6 +276,8 @@
     const isAdm = isAdminUser();
     document.body.dataset.admin = isAdm ? "1" : "0";
     document.querySelectorAll(".admin-only").forEach((el) => { el.hidden = !isAdm || IS_GUEST_MODE; });
+    const opLbl = document.getElementById("top-op-lbl");
+    if (opLbl) opLbl.textContent = activeStaff || "Richard";
     if (sbUser) {
       pill.textContent = "Conectado · Nube";
       authLbl.textContent = sbUser.email.split("@")[0];
@@ -382,6 +387,7 @@
       `🧾 COMANDA #${p.numero}  (${tipoLbl})`,
       `Hora: ${fmtTime(p.created_at)} hs`,
       p.cliente ? `Cliente/Mesa: ${p.cliente}` : null,
+      p.creado_por ? `Tomó: ${p.creado_por}` : null,
       `------------------------------`,
       ...items.map((it) => `${it.cantidad}x ${it.nombre}  (${fmtARS(Number(it.precio) * Number(it.cantidad))})${it.nota ? `\n   ↳ ${it.nota}` : ""}`),
       `------------------------------`,
@@ -591,7 +597,7 @@
         <div class="comanda-head">
           <div>
             <div class="comanda-num">#${p.numero}${t.tanda > 1 ? ` · Tanda ${t.tanda}` : ""} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Pedido")}</div>
-            <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${t.tanda > 1 ? " · Agregado" : ""}</div>
+            <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}${t.tanda > 1 ? " · Agregado" : ""}</div>
           </div>
           <span class="pill ${ESTADO_PILL[t.estado] || "neutral"}">${ESTADO_LBL[t.estado] || t.estado}</span>
         </div>
@@ -750,7 +756,7 @@
           <div class="comanda-head">
             <div>
               <div class="comanda-num">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")}</div>
-              <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs</div>
+              <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}</div>
             </div>
             <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? "Cobrada" : "Abierta"}</span>
           </div>
@@ -960,9 +966,10 @@
           <div class="grp-row-title">
             <span>${esc(u.nombre || u.email)}</span>
             <span class="pill ${u.rol === "admin" ? "info" : "neutral"}">${esc(String(u.rol || "cajero").toUpperCase())}</span>
+            ${u.pin ? `<span class="pill neutral">PIN</span>` : ""}
             ${u.activo ? "" : `<span class="pill danger">Inactivo</span>`}
           </div>
-          <div class="grp-row-meta">${esc(u.email)}</div>
+          <div class="grp-row-meta">${isMain ? esc(u.email) : (u.pin ? "Con PIN de 4 dígitos" : "Acceso rápido por nombre")}</div>
         </div>
         <div class="grp-row-right">
           ${!isMain ? `<button type="button" class="act-btn danger" data-del-usr="${esc(u.id)}" title="Eliminar">✕</button>` : `<span class="pill ok">Principal</span>`}
@@ -1325,6 +1332,7 @@
         medio_pago: null,
         total,
         nota,
+        creado_por: activeStaff || "",
         created_at: nowIso,
       };
       const newItems = cart.map((it, idx) => ({
@@ -1344,7 +1352,7 @@
         const { data: pData, error: pErr } = await sbClient.from("pedidos").insert({
           user_id: sbUser.id, caja_id: openC && isUuid(openC.id) ? openC.id : null,
           numero: nextNum, cliente, tipo: cartTipo, mesa_o_dir: cliente,
-          hora_entrega, aviso_min,
+          hora_entrega, aviso_min, creado_por: activeStaff || "",
           estado: "pendiente", pagado: false, total, nota,
         }).select().single();
         if (pErr) { toast(`Error al guardar pedido: ${pErr.message}`); return; }
@@ -1839,7 +1847,7 @@
       const id = delUsr.dataset.delUsr;
       const u = staffUsuarios.find((x) => x.id === id);
       if (!u) return;
-      openConfirm("Eliminar usuario", `¿Querés quitar a ${u.email} de la lista de usuarios?`, async () => {
+      openConfirm("Eliminar usuario", `¿Querés quitar a ${u.nombre || u.email} de la lista de usuarios?`, async () => {
         if (!(await sbDelete("staff_usuarios", id))) return;
         staffUsuarios = staffUsuarios.filter((x) => x.id !== id);
         renderUsuarios();
@@ -1987,11 +1995,67 @@
     });
   });
 
-  // Gestión de usuarios (solo admin ricardogarci4@gmail.com)
+  // Selector rápido de operador activo (¿Quién sos?)
+  const btnOperador = document.getElementById("btn-operador");
+  const openOperadorModal = () => {
+    const listEl = document.getElementById("op-list");
+    const pinForm = document.getElementById("form-op-pin");
+    if (pinForm) pinForm.hidden = true;
+    pendingOpUser = null;
+    const activos = staffUsuarios.filter((u) => u.activo !== false);
+    const items = activos.length ? activos : [{ id: "main", nombre: "Richard", rol: "admin", pin: "" }];
+    listEl.innerHTML = items.map((u) =>
+      `<button type="button" class="op-btn ${u.nombre === activeStaff ? "active" : ""}" data-pick-op="${esc(u.id)}">
+        <span>${esc(u.nombre)}</span>
+        <small>${esc(u.rol || "cajero")}${u.pin ? " · PIN" : ""}</small>
+      </button>`
+    ).join("");
+    document.getElementById("modal-operador").hidden = false;
+  };
+  if (btnOperador) btnOperador.addEventListener("click", openOperadorModal);
+
+  const selectOperador = (u) => {
+    activeStaff = u.nombre;
+    localStorage.setItem(STAFF_KEY, activeStaff);
+    if (u.rol && u.rol !== "admin") applyRole(u.rol, false);
+    document.getElementById("modal-operador").hidden = true;
+    updateBadges();
+    toast(`Activo: ${activeStaff} ✓`);
+  };
+  document.addEventListener("click", (e) => {
+    const pickOp = e.target.closest("[data-pick-op]");
+    if (!pickOp) return;
+    const id = pickOp.dataset.pickOp;
+    const u = staffUsuarios.find((x) => x.id === id) || { id: "main", nombre: "Richard", rol: "admin", pin: "" };
+    if (u.pin) {
+      pendingOpUser = u;
+      document.getElementById("op-pin-lbl").textContent = `PIN de ${u.nombre}`;
+      document.getElementById("op-pin-input").value = "";
+      document.getElementById("err-op-pin").hidden = true;
+      document.getElementById("form-op-pin").hidden = false;
+      setTimeout(() => document.getElementById("op-pin-input").focus(), 40);
+    } else {
+      selectOperador(u);
+    }
+  });
+  document.getElementById("form-op-pin")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!pendingOpUser) return;
+    const val = document.getElementById("op-pin-input").value.trim();
+    if (val !== String(pendingOpUser.pin)) {
+      const err = document.getElementById("err-op-pin");
+      err.textContent = "PIN incorrecto.";
+      err.hidden = false;
+      return;
+    }
+    selectOperador(pendingOpUser);
+  });
+
+  // Gestión de usuarios por nombre (solo admin ricardogarci4@gmail.com)
   const btnNewUser = document.getElementById("btn-new-user");
   if (btnNewUser) {
     btnNewUser.addEventListener("click", () => {
-      if (!isAdminUser()) { toast("Solo el administrador puede crear cuentas."); return; }
+      if (!isAdminUser()) { toast("Solo el administrador puede crear usuarios."); return; }
       document.getElementById("form-usuario").reset();
       document.getElementById("modal-usuario").hidden = false;
     });
@@ -2000,42 +2064,27 @@
   if (formUsuario) {
     formUsuario.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!isAdminUser() || !sbClient) { toast("Solo el administrador puede crear cuentas."); return; }
+      if (!isAdminUser() || !sbClient) { toast("Solo el administrador puede crear usuarios."); return; }
       const nombre = document.getElementById("usr-nombre").value.trim();
-      const email = document.getElementById("usr-email").value.trim().toLowerCase();
-      const password = document.getElementById("usr-pass").value;
       const rol = document.getElementById("usr-rol").value || "cajero";
-      if (!nombre || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        toast("Completá nombre y email válido."); return;
-      }
-      if (!password || password.length < 6) {
-        toast("La contraseña debe tener al menos 6 caracteres."); return;
+      const pin = (document.getElementById("usr-pin").value || "").replace(/\D/g, "").slice(0, 4);
+      if (!nombre) { toast("Ingresá un nombre."); return; }
+      if (pin && pin.length !== 4) { toast("El PIN debe tener 4 dígitos (o dejalo vacío)."); return; }
+      if (staffUsuarios.some((u) => String(u.nombre || "").toLowerCase() === nombre.toLowerCase())) {
+        toast("Ya existe un usuario con ese nombre."); return;
       }
       const btn = e.currentTarget.querySelector('button[type="submit"]');
-      await runLocked("form-usuario", btn, "Creando…", async () => {
-        // Cliente temporal sin persistir sesión para no cerrar la sesión del admin
-        const tmpClient = window.supabase.createClient(
-          window.SYNAUX_PEDIDOS_CONFIG.url,
-          window.SYNAUX_PEDIDOS_CONFIG.publishableKey,
-          { auth: { persistSession: false, autoRefreshToken: false } }
-        );
-        const { error: authErr } = await tmpClient.auth.signUp({ email, password });
-        if (authErr && !/already registered/i.test(authErr.message)) {
-          toast(`No se pudo crear la cuenta: ${authErr.message}`);
-          return;
-        }
+      await runLocked("form-usuario", btn, "Guardando…", async () => {
         const { data: uRow, error: dbErr } = await sbClient
           .from("staff_usuarios")
-          .upsert({ owner_id: sbUser.id, email, nombre, rol, activo: true }, { onConflict: "owner_id,email" })
+          .insert({ owner_id: sbUser.id, nombre, rol, pin, email: null, activo: true })
           .select()
           .single();
-        if (dbErr) { toast(`Error al registrar usuario: ${dbErr.message}`); return; }
-        const idx = staffUsuarios.findIndex((x) => x.email.toLowerCase() === email);
-        if (idx >= 0) staffUsuarios[idx] = uRow;
-        else staffUsuarios.push(uRow);
+        if (dbErr) { toast(`Error al guardar usuario: ${dbErr.message}`); return; }
+        staffUsuarios.push(uRow);
         document.getElementById("modal-usuario").hidden = true;
         renderUsuarios();
-        toast(`Usuario ${email} creado ✓`);
+        toast(`Usuario ${nombre} agregado ✓`);
       });
     });
   }
