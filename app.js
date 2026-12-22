@@ -860,6 +860,7 @@
     cartTipo = b.dataset.tipo;
     document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x === b));
     syncCartHoraVisibility();
+    clearCartHoraErr();
   });
   syncCartHoraVisibility();
   document.getElementById("btn-cart-clear").addEventListener("click", () => {
@@ -896,27 +897,61 @@
     renderPos();
   });
 
-  // Validación nombre obligatorio en carrito
-  const clearCartClienteErr = () => {
-    const inp = document.getElementById("cart-cliente");
-    const err = document.getElementById("err-cart-cliente");
+  // Validaciones de campos obligatorios en carrito
+  const setFieldErr = (inputId, errId, msg) => {
+    const inp = document.getElementById(inputId);
+    const err = document.getElementById(errId);
+    if (inp) inp.classList.add("input-invalid");
+    if (err) { err.textContent = msg; err.hidden = false; }
+  };
+  const clearFieldErr = (inputId, errId) => {
+    const inp = document.getElementById(inputId);
+    const err = document.getElementById(errId);
     if (inp) inp.classList.remove("input-invalid");
     if (err) { err.hidden = true; err.textContent = ""; }
   };
-  document.getElementById("cart-cliente").addEventListener("input", clearCartClienteErr);
+  const clearCartHoraErr = () => {
+    clearFieldErr("cart-hora", "err-cart-hora");
+    clearFieldErr("cart-aviso", "err-cart-aviso");
+  };
+  document.getElementById("cart-cliente").addEventListener("input", () => clearFieldErr("cart-cliente", "err-cart-cliente"));
+  document.getElementById("cart-hora")?.addEventListener("input", () => clearFieldErr("cart-hora", "err-cart-hora"));
+  document.getElementById("cart-aviso")?.addEventListener("input", () => clearFieldErr("cart-aviso", "err-cart-aviso"));
 
   // Confirmar pedido (o sumar ítems a un pedido abierto sin cobrar)
   document.getElementById("btn-confirm-order").addEventListener("click", async () => {
     if (!cart.length) { toast("Agregá al menos un plato."); return; }
     if (!appendingPedidoId) {
-      clearCartClienteErr();
+      clearFieldErr("cart-cliente", "err-cart-cliente");
+      clearCartHoraErr();
+      let firstBad = null;
+
       const cliInp = document.getElementById("cart-cliente");
       if (!cliInp.value.trim()) {
-        const err = document.getElementById("err-cart-cliente");
-        cliInp.classList.add("input-invalid");
-        if (err) { err.textContent = "Ingresá el nombre o N° de mesa."; err.hidden = false; }
-        cliInp.focus();
-        toast("Ingresá un nombre para confirmar el pedido.");
+        setFieldErr("cart-cliente", "err-cart-cliente", "Ingresá el nombre o N° de mesa.");
+        firstBad = firstBad || cliInp;
+      }
+
+      if (cartTipo !== "mesa") {
+        const horaInp = document.getElementById("cart-hora");
+        if (!horaInp || !horaInp.value.trim()) {
+          const msg = cartTipo === "envio" ? "Indicá la hora de envío." : "Indicá la hora de retiro.";
+          setFieldErr("cart-hora", "err-cart-hora", msg);
+          firstBad = firstBad || horaInp;
+        }
+        if (!IS_GUEST_MODE) {
+          const avisoInp = document.getElementById("cart-aviso");
+          const avisoVal = parseInt(avisoInp?.value || "", 10);
+          if (Number.isNaN(avisoVal) || avisoVal < 5 || avisoVal > 180) {
+            setFieldErr("cart-aviso", "err-cart-aviso", "Entre 5 y 180 min.");
+            firstBad = firstBad || avisoInp;
+          }
+        }
+      }
+
+      if (firstBad) {
+        firstBad.focus();
+        toast("Completá los campos obligatorios.");
         return;
       }
     }
