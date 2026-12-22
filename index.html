@@ -10,9 +10,50 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=22" />
+  <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 <body>
+  <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
+  <div class="auth-screen" id="auth-screen" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="icon.svg" alt="Synaux Pedidos" class="brand-logo" />
+        <div>
+          <div class="auth-brand-name">Synaux Pedidos</div>
+          <div class="auth-brand-sub">Acceso del local · Administración, Cocina y Mesero</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs" id="auth-mode-tabs">
+        <button type="button" class="auth-tab active" data-auth-mode="login">Iniciar sesión</button>
+        <button type="button" class="auth-tab" data-auth-mode="signup">Crear cuenta</button>
+      </div>
+
+      <form id="form-auth" class="auth-form" novalidate>
+        <label>
+          <span>Email</span>
+          <input type="email" id="auth-email" class="input" placeholder="local@gmail.com" autocomplete="email" required />
+          <span class="field-err" id="err-auth-email" hidden></span>
+        </label>
+        <label>
+          <span>Contraseña</span>
+          <div class="pw-wrap">
+            <input type="password" id="auth-pass" class="input" placeholder="Mínimo 6 caracteres" autocomplete="current-password" required />
+            <button type="button" class="pw-eye" id="btn-auth-eye" aria-label="Mostrar contraseña">
+              <svg class="ico-sm" id="ico-auth-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <span class="field-err" id="err-auth-pass" hidden></span>
+        </label>
+        <div class="auth-msg" id="auth-msg" hidden></div>
+        <button type="submit" class="btn btn-primary" id="btn-auth-submit" style="width:100%;justify-content:center;padding:12px;font-size:14.5px">Iniciar sesión</button>
+      </form>
+
+      <div class="auth-divider"><span>¿Sos cliente?</span></div>
+      <button type="button" class="btn" id="btn-enter-guest" style="width:100%;justify-content:center">Hacer un pedido (sin iniciar sesión)</button>
+    </div>
+  </div>
+
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
 
   <div class="app-shell">
@@ -55,6 +96,7 @@
         <button type="button" class="btn btn-sm staff-only" id="btn-copy-guest-link" style="justify-content:center;background:rgba(255,255,255,0.14);border-color:transparent;color:#fff">Copiar link cliente</button>
         <div class="pill neutral" id="caja-status-pill" style="justify-content:center;background:rgba(255,255,255,0.14);color:#fff">Sin caja abierta</div>
         <div class="pill neutral" id="sync-status-pill" style="justify-content:center;background:rgba(255,255,255,0.14);color:#fff">Modo demo local</div>
+        <button type="button" class="btn btn-sm staff-only" id="btn-logout" style="justify-content:center;background:#DC2626;border-color:transparent;color:#fff" hidden>Cerrar sesión</button>
       </div>
     </aside>
 
@@ -264,7 +306,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
-        <span>v23 · Agregar a mi cuenta</span>
+        <span>v24 · Login + Sidebar móvil</span>
       </footer>
     </div>
   </div>
@@ -392,37 +434,10 @@
     </div>
   </div>
 
-  <!-- MODAL: Auth Supabase -->
-  <div class="modal-backdrop" id="modal-auth" hidden>
-    <div class="modal" style="max-width:400px">
-      <div class="modal-head">
-        <h3>Cuenta en la nube (Supabase)</h3>
-        <button class="btn-icon" data-close="modal-auth">✕</button>
-      </div>
-      <p style="font-size:12.5px;color:var(--muted);margin-top:0">Iniciá sesión para sincronizar órdenes y carta en <strong>Synaux-pedidos</strong>.</p>
-      <form id="form-auth" class="form-grid" novalidate>
-        <label class="full">
-          <span>Email</span>
-          <input type="email" id="auth-email" class="input" placeholder="negocio@gmail.com" required />
-        </label>
-        <label class="full">
-          <span>Contraseña</span>
-          <input type="password" id="auth-pass" class="input" placeholder="••••••" required />
-        </label>
-        <div class="full" id="auth-msg" style="font-size:12.5px;font-weight:700;color:var(--danger)"></div>
-        <div class="modal-actions full">
-          <button type="button" class="btn" id="btn-enter-guest">Soy cliente</button>
-          <button type="button" class="btn" id="btn-auth-signup">Crear cuenta</button>
-          <button type="submit" class="btn btn-primary">Iniciar sesión</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <div class="toast-container" id="toast-container"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=1"></script>
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>

@@ -227,14 +227,17 @@
     const pill = document.getElementById("sync-status-pill");
     const authLbl = document.getElementById("top-auth-lbl");
     const banner = document.getElementById("demo-banner");
+    const logoutBtn = document.getElementById("btn-logout");
     if (sbUser) {
       pill.textContent = "Conectado · Nube";
       authLbl.textContent = sbUser.email.split("@")[0];
       banner.hidden = true;
+      if (logoutBtn) logoutBtn.hidden = false;
     } else {
-      pill.textContent = "Modo demo local";
-      authLbl.textContent = "Conectar nube";
-      banner.hidden = false;
+      pill.textContent = "Sin sesión";
+      authLbl.textContent = "Iniciar sesión";
+      banner.hidden = IS_GUEST_MODE;
+      if (logoutBtn) logoutBtn.hidden = true;
     }
     const activos = getKitchenTandas().filter((t) => ["pendiente", "en_cocina"].includes(t.estado)).length;
     document.getElementById("nav-badge-com").textContent = activos;
@@ -1402,32 +1405,135 @@
     }
   });
 
-  // Auth modal
-  const openAuth = () => { document.getElementById("auth-msg").textContent = ""; document.getElementById("modal-auth").hidden = false; };
+  // Pantalla completa de inicio de sesión (solo staff/admin)
+  let authMode = "login";
+  const authScreen = document.getElementById("auth-screen");
+  const authMsg = document.getElementById("auth-msg");
+  const authEmail = document.getElementById("auth-email");
+  const authPass = document.getElementById("auth-pass");
+  const errEmail = document.getElementById("err-auth-email");
+  const errPass = document.getElementById("err-auth-pass");
+  const btnAuthSubmit = document.getElementById("btn-auth-submit");
+
+  const clearAuthErrors = () => {
+    authMsg.hidden = true;
+    authMsg.textContent = "";
+    authMsg.className = "auth-msg";
+    errEmail.hidden = true;
+    errPass.hidden = true;
+    authEmail.classList.remove("input-invalid");
+    authPass.classList.remove("input-invalid");
+  };
+  const showAuthMsg = (text, kind = "err") => {
+    authMsg.textContent = text;
+    authMsg.className = `auth-msg ${kind}`;
+    authMsg.hidden = false;
+  };
+  const setAuthMode = (mode) => {
+    authMode = mode === "signup" ? "signup" : "login";
+    document.querySelectorAll("#auth-mode-tabs [data-auth-mode]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.authMode === authMode);
+    });
+    btnAuthSubmit.textContent = authMode === "signup" ? "Crear cuenta" : "Iniciar sesión";
+    authPass.autocomplete = authMode === "signup" ? "new-password" : "current-password";
+    clearAuthErrors();
+  };
+  const openAuth = () => {
+    if (IS_GUEST_MODE) return;
+    setAuthMode("login");
+    authScreen.hidden = false;
+    setTimeout(() => authEmail.focus(), 40);
+  };
+  const closeAuth = () => {
+    authScreen.hidden = true;
+    clearAuthErrors();
+  };
+
+  document.querySelectorAll("#auth-mode-tabs [data-auth-mode]").forEach((b) => {
+    b.addEventListener("click", () => setAuthMode(b.dataset.authMode));
+  });
+  document.getElementById("btn-auth-eye").addEventListener("click", () => {
+    const isPw = authPass.type === "password";
+    authPass.type = isPw ? "text" : "password";
+    document.getElementById("ico-auth-eye").innerHTML = isPw
+      ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>`
+      : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+  });
+
   document.getElementById("btn-auth-modal").addEventListener("click", openAuth);
   document.getElementById("btn-demo-connect").addEventListener("click", openAuth);
+
   document.getElementById("form-auth").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!sbClient) return;
-    const email = document.getElementById("auth-email").value.trim();
-    const password = document.getElementById("auth-pass").value;
-    const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-    if (error) { document.getElementById("auth-msg").textContent = "Email o contraseña incorrectos."; return; }
-    sbUser = data.user;
-    document.getElementById("modal-auth").hidden = true;
-    await loadFromCloud();
-    toast("Conectado a Supabase ✓");
+    clearAuthErrors();
+    const email = authEmail.value.trim();
+    const password = authPass.value;
+    let bad = false;
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errEmail.textContent = "Ingresá un email válido.";
+      errEmail.hidden = false;
+      authEmail.classList.add("input-invalid");
+      bad = true;
+    }
+    if (!password || password.length < 6) {
+      errPass.textContent = "La contraseña debe tener al menos 6 caracteres.";
+      errPass.hidden = false;
+      authPass.classList.add("input-invalid");
+      bad = true;
+    }
+    if (bad) return;
+
+    await runLocked("auth", btnAuthSubmit, authMode === "signup" ? "Creando cuenta…" : "Ingresando…", async () => {
+      if (authMode === "signup") {
+        const { data, error } = await sbClient.auth.signUp({ email, password });
+        if (error) {
+          const msg = /already registered/i.test(error.message)
+            ? "Ese email ya tiene una cuenta registrada. Probá iniciar sesión."
+            : error.message;
+          showAuthMsg(msg, "err");
+          return;
+        }
+        if (data?.session?.user) {
+          sbUser = data.session.user;
+          closeAuth();
+          await loadFromCloud();
+          toast(`¡Cuenta creada! Bienvenido/a ${email.split("@")[0]} ✓`);
+        } else {
+          showAuthMsg("¡Cuenta creada con éxito! Revisá tu mail para confirmarla y luego iniciá sesión.", "ok");
+          toast("Cuenta creada ✓ Revisá tu correo");
+        }
+      } else {
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          const msg = /email not confirmed/i.test(error.message)
+            ? "Tu email todavía no está confirmado. Revisá tu casilla."
+            : "Email o contraseña incorrectos.";
+          showAuthMsg(msg, "err");
+          return;
+        }
+        sbUser = data.user;
+        closeAuth();
+        await loadFromCloud();
+        toast(`Sesión iniciada · ${email.split("@")[0]} ✓`);
+      }
+    });
   });
-  document.getElementById("btn-auth-signup").addEventListener("click", async () => {
-    if (!sbClient) return;
-    const email = document.getElementById("auth-email").value.trim();
-    const password = document.getElementById("auth-pass").value;
-    if (!email || password.length < 6) { document.getElementById("auth-msg").textContent = "Email y contraseña de al menos 6 caracteres."; return; }
-    const { error } = await sbClient.auth.signUp({ email, password });
-    if (error) { document.getElementById("auth-msg").textContent = error.message; return; }
-    document.getElementById("auth-msg").style.color = "#0F766E";
-    document.getElementById("auth-msg").textContent = "Cuenta creada. Revisá tu mail o iniciá sesión.";
-  });
+
+  // Cerrar sesión (staff/admin)
+  const btnLogout = document.getElementById("btn-logout");
+  if (btnLogout) {
+    btnLogout.addEventListener("click", async () => {
+      if (!sbClient) return;
+      await sbClient.auth.signOut();
+      sbUser = null;
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("sidebar-scrim").classList.remove("open");
+      renderAll();
+      openAuth();
+      toast("Sesión cerrada ✓");
+    });
+  }
 
   // Abrir / Cerrar caja (turno nocturno)
   document.getElementById("btn-abrir-caja").addEventListener("click", async () => {
