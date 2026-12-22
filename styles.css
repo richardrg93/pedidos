@@ -429,7 +429,7 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(2, 1fr); }
 .comanda-card.pendiente { box-shadow: 0 4px 16px rgba(21, 59, 100, 0.10), inset 0 4px 0 #D97706; }
 .comanda-card.en_cocina { box-shadow: 0 4px 16px rgba(21, 59, 100, 0.10), inset 0 4px 0 var(--teal); }
 .comanda-card.listo { box-shadow: 0 4px 16px rgba(21, 59, 100, 0.10), inset 0 4px 0 var(--mint); }
-.comanda-card.entregado { box-shadow: 0 2px 10px rgba(21, 59, 100, 0.07), inset 0 4px 0 #94A3B8; opacity: 0.85; }
+.comanda-card.entregado { box-shadow: 0 2px 10px rgba(21, 59, 100, 0.08), inset 0 4px 0 #94A3B8; }
 .comanda-head {
   padding: 12px 14px;
   background: var(--navy);
@@ -440,6 +440,7 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(2, 1fr); }
   gap: 8px;
   border-bottom: 0;
 }
+.comanda-head .pill.neutral { background: rgba(255, 255, 255, 0.22); color: #FFFFFF; }
 .comanda-num { font-family: "Space Grotesk", sans-serif; font-size: 18px; font-weight: 700; color: #FFFFFF; }
 .comanda-meta { font-size: 12px; color: rgba(255, 255, 255, 0.78); margin-top: 2px; }
 .comanda-items { padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
@@ -538,7 +539,7 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(2, 1fr); }
 .grp-row-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 /* Collapsible category groups in Carta */
-.grp-block { border-top: 1px solid var(--border); }
+.grp-block { border-top: 2px solid #FFFFFF; }
 .grp-block:first-child { border-top: 0; }
 .grp-head {
   display: flex;
@@ -547,16 +548,16 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(2, 1fr); }
   padding: 11px 16px;
   font-size: 13.5px;
   font-weight: 800;
-  color: #FFFFFF;
-  background: var(--navy);
+  color: var(--navy);
+  background: #EAF2F6;
   cursor: pointer;
   list-style: none;
   user-select: none;
   transition: background 0.14s;
 }
 .grp-head::-webkit-details-marker { display: none; }
-.grp-head:hover { background: #1D4C7E; }
-.grp-head .pill.neutral { background: rgba(255, 255, 255, 0.18); color: #FFFFFF; }
+.grp-head:hover { background: rgba(36, 150, 167, 0.16); }
+.grp-head .pill.neutral { background: rgba(21, 59, 100, 0.12); color: var(--navy); }
 .grp-head-left { display: inline-flex; align-items: center; gap: 8px; }
 summary.grp-head .grp-head-left::before {
   content: "";
