@@ -90,11 +90,12 @@ body.privacy-on .money { filter: blur(7px); user-select: none; pointer-events: n
   z-index: 30;
   background: var(--teal);
   color: #FFFFFF;
-  padding: 12px 22px;
+  padding: 13px 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  box-shadow: 0 3px 14px rgba(21, 59, 100, 0.22);
 }
 .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .topbar-title { margin: 0; font-size: 18px; font-weight: 700; white-space: nowrap; }
@@ -156,7 +157,7 @@ body.privacy-on .money { filter: blur(7px); user-select: none; pointer-events: n
   align-items: start;
 }
 .pos-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.cat-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.cat-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 2px; }
 .cat-chip {
   border: 1.5px solid var(--border);
   background: #FFFFFF;
@@ -314,8 +315,8 @@ body.privacy-on .money { filter: blur(7px); user-select: none; pointer-events: n
   justify-content: space-between;
   gap: 12px;
   padding: 13px 18px;
-  background: #F0F6F9;
-  border-bottom: 1px solid var(--border);
+  background: #E6EFF4;
+  border-bottom: 1.5px solid #CFDFE8;
   flex-wrap: wrap;
 }
 .card-head h2 { margin: 0; font-size: 15.5px; color: var(--navy); }
@@ -476,7 +477,7 @@ body.privacy-on .money { filter: blur(7px); user-select: none; pointer-events: n
   font-size: 13.5px;
   font-weight: 800;
   color: var(--navy);
-  background: rgba(21, 59, 100, 0.06);
+  background: rgba(21, 59, 100, 0.10);
   cursor: pointer;
   list-style: none;
   user-select: none;
