@@ -401,7 +401,7 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
   border: 0;
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 16px 15px 13px;
+  padding: 15px 15px 13px 18px;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -410,20 +410,20 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  transition: transform 0.1s, box-shadow 0.14s;
+  transition: transform 0.1s, box-shadow 0.14s, background 0.14s;
 }
 .dish-card::before {
   content: "";
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
-  height: 4px;
+  bottom: 0;
+  width: 4px;
   background: var(--teal);
   transition: background 0.14s;
 }
-.dish-card:hover { box-shadow: 0 7px 22px rgba(21, 59, 100, 0.16); }
-.dish-card:hover::before { background: var(--navy); }
+.dish-card:hover { background: rgba(36, 150, 167, 0.08); box-shadow: 0 7px 22px rgba(21, 59, 100, 0.14); }
+.dish-card:hover::before { background: var(--teal-dark); }
 .dish-card:active { transform: scale(0.98); }
 .dish-card.in-cart { box-shadow: var(--shadow), inset 0 0 0 2px var(--teal); }
 .dish-card.in-cart::before { background: var(--mint); }
