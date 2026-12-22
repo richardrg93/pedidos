@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=39" />
+  <link rel="stylesheet" href="/styles.css?v=40" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -221,7 +221,7 @@
           <div class="com-tabs" id="com-estado-chips">
             <button type="button" class="com-tab active" data-com-filter="activos"><span>Activos</span><span class="tab-cnt" id="cnt-activos">0</span></button>
             <button type="button" class="com-tab" data-com-filter="pendiente"><span>Pendientes</span><span class="tab-cnt warn" id="cnt-pendiente">0</span></button>
-            <button type="button" class="com-tab" data-com-filter="en_cocina"><span>En cocina</span><span class="tab-cnt info" id="cnt-en_cocina">0</span></button>
+            <button type="button" class="com-tab" data-com-filter="en_cocina"><span>En preparación</span><span class="tab-cnt info" id="cnt-en_cocina">0</span></button>
             <button type="button" class="com-tab" data-com-filter="listo"><span>Listos</span><span class="tab-cnt ok" id="cnt-listo">0</span></button>
           </div>
           <div id="comandas-grid"></div>
@@ -336,7 +336,7 @@
         <span><strong>Arte-Sano</strong> · Creado por <strong>Synaux</strong></span>
         <span style="display:inline-flex;align-items:center;gap:12px">
           <a href="/admin" class="cliente-only foot-admin-link" hidden>Acceso local</a>
-          <span>v39</span>
+          <span>v40</span>
         </span>
       </footer>
     </div>
@@ -554,6 +554,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=39"></script>
+  <script src="/app.js?v=40"></script>
 </body>
 </html>

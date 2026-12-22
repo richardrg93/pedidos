@@ -501,7 +501,7 @@
   };
 
   // Render Comandas (SOLO comida — agrupada por pedido + tanda!)
-  const ESTADO_LBL = { pendiente: "Pendiente", en_cocina: "En cocina", listo: "Listo", entregado: "Entregado", cancelado: "Cancelado" };
+  const ESTADO_LBL = { pendiente: "Pendiente", en_cocina: "En preparación", listo: "Listo", entregado: "Entregado", cancelado: "Cancelado" };
   const PM_LBL = { efectivo: "Efectivo", transferencia: "Transferencia", mp: "Cuenta DNI", tarjeta: "Tarjeta" };
   const pmLabel = (k) => PM_LBL[k] || String(k || "").toUpperCase();
   const ESTADO_PILL = { pendiente: "warn", en_cocina: "info", listo: "ok", entregado: "neutral", cancelado: "danger" };
@@ -572,8 +572,8 @@
         return;
       }
       const sections = [
-        ["pendiente", "Pendientes · por empezar", "warn", byEst.pendiente],
-        ["en_cocina", "En cocina · preparando", "info", byEst.en_cocina],
+        ["pendiente", "Pendientes · sin leer", "warn", byEst.pendiente],
+        ["en_cocina", "En preparación", "info", byEst.en_cocina],
       ].filter(([, , , arr]) => arr.length > 0);
 
       container.innerHTML = sections
@@ -654,19 +654,25 @@
     });
   };
 
-  // Visual timeline helper: 1 Pendiente -> 2 En cocina -> 3 Listo -> 4 Cobrado
+  // Helper: estado real del pedido considerando comida y si solo tiene barra/helados
+  const getPedidoProgressEst = (items) => {
+    const all = items || [];
+    if (!all.length) return "pendiente";
+    const food = all.filter((i) => (i.destino || "cocina") === "cocina");
+    const target = food.length ? food : all;
+    if (target.some((i) => (i.estado_cocina || "pendiente") === "pendiente")) return "pendiente";
+    if (target.some((i) => i.estado_cocina === "en_cocina")) return "en_cocina";
+    return "listo";
+  };
+
+  // Visual timeline helper: 1 Pendiente -> 2 En preparación -> 3 Listo -> 4 Cobrado
   const buildTimelineHtml = (items, pagado) => {
-    const food = (items || []).filter((i) => (i.destino || "cocina") === "cocina");
-    let step = 3; // if drinks only, already "Listo"
-    if (food.length) {
-      if (food.some((i) => (i.estado_cocina || "pendiente") === "pendiente")) step = 1;
-      else if (food.some((i) => i.estado_cocina === "en_cocina")) step = 2;
-      else step = 3;
-    }
+    const est = getPedidoProgressEst(items);
+    let step = est === "pendiente" ? 1 : est === "en_cocina" ? 2 : 3;
     if (pagado) step = 4;
     const steps = [
       [1, "Pendiente"],
-      [2, "En cocina"],
+      [2, "En preparación"],
       [3, "Listo"],
       [4, "Cobrado"],
     ];
@@ -693,7 +699,16 @@
     grid.innerHTML = list
       .map((p) => {
         const items = state.items.filter((i) => i.pedido_id === p.id);
-        return `<div class="comanda-card ${p.pagado ? "entregado" : "en_cocina"}">
+        const onlyBarra = items.length > 0 && items.every((i) => (i.destino || "cocina") === "barra");
+        const barEst = onlyBarra ? getPedidoProgressEst(items) : null;
+        const barActionBtn = !p.pagado && onlyBarra
+          ? (barEst === "pendiente"
+              ? `<button type="button" class="btn btn-primary btn-sm" data-set-barra-est="${esc(p.id)}" data-est="en_cocina">Preparar</button>`
+              : barEst === "en_cocina"
+                ? `<button type="button" class="btn btn-ok btn-sm" data-set-barra-est="${esc(p.id)}" data-est="listo">Listo ✓</button>`
+                : "")
+          : "";
+        return `<div class="comanda-card ${p.pagado ? "entregado" : (barEst || "en_cocina")}">
           <div class="comanda-head">
             <div>
               <div class="comanda-num">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")}</div>
@@ -712,6 +727,7 @@
             <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
           </div>
           <div class="comanda-actions">
+            ${barActionBtn}
             ${!p.pagado && p.tipo !== "mesa" ? `<button type="button" class="btn btn-sm" data-edit-hora="${esc(p.id)}">✎ Hora</button>` : ""}
             ${!p.pagado ? `<button type="button" class="btn btn-sm" data-add-to-ped="${esc(p.id)}">+ Agregar</button>` : ""}
             ${!p.pagado ? `<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>` : ""}
@@ -1468,6 +1484,26 @@
       return;
     }
 
+    const setBarraEst = e.target.closest("[data-set-barra-est]");
+    if (setBarraEst) {
+      const pedId = setBarraEst.dataset.setBarraEst;
+      const est = setBarraEst.dataset.est;
+      const bItems = state.items.filter((i) => i.pedido_id === pedId && (i.destino || "cocina") === "barra");
+      if (!bItems.length) return;
+      if (sbClient && sbUser) {
+        const uuids = bItems.map((x) => x.id).filter(isUuid);
+        if (uuids.length) {
+          const { error } = await sbClient.from("pedido_items").update({ estado_cocina: est }).in("id", uuids);
+          if (error) { toast(`Error: ${error.message}`); return; }
+        }
+      }
+      bItems.forEach((x) => { x.estado_cocina = est; });
+      saveLocal();
+      renderAll();
+      toast(`Pedido → ${ESTADO_LBL[est]}`);
+      return;
+    }
+
     const setTandaEst = e.target.closest("[data-set-tanda-est]");
     if (setTandaEst) {
       const key = setTandaEst.dataset.setTandaEst;
@@ -2101,11 +2137,8 @@
          </div>`
       : "";
     listEl.innerHTML = headerSummary + myGuestData.map((p) => {
-      const foodItems = (p.items || []).filter((i) => (i.destino || "cocina") === "cocina");
-      let est = "listo";
-      if (foodItems.some((i) => i.estado_cocina === "pendiente")) est = "pendiente";
-      else if (foodItems.some((i) => i.estado_cocina === "en_cocina")) est = "en_cocina";
-      const estLbl = est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "Preparándose" : "Listo";
+      const est = getPedidoProgressEst(p.items || []);
+      const estLbl = est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "En preparación" : "Listo";
       const estCls = est === "pendiente" ? "warn" : est === "en_cocina" ? "info" : "ok";
       const hRec = myGuestHoras[p.id];
       const changedBanner = p.tipo !== "mesa" && p.hora_entrega && hRec?.changed && !p.pagado
