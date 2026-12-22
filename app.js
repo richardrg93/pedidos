@@ -4,6 +4,7 @@
   const STORAGE_KEY = "synaux_pedidos_state_v1";
   const PRIV_KEY = "synaux_pedidos_privacy_v1";
   const ROLE_KEY = "synaux_pedidos_role_v1";
+  const SOUND_KEY = "synaux_pedidos_sound_v1";
 
   const ARTESANO_SEED = [
     { nombre: "Pizzas", platos: [
@@ -59,6 +60,39 @@
   let ctaEstadoFilter = "abiertas";
   let privacyOn = localStorage.getItem(PRIV_KEY) === "1";
   let currentRole = localStorage.getItem(ROLE_KEY) || "cajero";
+  let soundOn = localStorage.getItem(SOUND_KEY) === "1";
+  let lastPendCount = null;
+  let audioCtx = null;
+
+  const playKitchenBell = () => {
+    if (!soundOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      [[880, 0, 0.18], [1174, 0.2, 0.28]].forEach(([freq, delay, dur]) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + delay);
+        gain.gain.setValueAtTime(0.001, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.32, now + delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + delay);
+        osc.stop(now + delay + dur + 0.02);
+      });
+    } catch (_) {}
+  };
+  const syncSoundBtn = () => {
+    const b = document.getElementById("btn-kitchen-sound");
+    if (!b) return;
+    b.textContent = soundOn ? "🔔 Sonido: ON" : "🔕 Activar sonido";
+    b.classList.toggle("btn-primary", soundOn);
+  };
   let sbClient = null;
   let sbUser = null;
   let editingCatId = null;
@@ -181,6 +215,12 @@
     }
     const activos = getKitchenTandas().filter((t) => ["pendiente", "en_cocina"].includes(t.estado)).length;
     document.getElementById("nav-badge-com").textContent = activos;
+    const pendNow = getKitchenTandas().filter((t) => t.estado === "pendiente").length;
+    if (lastPendCount !== null && pendNow > lastPendCount && currentRole === "cocina") {
+      playKitchenBell();
+      toast("🔔 ¡Nuevo pedido pendiente en cocina!");
+    }
+    lastPendCount = pendNow;
     const abiertas = state.pedidos.filter((p) => !p.pagado && p.estado !== "cancelado").length;
     const ctaBadge = document.getElementById("nav-badge-cta");
     if (ctaBadge) ctaBadge.textContent = abiertas;
@@ -1252,6 +1292,30 @@
       false
     );
   });
+
+  // Botón sonido alarma cocina (requiere 1 clic por política del navegador)
+  const btnSound = document.getElementById("btn-kitchen-sound");
+  if (btnSound) {
+    syncSoundBtn();
+    btnSound.addEventListener("click", () => {
+      soundOn = !soundOn;
+      localStorage.setItem(SOUND_KEY, soundOn ? "1" : "0");
+      syncSoundBtn();
+      if (soundOn) {
+        playKitchenBell();
+        toast("Alarma de cocina activada 🔔");
+      } else {
+        toast("Sonido silenciado");
+      }
+    });
+  }
+
+  // Poll automático cada 8s cuando está en Cocina + Supabase (para escuchar pedidos de otros celulares)
+  setInterval(() => {
+    if (sbClient && sbUser && currentRole === "cocina" && document.visibilityState === "visible") {
+      loadFromCloud();
+    }
+  }, 8000);
 
   // Boot + Service Worker
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
