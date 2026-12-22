@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
@@ -45,9 +45,14 @@
         <button class="nav-item" data-view="resumen">
           <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Resumen hoy</span></span>
         </button>
+        <button class="nav-item cliente-only" data-view="micuenta" hidden>
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Mi cuenta</span></span>
+          <span class="nav-badge" id="nav-badge-my">0</span>
+        </button>
       </nav>
 
       <div class="side-foot">
+        <button type="button" class="btn btn-sm staff-only" id="btn-copy-guest-link" style="justify-content:center;background:rgba(255,255,255,0.14);border-color:transparent;color:#fff">Copiar link cliente</button>
         <div class="pill neutral" id="caja-status-pill" style="justify-content:center;background:rgba(255,255,255,0.14);color:#fff">Sin caja abierta</div>
         <div class="pill neutral" id="sync-status-pill" style="justify-content:center;background:rgba(255,255,255,0.14);color:#fff">Modo demo local</div>
       </div>
@@ -197,6 +202,20 @@
           </div>
         </section>
 
+        <!-- VISTA CLIENTE: MI CUENTA (solo pedidos locales de este teléfono) -->
+        <section class="view" id="view-micuenta" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Mi cuenta</h2>
+                <span class="card-desc">Seguimiento en vivo de tus pedidos en este teléfono</span>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-refresh-my">Actualizar</button>
+            </div>
+            <div id="micuenta-list" style="padding:14px"></div>
+          </div>
+        </section>
+
         <!-- VISTA 4: RESUMEN DEL TURNO / CAJA -->
         <section class="view" id="view-resumen" hidden>
           <div class="card">
@@ -235,7 +254,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
-        <span>v17 · Alarma cocina + PWA</span>
+        <span>v18 · Modo Cliente + PWA</span>
       </footer>
     </div>
   </div>
@@ -247,6 +266,7 @@
     <button class="bn-item" data-view="cuentas"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Cuentas</span></button>
     <button class="bn-item" data-view="carta"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg><span>Carta</span></button>
     <button class="bn-item" data-view="resumen"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Resumen</span></button>
+    <button class="bn-item cliente-only" data-view="micuenta" hidden><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Mi cuenta</span></button>
   </nav>
 
   <!-- MODAL: Comanda digital (sin impresora: copiar / WhatsApp) -->
@@ -381,6 +401,7 @@
         </label>
         <div class="full" id="auth-msg" style="font-size:12.5px;font-weight:700;color:var(--danger)"></div>
         <div class="modal-actions full">
+          <button type="button" class="btn" id="btn-enter-guest">Soy cliente</button>
           <button type="button" class="btn" id="btn-auth-signup">Crear cuenta</button>
           <button type="submit" class="btn btn-primary">Iniciar sesión</button>
         </div>
@@ -392,6 +413,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=1"></script>
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

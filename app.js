@@ -5,6 +5,18 @@
   const PRIV_KEY = "synaux_pedidos_privacy_v1";
   const ROLE_KEY = "synaux_pedidos_role_v1";
   const SOUND_KEY = "synaux_pedidos_sound_v1";
+  const MY_ORDERS_KEY = "synaux_pedidos_my_orders_v1";
+  const URL_PARAMS = new URLSearchParams(window.location.search);
+  const IS_GUEST_MODE = URL_PARAMS.get("cliente") === "1";
+  const URL_MESA = (URL_PARAMS.get("mesa") || "").trim();
+  const loadMyOrders = () => {
+    try { return JSON.parse(localStorage.getItem(MY_ORDERS_KEY) || "[]") || []; } catch (_) { return []; }
+  };
+  const saveMyOrders = (arr) => {
+    try { localStorage.setItem(MY_ORDERS_KEY, JSON.stringify(arr)); } catch (_) {}
+  };
+  let myGuestOrders = loadMyOrders();
+  let myGuestData = [];
 
   const ARTESANO_SEED = [
     { nombre: "Pizzas", platos: [
@@ -671,6 +683,12 @@
   };
 
   const applyRole = (role, navigate = true) => {
+    if (IS_GUEST_MODE) {
+      currentRole = "cliente";
+      document.body.dataset.role = "cliente";
+      if (navigate) goView("pos");
+      return;
+    }
     currentRole = ["mesero", "cocina", "cajero"].includes(role) ? role : "cajero";
     localStorage.setItem(ROLE_KEY, currentRole);
     document.body.dataset.role = currentRole;
@@ -679,16 +697,16 @@
     });
     if (navigate) {
       if (currentRole === "cocina") goView("comandas");
-      else if (currentRole === "mesero") goView("pos");
       else goView("pos");
     }
   };
 
   // Navigation
   const TITLES = {
-    pos: ["Nuevo pedido", "Elegí platos, mirá el total y pasá la comanda digital"],
+    pos: [IS_GUEST_MODE ? "Hacer pedido" : "Nuevo pedido", IS_GUEST_MODE ? "Elegí tus platos y enviá el pedido" : "Elegí platos, mirá el total y pasá la comanda digital"],
     comandas: ["Comandas (Cocina)", "Solo comida pendiente de preparar, por tanda"],
     cuentas: ["Cuentas", "Todo lo consumido (comida + bebidas) listo para cobrar"],
+    micuenta: ["Mi cuenta", "Seguimiento en vivo de tus pedidos"],
     carta: ["Carta (ABM)", "Categorías, destino (Cocina/Barra), productos y precios"],
     resumen: ["Resumen de turno", "Total vendido y cobrado por medio de pago"],
   };
@@ -806,6 +824,34 @@
         renderAll();
         toast(sentToKitchen ? `Tanda ${nextTanda} enviada a cocina · Cuenta #${ped.numero} (${fmtARS(newTotal)})` : `Bebidas sumadas a la cuenta #${ped.numero} (${fmtARS(newTotal)})`);
         goView(sentToKitchen ? "comandas" : "cuentas");
+        return;
+      }
+
+      // MODO CLIENTE (visitante sin login): envía por RPC segura a Supabase
+      if (IS_GUEST_MODE) {
+        if (!sbClient) { toast("Sin conexión al servidor."); return; }
+        const cliente = document.getElementById("cart-cliente").value.trim() || (URL_MESA ? `Mesa ${URL_MESA}` : "Cliente");
+        const nota = document.getElementById("cart-nota").value.trim();
+        const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad }));
+        const { data, error } = await sbClient.rpc("cliente_crear_pedido", {
+          p_cliente: cliente,
+          p_tipo: cartTipo,
+          p_nota: nota,
+          p_items: rpcItems,
+        });
+        if (error || !data) {
+          toast(error?.message || "No se pudo enviar el pedido.");
+          return;
+        }
+        myGuestOrders.unshift({ id: data.id, token: data.client_token, numero: data.numero });
+        saveMyOrders(myGuestOrders);
+        cart = [];
+        document.getElementById("cart-nota").value = "";
+        document.getElementById("cart-card").classList.remove("mobile-open");
+        renderPos();
+        await loadMyGuestOrders();
+        goView("micuenta");
+        toast(`¡Pedido #${data.numero} enviado! Total ${fmtARS(data.total)}`);
         return;
       }
 
@@ -1313,22 +1359,102 @@
     });
   }
 
-  // Poll automático cada 8s cuando está en Cocina + Supabase (para escuchar pedidos de otros celulares)
-  setInterval(() => {
-    if (sbClient && sbUser && currentRole === "cocina" && document.visibilityState === "visible") {
-      loadFromCloud();
+  // Funciones seguras para Cliente (visitante sin login)
+  const loadGuestMenu = async () => {
+    if (!sbClient) return;
+    const { data, error } = await sbClient.rpc("cliente_obtener_carta");
+    if (error || !data) return;
+    state.categorias = data.categorias || [];
+    state.productos = data.productos || [];
+    renderPos();
+  };
+
+  const loadMyGuestOrders = async () => {
+    if (!sbClient || !IS_GUEST_MODE) return;
+    const listEl = document.getElementById("micuenta-list");
+    const badge = document.getElementById("nav-badge-my");
+    if (badge) badge.textContent = myGuestOrders.length;
+    if (!myGuestOrders.length) {
+      if (listEl) listEl.innerHTML = `<div class="empty-state">Todavía no hiciste pedidos desde este teléfono.</div>`;
+      return;
     }
+    const results = await Promise.all(
+      myGuestOrders.slice(0, 10).map((o) =>
+        sbClient.rpc("cliente_estado_pedido", { p_id: o.id, p_token: o.token }).then((r) => r.data).catch(() => null)
+      )
+    );
+    myGuestData = results.filter(Boolean);
+    if (!listEl) return;
+    if (!myGuestData.length) {
+      listEl.innerHTML = `<div class="empty-state">No se encontraron pedidos activos.</div>`;
+      return;
+    }
+    listEl.innerHTML = myGuestData.map((p) => {
+      const foodItems = (p.items || []).filter((i) => (i.destino || "cocina") === "cocina");
+      let est = "listo";
+      if (foodItems.some((i) => i.estado_cocina === "pendiente")) est = "pendiente";
+      else if (foodItems.some((i) => i.estado_cocina === "en_cocina")) est = "en_cocina";
+      const estLbl = est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "Preparándose" : "Listo";
+      const estCls = est === "pendiente" ? "warn" : est === "en_cocina" ? "info" : "ok";
+      return `<div class="comanda-card ${est}" style="margin-bottom:12px">
+        <div class="comanda-head">
+          <div>
+            <div class="comanda-num">Pedido #${p.numero}${p.cliente ? ` · ${esc(p.cliente)}` : ""}</div>
+            <div class="comanda-meta">${fmtTime(p.created_at)} hs</div>
+          </div>
+          <span class="pill ${estCls}">${estLbl}</span>
+        </div>
+        <div class="comanda-items">
+          ${(p.items || []).map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
+        </div>
+        <div class="comanda-total-bar">
+          <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `Pagado (${pmLabel(p.medio_pago)})` : "Pendiente de pago"}</span>
+          <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
+        </div>
+      </div>`;
+    }).join("");
+  };
+
+  const btnEnterGuest = document.getElementById("btn-enter-guest");
+  if (btnEnterGuest) {
+    btnEnterGuest.addEventListener("click", () => { window.location.href = "?cliente=1"; });
+  }
+  const btnCopyGuest = document.getElementById("btn-copy-guest-link");
+  if (btnCopyGuest) {
+    btnCopyGuest.addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}?cliente=1`;
+      try { await navigator.clipboard.writeText(url); toast("Link cliente copiado ✓"); } catch (_) { toast(url); }
+    });
+  }
+  const btnRefMy = document.getElementById("btn-refresh-my");
+  if (btnRefMy) btnRefMy.addEventListener("click", loadMyGuestOrders);
+
+  // Poll automático cada 8s (Cocina: pedidos nuevos · Cliente: estado de su pedido)
+  setInterval(() => {
+    if (!sbClient || document.visibilityState !== "visible") return;
+    if (IS_GUEST_MODE) { loadMyGuestOrders(); return; }
+    if (sbUser && currentRole === "cocina") loadFromCloud();
   }, 8000);
 
   // Boot + Service Worker
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-  applyRole(currentRole, true);
+  applyRole(IS_GUEST_MODE ? "cliente" : currentRole, true);
   renderAll();
-  if (sbClient) {
+  if (IS_GUEST_MODE) {
+    if (URL_MESA) {
+      cartTipo = "mesa";
+      document.getElementById("cart-cliente").value = `Mesa ${URL_MESA}`;
+      document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === "mesa"));
+    }
+    loadGuestMenu();
+    loadMyGuestOrders();
+  } else if (sbClient) {
     sbClient.auth.getSession().then(({ data }) => {
       if (data?.session?.user) {
         sbUser = data.session.user;
         loadFromCloud();
+      } else {
+        openAuth();
       }
     });
   }

@@ -213,6 +213,25 @@ body.privacy-on .money { filter: blur(7px); user-select: none; pointer-events: n
 .com-group.en_cocina > .com-group-head { background: rgba(36, 150, 167, 0.14); color: #0E5E6A; }
 .com-group.listo > .com-group-head { background: #E6F6F4; color: #0F766E; }
 
+/* Cliente (visitante sin login) — solo ve Hacer pedido y Mi cuenta */
+body[data-role="cliente"] .role-pill-bar,
+body[data-role="cliente"] .role-sticky-bar,
+body[data-role="cliente"] #btn-auth-modal,
+body[data-role="cliente"] #btn-privacy,
+body[data-role="cliente"] #demo-banner,
+body[data-role="cliente"] .staff-only,
+body[data-role="cliente"] #caja-status-pill,
+body[data-role="cliente"] .nav-item[data-view="comandas"],
+body[data-role="cliente"] .nav-item[data-view="cuentas"],
+body[data-role="cliente"] .nav-item[data-view="carta"],
+body[data-role="cliente"] .nav-item[data-view="resumen"],
+body[data-role="cliente"] .bn-item[data-view="comandas"],
+body[data-role="cliente"] .bn-item[data-view="cuentas"],
+body[data-role="cliente"] .bn-item[data-view="carta"],
+body[data-role="cliente"] .bn-item[data-view="resumen"] { display: none !important; }
+body[data-role="cliente"] .cliente-only { display: flex !important; }
+body[data-role="cliente"] .bottom-nav { grid-template-columns: repeat(2, 1fr); }
+
 /* Role-specific visibility rules */
 body[data-role="cocina"] .comanda-item-price,
 body[data-role="cocina"] .comanda-total-bar,
