@@ -15,8 +15,11 @@
   };
   let myGuestHoras = loadMyHoras();
   const URL_PARAMS = new URLSearchParams(window.location.search);
-  const IS_GUEST_MODE = URL_PARAMS.get("cliente") === "1";
-  const URL_MESA = (URL_PARAMS.get("mesa") || "").trim();
+  const PATH_NAME = window.location.pathname.replace(/\/+$/, "") || "/";
+  const MESA_MATCH = PATH_NAME.match(/^\/mesa\/([^/]+)$/i);
+  const IS_STAFF_ROUTE = /^\/(admin|login|local)$/i.test(PATH_NAME) || URL_PARAMS.get("admin") === "1";
+  const IS_GUEST_MODE = !IS_STAFF_ROUTE && (URL_PARAMS.get("cliente") === "1" || PATH_NAME === "/" || PATH_NAME === "/pedir" || Boolean(MESA_MATCH) || PATH_NAME === "/index.html");
+  const URL_MESA = decodeURIComponent(MESA_MATCH ? MESA_MATCH[1] : (URL_PARAMS.get("mesa") || "")).trim();
   const loadMyOrders = () => {
     try { return JSON.parse(localStorage.getItem(MY_ORDERS_KEY) || "[]") || []; } catch (_) { return []; }
   };
@@ -1933,12 +1936,12 @@
 
   const btnEnterGuest = document.getElementById("btn-enter-guest");
   if (btnEnterGuest) {
-    btnEnterGuest.addEventListener("click", () => { window.location.href = "?cliente=1"; });
+    btnEnterGuest.addEventListener("click", () => { window.location.href = "/"; });
   }
   const btnCopyGuest = document.getElementById("btn-copy-guest-link");
   if (btnCopyGuest) {
     btnCopyGuest.addEventListener("click", async () => {
-      const url = `${window.location.origin}${window.location.pathname}?cliente=1`;
+      const url = `${window.location.origin}/`;
       try { await navigator.clipboard.writeText(url); toast("Link cliente copiado ✓"); } catch (_) { toast(url); }
     });
   }
@@ -1955,7 +1958,7 @@
   }, 8000);
 
   // Boot + Service Worker
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   applyRole(IS_GUEST_MODE ? "cliente" : currentRole, true);
   renderAll();
   if (IS_GUEST_MODE) {

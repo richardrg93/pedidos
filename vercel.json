@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/local", "destination": "/index.html" },
+    { "source": "/pedir", "destination": "/index.html" },
+    { "source": "/mesa/:mesa", "destination": "/index.html" }
+  ]
+}
