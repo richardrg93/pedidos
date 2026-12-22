@@ -869,7 +869,18 @@
     carta: ["Carta (ABM)", "Categorías, destino (Cocina/Barra), productos y precios"],
     resumen: ["Resumen de turno", "Total vendido y cobrado por medio de pago"],
   };
-  const goView = (v) => {
+  let currentView = "pos";
+  const viewHistory = [];
+  const pushNavState = (tag) => {
+    try { history.pushState({ synaux: tag, view: currentView }, ""); } catch (_) {}
+  };
+  const goView = (v, fromPop = false) => {
+    if (!fromPop && v !== currentView) {
+      viewHistory.push(currentView);
+      if (viewHistory.length > 20) viewHistory.shift();
+      try { history.pushState({ synaux: "view", view: v }, ""); } catch (_) {}
+    }
+    currentView = v;
     document.querySelectorAll(".view").forEach((el) => (el.hidden = el.id !== `view-${v}`));
     document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
     const [t, s] = TITLES[v] || TITLES.pos;
@@ -879,10 +890,48 @@
     document.getElementById("sidebar-scrim").classList.remove("open");
   };
 
+  // Soporte botón/gesto "Atrás" del celular (no cierra la app: cierra modal/panel o vuelve de vista)
+  window.addEventListener("popstate", () => {
+    // 1. Cerrar modal abierto (prioridad)
+    const openModals = [...document.querySelectorAll(".modal-backdrop:not([hidden])")];
+    if (openModals.length) {
+      openModals[openModals.length - 1].hidden = true;
+      return;
+    }
+    // 2. Cerrar panel lateral de pedido
+    const cartEl = document.getElementById("cart-card");
+    if (cartEl && cartEl.classList.contains("mobile-open")) {
+      cartEl.classList.remove("mobile-open");
+      document.getElementById("cart-scrim")?.classList.remove("mobile-open");
+      return;
+    }
+    // 3. Cerrar menú lateral
+    const sideEl = document.getElementById("sidebar");
+    if (sideEl && sideEl.classList.contains("open")) {
+      sideEl.classList.remove("open");
+      document.getElementById("sidebar-scrim")?.classList.remove("open");
+      return;
+    }
+    // 4. Volver a la vista anterior
+    const prev = viewHistory.pop();
+    if (prev && prev !== currentView) {
+      goView(prev, true);
+      return;
+    }
+    const home = IS_GUEST_MODE ? "pos" : (currentRole === "cocina" ? "comandas" : "pos");
+    if (currentView !== home) {
+      goView(home, true);
+      return;
+    }
+    // Mantener estado base para evitar cierre accidental con el primer gesto atrás
+    try { history.pushState({ synaux: "root", view: home }, ""); } catch (_) {}
+  });
+
   // Mobile sidebar + cart drawer
   document.getElementById("btn-menu").addEventListener("click", () => {
     document.getElementById("sidebar").classList.add("open");
     document.getElementById("sidebar-scrim").classList.add("open");
+    pushNavState("sidebar");
   });
   document.getElementById("sidebar-scrim").addEventListener("click", () => {
     document.getElementById("sidebar").classList.remove("open");
@@ -895,6 +944,7 @@
   document.getElementById("mobile-cart-bar").addEventListener("click", () => {
     document.getElementById("cart-card").classList.add("mobile-open");
     document.getElementById("cart-scrim")?.classList.add("mobile-open");
+    pushNavState("cart");
   });
   document.getElementById("btn-cart-close-mob").addEventListener("click", closeCartDrawer);
   document.getElementById("cart-scrim")?.addEventListener("click", closeCartDrawer);
@@ -1413,6 +1463,7 @@
       document.getElementById("err-helado").hidden = true;
       renderHeladoPicker();
       document.getElementById("modal-helado").hidden = false;
+      pushNavState("modal");
     };
     const renderHeladoPicker = () => {
       const cntEl = document.getElementById("helado-counter");
@@ -1934,6 +1985,10 @@
     }).join("");
   };
 
+  const btnGoAdminSide = document.getElementById("btn-go-admin-side");
+  if (btnGoAdminSide) {
+    btnGoAdminSide.addEventListener("click", () => { window.location.href = "/admin"; });
+  }
   const btnEnterGuest = document.getElementById("btn-enter-guest");
   if (btnEnterGuest) {
     btnEnterGuest.addEventListener("click", () => { window.location.href = "/"; });
@@ -1959,6 +2014,7 @@
 
   // Boot + Service Worker
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  try { history.replaceState({ synaux: "root", view: IS_GUEST_MODE ? "pos" : currentRole === "cocina" ? "comandas" : "pos" }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
   applyRole(IS_GUEST_MODE ? "cliente" : currentRole, true);
   renderAll();
   if (IS_GUEST_MODE) {

@@ -978,7 +978,9 @@ details[open] > summary.grp-head .grp-head-left::before { transform: rotate(45de
 }
 .pay-method-btn.active { background: var(--teal); color: #FFFFFF; border-color: var(--teal); }
 
-.app-footer { background: var(--surface-2); color: var(--muted); font-size: 12px; padding: 12px 22px; display: flex; justify-content: space-between; border-top: 1px solid var(--border); }
+.app-footer { background: var(--surface-2); color: var(--muted); font-size: 12px; padding: 12px 22px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--border); }
+.foot-admin-link { color: var(--muted); font-weight: 800; text-decoration: none; font-size: 11.5px; }
+.foot-admin-link:hover { color: var(--navy); text-decoration: underline; }
 .toast-container { position: fixed; right: 16px; bottom: 16px; z-index: 250; display: flex; flex-direction: column; gap: 8px; }
 .toast { background: var(--navy); color: #FFFFFF; padding: 10px 15px; border-radius: 10px; font-size: 13px; font-weight: 700; box-shadow: var(--shadow-lg); }
 
