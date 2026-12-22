@@ -600,6 +600,39 @@ body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
 .com-group[open] > .com-group-head .grp-head-left::before { transform: rotate(45deg); }
 .com-group .comandas-grid { padding: 14px; }
 
+/* Order status timeline (Pendiente -> En cocina -> Listo -> Cobrado) */
+.tl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 10px 14px 4px;
+}
+.tl-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+}
+.tl-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #DCE7EE;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tl-step.done .tl-dot { background: var(--mint); color: #FFFFFF; }
+.tl-step.active .tl-dot { background: var(--teal); color: #FFFFFF; box-shadow: 0 0 0 3px rgba(36, 150, 167, 0.22); }
+.tl-step.active.warn .tl-dot { background: #D97706; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.22); }
+.tl-lbl { font-size: 10px; font-weight: 800; color: var(--muted); text-align: center; line-height: 1.1; }
+.tl-step.done .tl-lbl { color: var(--ok); }
+.tl-step.active .tl-lbl { color: var(--navy); }
+
 /* Comandas Grid */
 .comandas-grid {
   display: grid;

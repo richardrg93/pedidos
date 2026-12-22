@@ -534,6 +534,30 @@
       : `<div class="empty-state">No hay comandas en esta pestaña.</div>`;
   };
 
+  // Visual timeline helper: 1 Pendiente -> 2 En cocina -> 3 Listo -> 4 Cobrado
+  const buildTimelineHtml = (items, pagado) => {
+    const food = (items || []).filter((i) => (i.destino || "cocina") === "cocina");
+    let step = 3; // if drinks only, already "Listo"
+    if (food.length) {
+      if (food.some((i) => (i.estado_cocina || "pendiente") === "pendiente")) step = 1;
+      else if (food.some((i) => i.estado_cocina === "en_cocina")) step = 2;
+      else step = 3;
+    }
+    if (pagado) step = 4;
+    const steps = [
+      [1, "Pendiente"],
+      [2, "En cocina"],
+      [3, "Listo"],
+      [4, "Cobrado"],
+    ];
+    return `<div class="tl">${steps
+      .map(([n, lbl]) => {
+        const cls = n < step ? "done" : n === step ? (n === 1 ? "active warn" : "active") : "";
+        return `<div class="tl-step ${cls}"><span class="tl-dot">${n < step ? "✓" : n}</span><span class="tl-lbl">${lbl}</span></div>`;
+      })
+      .join("")}</div>`;
+  };
+
   // Render Cuentas (TODO lo consumido acumulado: comida + bebidas + todas las tandas)
   const renderCuentas = () => {
     const grid = document.getElementById("cuentas-grid");
@@ -557,6 +581,7 @@
             </div>
             <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? "Cobrada" : "Abierta"}</span>
           </div>
+          ${buildTimelineHtml(items, p.pagado)}
           <div class="comanda-items">
             ${items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${(it.destino || "cocina") === "barra" ? ` <span class="pill neutral" style="font-size:10px;padding:1px 6px">Bebida</span>` : ""}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}</span><span class="money comanda-item-price">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
           </div>
@@ -1426,14 +1451,15 @@
       const estLbl = est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "Preparándose" : "Listo";
       const estCls = est === "pendiente" ? "warn" : est === "en_cocina" ? "info" : "ok";
       return `<div class="comanda-card ${est}" style="margin-bottom:12px">
-        <div class="comanda-head">
-          <div>
-            <div class="comanda-num">Pedido #${p.numero}${p.cliente ? ` · ${esc(p.cliente)}` : ""}</div>
-            <div class="comanda-meta">${fmtTime(p.created_at)} hs</div>
+          <div class="comanda-head">
+            <div>
+              <div class="comanda-num">Pedido #${p.numero}${p.cliente ? ` · ${esc(p.cliente)}` : ""}</div>
+              <div class="comanda-meta">${fmtTime(p.created_at)} hs</div>
+            </div>
+            <span class="pill ${estCls}">${estLbl}</span>
           </div>
-          <span class="pill ${estCls}">${estLbl}</span>
-        </div>
-        <div class="comanda-items">
+          ${buildTimelineHtml(p.items || [], p.pagado)}
+          <div class="comanda-items">
           ${(p.items || []).map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
         </div>
         <div class="comanda-total-bar">
