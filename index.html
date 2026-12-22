@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -178,7 +178,7 @@
                     <span id="cart-hora-txt">Hora retiro</span>
                     <input type="time" id="cart-hora" class="input" />
                   </label>
-                  <label class="hora-lbl">
+                  <label class="hora-lbl staff-only">
                     <span>Aviso (min)</span>
                     <input type="number" id="cart-aviso" class="input" min="5" max="180" step="5" value="30" />
                   </label>
@@ -306,7 +306,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
-        <span>v24 · Login + Sidebar móvil</span>
+        <span>v25 · Horario cliente/admin</span>
       </footer>
     </div>
   </div>
@@ -419,6 +419,30 @@
     </div>
   </div>
 
+  <!-- MODAL: Editar hora prometida (Retiro/Envío) -->
+  <div class="modal-backdrop" id="modal-hora" hidden>
+    <div class="modal" style="max-width:360px">
+      <div class="modal-head">
+        <h3 id="hora-modal-title">Editar horario</h3>
+        <button class="btn-icon" data-close="modal-hora">✕</button>
+      </div>
+      <form id="form-hora" class="form-grid" novalidate>
+        <label>
+          <span>Hora prometida</span>
+          <input type="time" id="fh-hora" class="input" required />
+        </label>
+        <label>
+          <span>Aviso (min antes)</span>
+          <input type="number" id="fh-aviso" class="input" min="5" max="180" step="5" value="30" />
+        </label>
+        <div class="modal-actions full">
+          <button type="button" class="btn" data-close="modal-hora">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar horario</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: Confirmación -->
   <div class="modal-backdrop" id="modal-confirm" hidden>
     <div class="modal" style="max-width:380px">
@@ -438,6 +462,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=1"></script>
-  <script src="app.js?v=24"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>

@@ -121,6 +121,7 @@
   let editingCatId = null;
   let editingProdId = null;
   let chargingPedidoId = null;
+  let editingHoraPedidoId = null;
   let appendingPedidoId = null;
   let chosenPayMethod = "efectivo";
   let confirmCallback = null;
@@ -647,6 +648,7 @@
             <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
           </div>
           <div class="comanda-actions">
+            ${!p.pagado && p.tipo !== "mesa" ? `<button type="button" class="btn btn-sm" data-edit-hora="${esc(p.id)}">✎ Hora</button>` : ""}
             ${!p.pagado ? `<button type="button" class="btn btn-sm" data-add-to-ped="${esc(p.id)}">+ Agregar</button>` : ""}
             ${!p.pagado ? `<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>` : ""}
             <button type="button" class="btn btn-sm" data-ver-comanda="${esc(p.id)}">Ticket</button>
@@ -966,12 +968,14 @@
         if (!sbClient) { toast("Sin conexión al servidor."); return; }
         const cliente = document.getElementById("cart-cliente").value.trim() || (URL_MESA ? `Mesa ${URL_MESA}` : "Cliente");
         const nota = document.getElementById("cart-nota").value.trim();
+        const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
         const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad }));
         const { data, error } = await sbClient.rpc("cliente_crear_pedido", {
           p_cliente: cliente,
           p_tipo: cartTipo,
           p_nota: nota,
           p_items: rpcItems,
+          p_hora_entrega: hora_entrega,
         });
         if (error || !data) {
           toast(error?.message || "No se pudo enviar el pedido.");
@@ -981,6 +985,8 @@
         saveMyOrders(myGuestOrders);
         cart = [];
         document.getElementById("cart-nota").value = "";
+        const hEl = document.getElementById("cart-hora");
+        if (hEl) hEl.value = "";
         document.getElementById("cart-card").classList.remove("mobile-open");
         renderPos();
         await loadMyGuestOrders();
@@ -1087,6 +1093,30 @@
       document.getElementById("modal-cobrar").hidden = true;
       renderAll();
       toast(`Pedido #${p.numero} cobrado (${pmLabel(chosenPayMethod)})`);
+    });
+  });
+
+  // Editar horario prometido (Retiro/Envío) — solo staff/admin
+  document.getElementById("form-hora").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const p = state.pedidos.find((x) => x.id === editingHoraPedidoId);
+    if (!p) return;
+    const hora_entrega = document.getElementById("fh-hora").value || null;
+    if (!hora_entrega) { toast("Elegí un horario."); return; }
+    const aviso_min = Math.max(5, Math.min(180, parseInt(document.getElementById("fh-aviso").value || "30", 10) || 30));
+    const btn = e.currentTarget.querySelector('button[type="submit"]');
+    await runLocked("form-hora", btn, "Guardando…", async () => {
+      if (sbClient && sbUser && isUuid(p.id)) {
+        const { error } = await sbClient.from("pedidos").update({ hora_entrega, aviso_min }).eq("id", p.id);
+        if (error) { toast(`Error: ${error.message}`); return; }
+      }
+      p.hora_entrega = hora_entrega;
+      p.aviso_min = aviso_min;
+      alertedHoras.delete(p.id);
+      saveLocal();
+      document.getElementById("modal-hora").hidden = true;
+      renderAll();
+      toast(`Horario actualizado: ${hora_entrega} hs`);
     });
   });
 
@@ -1320,6 +1350,18 @@
       goView("pos");
       renderPos();
       toast(`Elegí los ítems para sumar al #${p.numero}`);
+      return;
+    }
+
+    const editHoraBtn = e.target.closest("[data-edit-hora]");
+    if (editHoraBtn) {
+      const p = state.pedidos.find((x) => x.id === editHoraBtn.dataset.editHora);
+      if (!p) return;
+      editingHoraPedidoId = p.id;
+      document.getElementById("hora-modal-title").textContent = `Horario pedido #${p.numero}`;
+      document.getElementById("fh-hora").value = p.hora_entrega || "";
+      document.getElementById("fh-aviso").value = p.aviso_min || 30;
+      document.getElementById("modal-hora").hidden = false;
       return;
     }
 
@@ -1668,6 +1710,7 @@
             <span class="pill ${estCls}">${estLbl}</span>
           </div>
           ${buildTimelineHtml(p.items || [], p.pagado)}
+          ${p.tipo !== "mesa" && p.hora_entrega ? `<div class="hora-banner"><span>⏰ ${p.tipo === "envio" ? "Envío" : "Retiro"} pactado: ${esc(p.hora_entrega)} hs</span></div>` : ""}
           <div class="comanda-items">
             ${(p.items || []).map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
           </div>
