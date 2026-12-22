@@ -407,15 +407,17 @@
     const list = state.productos.filter((p) => {
       if (!p.disponible) return false;
       if (activeCatFilter && p.categoria_id !== activeCatFilter) return false;
-      if (q && !`${p.nombre} ${catNameOf(p.categoria_id)}`.toLowerCase().includes(q)) return false;
+      if (q && !`${p.nombre} ${catNameOf(p.categoria_id)} ${IS_GUEST_MODE ? (p.descripcion || "") : ""}`.toLowerCase().includes(q)) return false;
       return true;
     });
 
     const renderDishCard = (p) => {
       const inCartQty = cart.filter((c) => c.producto_id === p.id).reduce((s, c) => s + Number(c.cantidad || 0), 0);
       const isBarra = catDestinoOf(p.categoria_id) === "barra";
+      const descHtml = IS_GUEST_MODE && p.descripcion ? `<div class="dish-desc">${esc(p.descripcion)}</div>` : "";
       return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
         <div class="dish-name">${esc(p.nombre)}</div>
+        ${descHtml}
         <div class="dish-foot">
           <span class="dish-price money">${fmtARS(p.precio)}</span>
           ${inCartQty > 0 ? `<span class="dish-qty-badge">${inCartQty}</span>` : ""}
@@ -1343,6 +1345,7 @@
     const nombre = document.getElementById("prod-nombre").value.trim();
     const categoria_id = document.getElementById("prod-cat").value || null;
     const precio = parseFloat(document.getElementById("prod-precio").value);
+    const descripcion = (document.getElementById("prod-desc")?.value || "").trim();
     const disponible = document.getElementById("prod-disp").checked;
     if (!nombre || Number.isNaN(precio) || precio < 0) { toast("Completá nombre y precio válido."); return; }
     const btn = e.currentTarget.querySelector('button[type="submit"]');
@@ -1351,16 +1354,16 @@
         const p = state.productos.find((x) => x.id === editingProdId);
         if (p) {
           if (sbClient && sbUser && isUuid(p.id)) {
-            const { error } = await sbClient.from("productos").update({ nombre, categoria_id, precio, disponible }).eq("id", p.id);
+            const { error } = await sbClient.from("productos").update({ nombre, categoria_id, precio, descripcion, disponible }).eq("id", p.id);
             if (error) { toast(`Error: ${error.message}`); return; }
           }
-          Object.assign(p, { nombre, categoria_id, precio, disponible });
+          Object.assign(p, { nombre, categoria_id, precio, descripcion, disponible });
         }
         toast("Producto actualizado");
       } else {
-        const entry = { id: `pr${Date.now()}`, nombre, categoria_id, precio, disponible };
+        const entry = { id: `pr${Date.now()}`, nombre, categoria_id, precio, descripcion, disponible };
         if (sbClient && sbUser) {
-          const { data, error } = await sbClient.from("productos").insert({ user_id: sbUser.id, nombre, categoria_id: isUuid(categoria_id) ? categoria_id : null, precio, disponible }).select().single();
+          const { data, error } = await sbClient.from("productos").insert({ user_id: sbUser.id, nombre, categoria_id: isUuid(categoria_id) ? categoria_id : null, precio, descripcion, disponible }).select().single();
           if (error) { toast(`Error: ${error.message}`); return; }
           if (data) entry.id = data.id;
         }
@@ -1638,6 +1641,8 @@
       document.getElementById("prod-nombre").value = p.nombre;
       document.getElementById("prod-cat").value = p.categoria_id || "";
       document.getElementById("prod-precio").value = p.precio;
+      const dEl = document.getElementById("prod-desc");
+      if (dEl) dEl.value = p.descripcion || "";
       document.getElementById("prod-disp").checked = Boolean(p.disponible);
       document.getElementById("modal-prod").hidden = false;
       return;

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=32" />
+  <link rel="stylesheet" href="/styles.css?v=33" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -316,7 +316,7 @@
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
         <span style="display:inline-flex;align-items:center;gap:12px">
           <a href="/admin" class="cliente-only foot-admin-link" hidden>Acceso local</a>
-          <span>v32 · Acceso local + Back móvil</span>
+          <span>v33 · Carta real + ingredientes cliente</span>
         </span>
       </footer>
     </div>
@@ -418,6 +418,10 @@
           <span>Precio (ARS)</span>
           <input type="number" id="prod-precio" class="input" step="1" min="0" placeholder="0" required />
         </label>
+        <label class="full">
+          <span>Ingredientes / descripción (solo visible para cliente)</span>
+          <textarea id="prod-desc" class="input" rows="2" placeholder="Opcional"></textarea>
+        </label>
         <label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--text)">
           <input type="checkbox" id="prod-disp" checked style="width:16px;height:16px;accent-color:var(--teal)" />
           <span>Disponible para vender</span>
@@ -493,6 +497,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=32"></script>
+  <script src="/app.js?v=33"></script>
 </body>
 </html>
