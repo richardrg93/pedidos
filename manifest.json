@@ -3,8 +3,8 @@
   "short_name": "Arte-Sano",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1F2937",
-  "theme_color": "#E86A17",
+  "background_color": "#153B64",
+  "theme_color": "#2496A7",
   "icons": [
     {
       "src": "icon.svg",

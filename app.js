@@ -303,7 +303,7 @@
     if (cajaPill) {
       if (openC) {
         cajaPill.textContent = `Caja abierta · ${fmtDmy(openC.fecha_caja)}`;
-        cajaPill.style.background = "#E86A17";
+        cajaPill.style.background = "#2DB3A3";
       } else {
         cajaPill.textContent = "Sin caja abierta";
         cajaPill.style.background = "rgba(255,255,255,0.14)";
@@ -985,6 +985,7 @@
     if (IS_GUEST_MODE) {
       currentRole = "cliente";
       document.body.dataset.role = "cliente";
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#E86A17");
       if (navigate) goView("pos");
       return;
     }
