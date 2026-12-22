@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <div class="sidebar-scrim" id="sidebar-scrim"></div>
@@ -39,6 +39,10 @@
         <button class="nav-item" data-view="comandas">
           <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Comandas</span></span>
           <span class="nav-badge warn" id="nav-badge-com">0</span>
+        </button>
+        <button class="nav-item" data-view="cuentas">
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Cuentas</span></span>
+          <span class="nav-badge" id="nav-badge-cta">0</span>
         </button>
         <button class="nav-item" data-view="carta">
           <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg><span>Carta (ABM)</span></span>
@@ -149,6 +153,17 @@
           <div class="comandas-grid" id="comandas-grid"></div>
         </section>
 
+        <!-- VISTA 2B: CUENTAS (COMIDA + BEBIDAS ACUMULADO) -->
+        <section class="view" id="view-cuentas" hidden>
+          <div class="filters-bar" style="align-items:center">
+            <div class="cat-chips" id="cta-estado-chips" style="flex:1">
+              <button type="button" class="cat-chip active" data-cta-filter="abiertas">Abiertas (sin cobrar)</button>
+              <button type="button" class="cat-chip" data-cta-filter="cobradas">Cobradas</button>
+            </div>
+          </div>
+          <div class="comandas-grid" id="cuentas-grid"></div>
+        </section>
+
         <!-- VISTA 3: CARTA (ABM) -->
         <section class="view" id="view-carta" hidden>
           <div class="card">
@@ -215,7 +230,7 @@
 
       <footer class="app-footer">
         <span><strong>Synaux Pedidos</strong> · Comandas digitales</span>
-        <span>v8 · Turnos + PWA</span>
+        <span>v9 · Comandas + Cuentas</span>
       </footer>
     </div>
   </div>
@@ -223,7 +238,8 @@
   <!-- Bottom nav mobile -->
   <nav class="bottom-nav">
     <button class="bn-item active" data-view="pos"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Pedido</span></button>
-    <button class="bn-item" data-view="comandas"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span>Comandas</span></button>
+    <button class="bn-item" data-view="comandas"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span>Cocina</span></button>
+    <button class="bn-item" data-view="cuentas"><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span>Cuentas</span></button>
     <button class="bn-item" data-view="carta"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg><span>Carta</span></button>
     <button class="bn-item" data-view="resumen"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Resumen</span></button>
   </nav>
@@ -278,6 +294,13 @@
         <label class="full">
           <span>Nombre</span>
           <input type="text" id="cat-nombre" class="input" placeholder="Pizzas, Bebidas..." required />
+        </label>
+        <label class="full">
+          <span>Destino</span>
+          <select id="cat-destino" class="input">
+            <option value="cocina">Cocina (comida — va a Comandas)</option>
+            <option value="barra">Bebida / Barra (solo suma a Cuenta)</option>
+          </select>
         </label>
         <div class="modal-actions full">
           <button type="button" class="btn" data-close="modal-cat">Cancelar</button>
@@ -364,6 +387,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="supabase-config.js?v=1"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
