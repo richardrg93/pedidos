@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=64" />
+  <link rel="stylesheet" href="/styles.css?v=65" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -244,10 +244,12 @@
 
         <!-- VISTA 2B: CUENTAS (COMIDA + BEBIDAS ACUMULADO) -->
         <section class="view" id="view-cuentas" hidden>
+          <div class="cta-summary-bar" id="cta-summary-bar"></div>
           <div class="filters-bar" style="align-items:center">
-            <div class="cat-chips" id="cta-estado-chips" style="flex:1">
-              <button type="button" class="cat-chip active" data-cta-filter="abiertas">Abiertas (sin cobrar)</button>
-              <button type="button" class="cat-chip" data-cta-filter="cobradas">Cobradas</button>
+            <div class="com-tabs" id="cta-estado-chips" style="flex:1">
+              <button type="button" class="com-tab active" data-cta-filter="abiertas"><span>Sin cobrar</span><span class="tab-cnt warn" id="cta-cnt-abiertas">0</span></button>
+              <button type="button" class="com-tab" data-cta-filter="cobradas"><span>Cobradas</span><span class="tab-cnt ok" id="cta-cnt-cobradas">0</span></button>
+              <button type="button" class="com-tab" data-cta-filter="todas"><span>Todas</span><span class="tab-cnt" id="cta-cnt-todas">0</span></button>
             </div>
           </div>
           <div class="comandas-grid" id="cuentas-grid"></div>
@@ -351,7 +353,7 @@
         <span><strong>Arte-Sano</strong> · Creado por <strong>Synaux</strong></span>
         <span style="display:inline-flex;align-items:center;gap:12px">
           <a href="/admin" class="cliente-only foot-admin-link" hidden>Acceso local</a>
-          <span>v64</span>
+          <span>v65</span>
         </span>
       </footer>
     </div>
@@ -578,6 +580,23 @@
     </div>
   </div>
 
+  <!-- MODAL: Detalle de caja cerrada (qué se consumió y pendientes) -->
+  <div class="modal-backdrop" id="modal-caja-detalle" hidden>
+    <div class="modal" style="max-width:520px">
+      <div class="modal-head">
+        <div>
+          <h3 id="cjd-title">Detalle de caja</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px" id="cjd-sub"></div>
+        </div>
+        <button class="btn-icon" data-close="modal-caja-detalle">✕</button>
+      </div>
+      <div id="cjd-body" style="display:flex;flex-direction:column;gap:12px;max-height:62vh;overflow-y:auto;padding-bottom:6px"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" data-close="modal-caja-detalle">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Confirmación -->
   <div class="modal-backdrop" id="modal-confirm" hidden>
     <div class="modal" style="max-width:380px">
@@ -597,6 +616,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=64"></script>
+  <script src="/app.js?v=65"></script>
 </body>
 </html>
