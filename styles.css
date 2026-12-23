@@ -354,8 +354,10 @@ body[data-role="cajero"] .bn-item[data-view="pos"],
 body[data-role="cajero"] .bn-item[data-view="comandas"],
 body[data-role="cajero"] .bn-item[data-view="carta"],
 body[data-role="cajero"] .bn-item[data-view="resumen"] { display: none !important; }
-body[data-role="encargado"] .nav-item[data-view="carta"],
-body[data-role="encargado"] .bn-item[data-view="carta"] { display: none !important; }
+body:not([data-staff-rol="admin"])[data-role="encargado"] .nav-item[data-view="carta"],
+body:not([data-staff-rol="admin"])[data-role="encargado"] .bn-item[data-view="carta"] { display: none !important; }
+/* Usuarios solo visible cuando el operador activo es admin (Richard) */
+body:not([data-staff-rol="admin"]) .admin-only { display: none !important; }
 body[data-role="cocina"] .bottom-nav { grid-template-columns: 1fr; }
 body[data-role="cajero"] .bottom-nav { grid-template-columns: 1fr; }
 body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
