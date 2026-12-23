@@ -235,7 +235,7 @@
   })();
 
   let cart = [];
-  let cartTipo = "retiro";
+  let cartTipo = IS_GUEST_MODE ? "retiro" : "mesa";
   let cartPago = "efectivo";
   let activeCatFilter = "";
   let comEstadoFilter = "activos";
@@ -2190,6 +2190,11 @@
       if (dInp) dInp.value = "";
       const hEl = document.getElementById("cart-hora");
       if (hEl) hEl.value = defaultHoraPlus45();
+      if (!IS_GUEST_MODE) {
+        cartTipo = "mesa";
+        document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === "mesa"));
+        syncCartHoraVisibility();
+      }
       closeCartDrawer();
       saveLocal();
       renderAll();
@@ -3650,6 +3655,8 @@
   } catch (_) {}
   try { history.replaceState({ synaux: "root", view: initialView }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
   applyRole(IS_GUEST_MODE ? "cliente" : currentRole, false);
+  document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === cartTipo));
+  syncCartHoraVisibility();
   goView(initialView, true);
   renderAll();
   document.getElementById("btn-change-mode")?.addEventListener("click", () => {
