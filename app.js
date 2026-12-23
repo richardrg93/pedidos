@@ -240,6 +240,7 @@
   let activeCatFilter = "";
   let comEstadoFilter = "activos";
   let ctaEstadoFilter = "todas";
+  const expandedCuentas = new Set();
   let currentRole = localStorage.getItem(ROLE_KEY) || "encargado";
   let soundOn = localStorage.getItem(SOUND_KEY) === "1";
   let lastPendCount = null;
@@ -1256,14 +1257,23 @@
         const canEditFull = isAllPending;
         const canDeletePed = isAllPending && getAssignedStaffRole() === "admin";
         const paidWait = getPaidWaitingInfo(p, items);
-        return `<div class="comanda-card ${paidWait ? "pendiente" : p.pagado ? "entregado" : (barEst || "en_cocina")}">
-          <div class="comanda-head">
-            <div>
+        const isOpen = expandedCuentas.has(p.id);
+        const chevSvg = `<svg class="cta-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+        return `<div class="comanda-card cta-collapsible ${isOpen ? "" : "is-collapsed"} ${paidWait ? "pendiente" : p.pagado ? "entregado" : (barEst || "en_cocina")}">
+          <div class="comanda-head" data-toggle-cta="${esc(p.id)}" role="button" tabindex="0" aria-expanded="${isOpen ? "true" : "false"}">
+            <div style="min-width:0;flex:1">
               <div class="comanda-num">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")}</div>
               <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}</div>
             </div>
-            <span class="pill ${paidWait ? "warn" : p.estado === "enviando" ? "info" : p.estado === "entregado" ? "ok" : p.pagado ? "ok" : "warn"}">${paidWait ? paidWait.pill : p.estado === "enviando" ? "Enviando" : p.estado === "entregado" ? "Entregado" : p.pagado ? "Cobrada" : "Abierta"}</span>
+            <div class="cta-head-right">
+              <div class="cta-head-row">
+                <span class="pill ${paidWait ? "warn" : p.estado === "enviando" ? "info" : p.estado === "entregado" ? "ok" : p.pagado ? "ok" : "warn"}">${paidWait ? paidWait.pill : p.estado === "enviando" ? "Enviando" : p.estado === "entregado" ? "Entregado" : p.pagado ? "Cobrada" : "Abierta"}</span>
+                ${chevSvg}
+              </div>
+              <span class="cta-head-total money">${fmtARS(p.total)}</span>
+            </div>
           </div>
+          <div class="cta-card-body">
           ${paidWait ? `<div class="comanda-note" style="background:#FEF3C7;color:#92400E;border-left:4px solid #F59E0B;font-weight:700">⚠️ ${paidWait.msg}</div>` : ""}
           ${getHoraBannerHtml(p, p.pagado || p.estado === "entregado")}
           ${dirBannerHtml(p)}
@@ -1282,6 +1292,7 @@
             ${!p.pagado ? `<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>` : ""}
             <button type="button" class="btn btn-sm" data-ver-comanda="${esc(p.id)}">Ticket</button>
             ${canDeletePed ? `<button type="button" class="act-btn danger" data-del-ped="${esc(p.id)}" title="Eliminar pedido pendiente">✕</button>` : ""}
+          </div>
           </div>
         </div>`;
       })
@@ -2418,6 +2429,22 @@
 
     const catPick = e.target.closest("[data-cat-pick]");
     if (catPick) { activeCatFilter = catPick.dataset.catPick; renderPos(); return; }
+
+    const ctaToggle = e.target.closest("[data-toggle-cta]");
+    if (ctaToggle) {
+      const id = ctaToggle.dataset.toggleCta;
+      const card = ctaToggle.closest(".comanda-card");
+      if (expandedCuentas.has(id)) {
+        expandedCuentas.delete(id);
+        if (card) card.classList.add("is-collapsed");
+        ctaToggle.setAttribute("aria-expanded", "false");
+      } else {
+        expandedCuentas.add(id);
+        if (card) card.classList.remove("is-collapsed");
+        ctaToggle.setAttribute("aria-expanded", "true");
+      }
+      return;
+    }
 
     const ctaFilt = e.target.closest("[data-cta-filter]");
     if (ctaFilt) {

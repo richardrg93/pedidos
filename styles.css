@@ -1178,6 +1178,14 @@ body[data-staff-rol="mesero"] #caja-status-pill { display: none !important; }
 .comanda-head .pill.neutral { background: rgba(255, 255, 255, 0.22); color: #FFFFFF; }
 .comanda-num { font-family: "Space Grotesk", sans-serif; font-size: 18px; font-weight: 700; color: #FFFFFF; }
 .comanda-meta { font-size: 12px; color: rgba(255, 255, 255, 0.78); margin-top: 2px; }
+.comanda-card.cta-collapsible .comanda-head { cursor: pointer; user-select: none; align-items: center; gap: 10px; }
+.cta-head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.cta-head-row { display: flex; align-items: center; gap: 6px; }
+.cta-head-total { font-family: "Space Grotesk", sans-serif; font-size: 14px; font-weight: 700; color: #FFFFFF; }
+.cta-chev { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; color: rgba(255,255,255,0.9); transition: transform 0.18s ease; }
+.comanda-card.cta-collapsible.is-collapsed .cta-chev { transform: rotate(-90deg); }
+.comanda-card.cta-collapsible .cta-card-body { display: flex; flex-direction: column; flex: 1; }
+.comanda-card.cta-collapsible.is-collapsed .cta-card-body { display: none; }
 .comanda-items { padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .comanda-item-line { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; color: var(--text); }
 .comanda-item-line .qty { color: var(--teal-dark); font-family: "Space Grotesk", sans-serif; margin-right: 6px; }
