@@ -1106,26 +1106,53 @@
       const priceCls = isGuest ? "money" : "money comanda-item-price";
       return `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(fullItemName(it))}${tagBarra}${nota}</span><span class="${priceCls}">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`;
     };
+    const renderBarBtn = (tn, est) => {
+      if (isGuest) return "";
+      if (est === "pendiente") return `<button type="button" class="btn btn-primary btn-sm" data-set-barra-tanda="${esc(pedId)}__${tn}" data-est="en_cocina">Preparar bebidas</button>`;
+      if (est === "en_cocina") return `<button type="button" class="btn btn-ok btn-sm" data-set-barra-tanda="${esc(pedId)}__${tn}" data-est="listo">Bebidas listas ✓</button>`;
+      return "";
+    };
+    const renderSplitGroup = (tn, label, gItems, isBarra) => {
+      const est = getPedidoProgressEst(gItems);
+      const estLbl = est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "En preparación" : "Listo";
+      const estCls = est === "pendiente" ? "warn" : est === "en_cocina" ? "info" : "ok";
+      const btn = isBarra ? renderBarBtn(tn, est) : "";
+      return `<div class="tanda-block" style="margin-top:8px">
+        <div class="tanda-head">
+          <span class="tanda-title">${label}</span>
+          <span class="pill ${estCls}">${estLbl}</span>
+        </div>
+        ${buildTandaTimelineHtml(gItems)}
+        <div class="tanda-items">${gItems.map(renderLine).join("")}</div>
+        ${btn ? `<div class="tanda-actions">${btn}</div>` : ""}
+      </div>`;
+    };
     if (tandas.length <= 1) {
+      const tn = tandas[0] || 1;
+      const cocinaItems = all.filter((i) => (i.destino || "cocina") !== "barra");
+      const barraItems = all.filter((i) => (i.destino || "cocina") === "barra");
+      if (!isGuest && cocinaItems.length > 0 && barraItems.length > 0) {
+        return `${renderSplitGroup(tn, "Cocina", cocinaItems, false)}${renderSplitGroup(tn, "Barra · Bebidas", barraItems, true)}`;
+      }
       return `${buildTimelineHtml(all, tipo, pedEstado)}<div class="comanda-items">${all.map(renderLine).join("")}</div>`;
     }
     return tandas
       .map((tn) => {
         const tItems = all.filter((i) => Number(i.tanda || 1) === tn);
+        const cocinaItems = tItems.filter((i) => (i.destino || "cocina") !== "barra");
+        const barraItems = tItems.filter((i) => (i.destino || "cocina") === "barra");
+        const tLabel = `Tanda ${tn}${tn > 1 ? " · Agregado" : ""}`;
+        if (!isGuest && cocinaItems.length > 0 && barraItems.length > 0) {
+          return `${renderSplitGroup(tn, `${tLabel} · Cocina`, cocinaItems, false)}${renderSplitGroup(tn, `${tLabel} · Barra`, barraItems, true)}`;
+        }
         const est = getPedidoProgressEst(tItems);
         const estLbl = est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "En preparación" : "Listo";
         const estCls = est === "pendiente" ? "warn" : est === "en_cocina" ? "info" : "ok";
         const onlyBarra = tItems.every((i) => (i.destino || "cocina") === "barra");
-        const barBtn = !isGuest && onlyBarra
-          ? (est === "pendiente"
-              ? `<button type="button" class="btn btn-primary btn-sm" data-set-barra-tanda="${esc(pedId)}__${tn}" data-est="en_cocina">Preparar</button>`
-              : est === "en_cocina"
-                ? `<button type="button" class="btn btn-ok btn-sm" data-set-barra-tanda="${esc(pedId)}__${tn}" data-est="listo">Listo ✓</button>`
-                : "")
-          : "";
+        const barBtn = onlyBarra ? renderBarBtn(tn, est) : "";
         return `<div class="tanda-block">
           <div class="tanda-head">
-            <span class="tanda-title">Tanda ${tn}${tn > 1 ? " · Agregado" : ""}</span>
+            <span class="tanda-title">${tLabel}</span>
             <span class="pill ${estCls}">${estLbl}</span>
           </div>
           ${buildTandaTimelineHtml(tItems)}
