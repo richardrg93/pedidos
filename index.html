@@ -259,11 +259,12 @@
           <div class="cta-summary-bar" id="cta-summary-bar"></div>
           <div class="filters-bar" style="align-items:center">
             <div class="com-tabs" id="cta-estado-chips" style="flex:1">
-              <button type="button" class="com-tab active" data-cta-filter="abiertas"><span>Sin cobrar</span><span class="tab-cnt warn" id="cta-cnt-abiertas">0</span></button>
+              <button type="button" class="com-tab active" data-cta-filter="todas"><span>Todas</span><span class="tab-cnt" id="cta-cnt-todas">0</span></button>
+              <button type="button" class="com-tab" data-cta-filter="abiertas"><span>Sin cobrar</span><span class="tab-cnt warn" id="cta-cnt-abiertas">0</span></button>
               <button type="button" class="com-tab" data-cta-filter="cobradas"><span>Cobradas</span><span class="tab-cnt ok" id="cta-cnt-cobradas">0</span></button>
-              <button type="button" class="com-tab" data-cta-filter="todas"><span>Todas</span><span class="tab-cnt" id="cta-cnt-todas">0</span></button>
             </div>
           </div>
+          <div id="cta-paid-waiting-alert" class="comanda-note" style="display:none;background:#FEF3C7;color:#92400E;border-left:4px solid #F59E0B;font-weight:700;margin:0 0 12px;border-radius:10px;padding:10px 12px"></div>
           <div class="comandas-grid" id="cuentas-grid"></div>
         </section>
 
@@ -751,6 +752,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=99"></script>
+  <script src="/app.js?v=100"></script>
 </body>
 </html>

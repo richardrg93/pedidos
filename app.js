@@ -239,7 +239,7 @@
   let cartPago = "efectivo";
   let activeCatFilter = "";
   let comEstadoFilter = "activos";
-  let ctaEstadoFilter = "abiertas";
+  let ctaEstadoFilter = "todas";
   let currentRole = localStorage.getItem(ROLE_KEY) || "encargado";
   let soundOn = localStorage.getItem(SOUND_KEY) === "1";
   let lastPendCount = null;
@@ -1149,12 +1149,41 @@
   const renderCuentas = () => {
     const grid = document.getElementById("cuentas-grid");
     if (!grid) return;
-    const allValid = state.pedidos.filter((p) => p.estado !== "cancelado");
+    const sortNewestFirst = (arr) => arr.slice().sort((a, b) =>
+      String(b.created_at || "").localeCompare(String(a.created_at || "")) || (Number(b.numero || 0) - Number(a.numero || 0))
+    );
+    const allValid = sortNewestFirst(state.pedidos.filter((p) => p.estado !== "cancelado"));
     // Sin cobrar: todos los pendientes (turno actual + si quedó alguno pendiente de un turno anterior)
     const abiertas = allValid.filter((p) => !p.pagado);
     // Cobradas: SOLO las del turno actual (no mezclar con cajas cerradas!)
     const cobradas = allValid.filter((p) => p.pagado && isPedidoInCurrentTurno(p));
     const valid = allValid.filter((p) => !p.pagado || isPedidoInCurrentTurno(p));
+
+    const getPaidWaitingInfo = (p, items) => {
+      if (!p.pagado) return null;
+      const pendCnt = items.filter((i) => (i.estado_cocina || "pendiente") === "pendiente").length;
+      const prepCnt = items.filter((i) => i.estado_cocina === "en_cocina").length;
+      const envioPend = p.tipo === "envio" && p.estado !== "entregado";
+      if (!pendCnt && !prepCnt && !envioPend) return null;
+      let msg;
+      if (pendCnt && prepCnt) msg = "Ojo: ya está cobrado, pero quedan productos en espera y en preparación.";
+      else if (pendCnt) msg = "Ojo: ya está cobrado, pero hay productos en espera (sin preparar).";
+      else if (prepCnt) msg = "Ojo: ya está cobrado, pero todavía está en preparación.";
+      else msg = "Ojo: ya está cobrado, pero falta entregar el envío.";
+      return { msg, pill: pendCnt ? "Cobrada · En espera" : prepCnt ? "Cobrada · Preparando" : "Cobrada · Falta entregar" };
+    };
+
+    const alertEl = document.getElementById("cta-paid-waiting-alert");
+    if (alertEl) {
+      const waitList = cobradas.filter((p) => getPaidWaitingInfo(p, state.items.filter((i) => i.pedido_id === p.id)));
+      if (waitList.length) {
+        alertEl.style.display = "block";
+        const nums = waitList.map((p) => `#${p.numero}`).join(", ");
+        alertEl.textContent = `⚠️ ${waitList.length === 1 ? "1 pedido ya cobrado todavía sigue" : `${waitList.length} pedidos ya cobrados todavía siguen`} en espera (${nums}).`;
+      } else {
+        alertEl.style.display = "none";
+      }
+    }
 
     const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
     setCnt("cta-cnt-abiertas", abiertas.length);
@@ -1207,14 +1236,16 @@
           : "";
         const canEditFull = isAllPending;
         const canDeletePed = isAllPending && getAssignedStaffRole() === "admin";
-        return `<div class="comanda-card ${p.pagado ? "entregado" : (barEst || "en_cocina")}">
+        const paidWait = getPaidWaitingInfo(p, items);
+        return `<div class="comanda-card ${paidWait ? "pendiente" : p.pagado ? "entregado" : (barEst || "en_cocina")}">
           <div class="comanda-head">
             <div>
               <div class="comanda-num">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")}</div>
               <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}</div>
             </div>
-            <span class="pill ${p.estado === "enviando" ? "info" : p.estado === "entregado" ? "ok" : p.pagado ? "ok" : "warn"}">${p.estado === "enviando" ? "Enviando" : p.estado === "entregado" ? "Entregado" : p.pagado ? "Cobrada" : "Abierta"}</span>
+            <span class="pill ${paidWait ? "warn" : p.estado === "enviando" ? "info" : p.estado === "entregado" ? "ok" : p.pagado ? "ok" : "warn"}">${paidWait ? paidWait.pill : p.estado === "enviando" ? "Enviando" : p.estado === "entregado" ? "Entregado" : p.pagado ? "Cobrada" : "Abierta"}</span>
           </div>
+          ${paidWait ? `<div class="comanda-note" style="background:#FEF3C7;color:#92400E;border-left:4px solid #F59E0B;font-weight:700">⚠️ ${paidWait.msg}</div>` : ""}
           ${getHoraBannerHtml(p, p.pagado || p.estado === "entregado")}
           ${dirBannerHtml(p)}
           ${buildAccountBodyHtml(items, { isGuest: false, pedId: p.id, tipo: p.tipo, pedEstado: p.estado })}
