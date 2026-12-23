@@ -20,6 +20,12 @@
   --radius: 14px;
 }
 
+/* Color terciario negro (#111827) para headers del Local (no afecta al Cliente) */
+body:not([data-role="cliente"]) .role-sticky-bar,
+body:not([data-role="cliente"]) .card-head,
+body:not([data-role="cliente"]) .menu-cat-head:not(.barra),
+body:not([data-role="cliente"]) .cart-head { background: #111827; }
+
 /* Tema Arte-Sano (solo Cliente /) - Naranja + Carbon profundo */
 body[data-role="cliente"] {
   --navy: #1F2937;
