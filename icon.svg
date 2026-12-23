@@ -1,8 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#153B64"/>
-  <rect x="16" y="12" width="32" height="40" rx="6" fill="#2496A7"/>
-  <rect x="22" y="21" width="20" height="3.5" rx="1.75" fill="#FFFFFF"/>
-  <rect x="22" y="29" width="16" height="3.5" rx="1.75" fill="#FFFFFF" opacity="0.9"/>
-  <rect x="22" y="37" width="12" height="3.5" rx="1.75" fill="#FFFFFF" opacity="0.8"/>
-  <circle cx="42" cy="40" r="3.5" fill="#2DB3A3"/>
+  <rect width="64" height="64" rx="14" fill="#E86A17"/>
+  <!-- High-contrast editorial serif A (vector path for identical rendering on all devices) -->
+  <path fill="#FFFFFF" d="
+    M30.2 12.6
+    L34.0 11.4
+    L47.9 47.4
+    C48.5 49.0 49.4 49.6 51.6 49.8
+    L52.8 49.9
+    L52.8 51.4
+    L39.6 51.4
+    L39.6 49.9
+    L40.9 49.8
+    C42.9 49.6 43.4 48.9 42.9 47.4
+    L39.6 38.6
+    L24.0 38.6
+    L20.8 46.8
+    C20.0 48.9 20.6 49.6 22.8 49.8
+    L24.4 49.9
+    L24.4 51.4
+    L12.6 51.4
+    L12.6 49.9
+    L13.9 49.8
+    C16.2 49.6 17.3 48.7 18.2 46.4
+    Z
+    M24.8 36.6
+    L38.8 36.6
+    L31.7 17.9
+    Z
+  "/>
 </svg>

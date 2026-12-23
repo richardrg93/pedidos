@@ -1,13 +1,13 @@
 {
   "name": "Arte-Sano Pedidos",
-  "short_name": "Arte-Sano",
+  "short_name": "Arte-Sano Pedidos",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#153B64",
-  "theme_color": "#2496A7",
+  "background_color": "#E86A17",
+  "theme_color": "#E86A17",
   "icons": [
     {
-      "src": "icon.svg",
+      "src": "icon.svg?v=75",
       "sizes": "any",
       "type": "image/svg+xml"
     }
