@@ -348,8 +348,9 @@ body[data-role="cocina"] [data-ver-comanda] { display: none !important; }
 body[data-role="cocina"] .comanda-item-line { font-size: 16.5px; padding: 4px 0; border-bottom: 1px dashed var(--border); }
 body[data-role="cocina"] .comanda-num { font-size: 20px; }
 body[data-role="cocina"] .comanda-note { font-size: 13.5px; }
-body[data-role="mesero"] [data-cobrar],
 body[data-role="mesero"] [data-del-ped] { display: none !important; }
+/* Solo el operador con rol admin (Richard) puede eliminar pedidos */
+body:not([data-staff-rol="admin"]) [data-del-ped] { display: none !important; }
 body[data-role="cocina"] .nav-item[data-view="pos"],
 body[data-role="cocina"] .nav-item[data-view="cuentas"],
 body[data-role="cocina"] .nav-item[data-view="carta"],

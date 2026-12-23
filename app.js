@@ -170,6 +170,7 @@
   let chargingPedidoId = null;
   let editingHoraPedidoId = null;
   let appendingPedidoId = null;
+  let editingPedidoId = null;
   let chosenPayMethod = "efectivo";
   let confirmCallback = null;
   let lastComandaText = "";
@@ -958,6 +959,9 @@
                 ? `<button type="button" class="btn btn-ok btn-sm" data-set-barra-est="${esc(p.id)}" data-est="listo">Listo ✓</button>`
                 : "")
           : "";
+        const isAllPending = !p.pagado && items.length > 0 && items.every((i) => (i.estado_cocina || "pendiente") === "pendiente");
+        const canEditFull = isAllPending && currentRole !== "cocina" && currentRole !== "cajero";
+        const canDeletePed = isAllPending && getAssignedStaffRole() === "admin";
         return `<div class="comanda-card ${p.pagado ? "entregado" : (barEst || "en_cocina")}">
           <div class="comanda-head">
             <div>
@@ -976,11 +980,12 @@
           </div>
           <div class="comanda-actions">
             ${barActionBtn}
+            ${canEditFull ? `<button type="button" class="act-btn" data-edit-ped="${esc(p.id)}" title="Editar pedido pendiente">✎</button>` : ""}
             ${!p.pagado && p.tipo !== "mesa" ? `<button type="button" class="btn btn-sm" data-edit-hora="${esc(p.id)}">✎ Hora</button>` : ""}
             ${!p.pagado ? `<button type="button" class="btn btn-sm" data-add-to-ped="${esc(p.id)}">+ Agregar</button>` : ""}
             ${!p.pagado ? `<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>` : ""}
             <button type="button" class="btn btn-sm" data-ver-comanda="${esc(p.id)}">Ticket</button>
-            <button type="button" class="act-btn danger" data-del-ped="${esc(p.id)}" title="Eliminar">✕</button>
+            ${canDeletePed ? `<button type="button" class="act-btn danger" data-del-ped="${esc(p.id)}" title="Eliminar pedido pendiente">✕</button>` : ""}
           </div>
         </div>`;
       })
@@ -1325,6 +1330,8 @@
   });
 
   const syncAddingMode = () => {
+    const editPed = editingPedidoId ? state.pedidos.find((x) => x.id === editingPedidoId) : null;
+    if (!editPed) editingPedidoId = null;
     const ped = appendingPedidoId
       ? (IS_GUEST_MODE ? myGuestData.find((x) => x.id === appendingPedidoId) : state.pedidos.find((x) => x.id === appendingPedidoId))
       : null;
@@ -1333,7 +1340,13 @@
     const meta = document.querySelector(".cart-meta");
     const btnConf = document.getElementById("btn-confirm-order");
     const headTitle = document.getElementById("cart-head-title");
-    if (ped) {
+    if (editPed) {
+      banner.hidden = false;
+      document.getElementById("cart-adding-label").textContent = `Editando pedido #${editPed.numero}${editPed.cliente ? ` · ${editPed.cliente}` : ""}`;
+      headTitle.textContent = `Editar #${editPed.numero}`;
+      meta.hidden = false;
+      btnConf.textContent = `Guardar cambios #${editPed.numero}`;
+    } else if (ped) {
       banner.hidden = false;
       document.getElementById("cart-adding-label").textContent = `Sumando al #${ped.numero}${ped.cliente ? ` · ${ped.cliente}` : ""}`;
       headTitle.textContent = `Agregar al #${ped.numero}`;
@@ -1348,7 +1361,12 @@
   };
   document.getElementById("btn-cancel-adding").addEventListener("click", () => {
     appendingPedidoId = null;
+    editingPedidoId = null;
     cart = [];
+    clearCartNotas();
+    document.getElementById("cart-cliente").value = "";
+    const dInp = document.getElementById("cart-direccion");
+    if (dInp) dInp.value = "";
     syncAddingMode();
     renderPos();
   });
@@ -1486,6 +1504,80 @@
         renderAll();
         toast(sentToKitchen ? `Tanda ${nextTanda} enviada a cocina · Cuenta #${ped.numero} (${fmtARS(newTotal)})` : `Bebidas sumadas a la cuenta #${ped.numero} (${fmtARS(newTotal)})`);
         goView(sentToKitchen ? "comandas" : "cuentas");
+        return;
+      }
+
+      // MODO: Editar pedido pendiente (antes de que pase a preparación)
+      if (editingPedidoId) {
+        const ped = state.pedidos.find((x) => x.id === editingPedidoId);
+        if (!ped) { editingPedidoId = null; syncAddingMode(); return; }
+        const curItems = state.items.filter((i) => i.pedido_id === ped.id);
+        const stillPending = !ped.pagado && curItems.every((i) => (i.estado_cocina || "pendiente") === "pendiente");
+        if (!stillPending) {
+          toast("El pedido ya está en preparación y no se puede editar. Usá + Agregar.");
+          editingPedidoId = null;
+          syncAddingMode();
+          renderAll();
+          return;
+        }
+        const cliente = document.getElementById("cart-cliente").value.trim();
+        const direccion = cartTipo === "envio" ? (document.getElementById("cart-direccion")?.value.trim() || "") : "";
+        const mesa_o_dir = cartTipo === "envio" ? direccion : cliente;
+        const nota = collectCartNotas();
+        const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
+        const aviso_min = Math.max(5, Math.min(180, parseInt(document.getElementById("cart-aviso")?.value || "30", 10) || 30));
+        const total = Math.round(cart.reduce((s, it) => s + Number(it.precio) * Number(it.cantidad), 0) * 100) / 100;
+        let updatedItems = cart.map((it, idx) => ({
+          id: `it${Date.now()}_${idx}`,
+          pedido_id: ped.id,
+          producto_id: isUuid(it.producto_id) ? it.producto_id : null,
+          nombre: it.nombre,
+          precio: it.precio,
+          cantidad: it.cantidad,
+          nota: it.nota || "",
+          destino: prodDestinoOf(it.producto_id),
+          tanda: 1,
+          estado_cocina: "pendiente",
+        }));
+        if (sbClient && sbUser && isUuid(ped.id)) {
+          const { error: uErr } = await withTimeout(
+            sbClient.from("pedidos").update({ cliente, tipo: cartTipo, mesa_o_dir, hora_entrega, aviso_min, total, nota }).eq("id", ped.id),
+            12000
+          );
+          if (uErr) { toast(`Error al actualizar pedido: ${uErr.message}`); return; }
+          const { error: dErr } = await withTimeout(
+            sbClient.from("pedido_items").delete().eq("pedido_id", ped.id),
+            12000
+          );
+          if (dErr) { toast(`Error al actualizar ítems: ${dErr.message}`); return; }
+          const rows = updatedItems.map((it) => ({
+            user_id: sbUser.id, pedido_id: ped.id, producto_id: it.producto_id,
+            nombre: it.nombre, precio: it.precio, cantidad: it.cantidad, nota: it.nota || "",
+            destino: it.destino, tanda: 1, estado_cocina: "pendiente",
+          }));
+          const { data: iData, error: iErr } = await withTimeout(
+            sbClient.from("pedido_items").insert(rows).select(),
+            12000
+          );
+          if (iErr) { toast(`Error al guardar ítems: ${iErr.message}`); return; }
+          if (iData) updatedItems = iData;
+        }
+        Object.assign(ped, { cliente, tipo: cartTipo, mesa_o_dir, hora_entrega, aviso_min, total, nota });
+        state.items = state.items.filter((i) => i.pedido_id !== ped.id).concat(updatedItems);
+        editingPedidoId = null;
+        cart = [];
+        document.getElementById("cart-cliente").value = "";
+        clearCartNotas();
+        const dInp = document.getElementById("cart-direccion");
+        if (dInp) dInp.value = "";
+        const hEl = document.getElementById("cart-hora");
+        if (hEl) hEl.value = defaultHoraPlus45();
+        syncAddingMode();
+        closeCartDrawer();
+        saveLocal();
+        renderAll();
+        goView("cuentas");
+        toast(`Pedido #${ped.numero} actualizado (${fmtARS(total)}) ✓`);
         return;
       }
 
@@ -2033,11 +2125,63 @@
       return;
     }
 
+    const editPedBtn = e.target.closest("[data-edit-ped]");
+    if (editPedBtn) {
+      const p = state.pedidos.find((x) => x.id === editPedBtn.dataset.editPed);
+      if (!p) return;
+      const curItems = state.items.filter((i) => i.pedido_id === p.id);
+      if (p.pagado || curItems.some((i) => (i.estado_cocina || "pendiente") !== "pendiente")) {
+        toast("El pedido ya está en preparación y no se puede editar.");
+        return;
+      }
+      appendingPedidoId = null;
+      editingPedidoId = p.id;
+      cartTipo = p.tipo || "retiro";
+      document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === cartTipo));
+      document.getElementById("cart-cliente").value = p.cliente || "";
+      const dInp = document.getElementById("cart-direccion");
+      if (dInp) dInp.value = p.tipo === "envio" && p.mesa_o_dir !== p.cliente ? (p.mesa_o_dir || "") : "";
+      const hEl = document.getElementById("cart-hora");
+      if (hEl && p.hora_entrega) hEl.value = p.hora_entrega;
+      const aEl = document.getElementById("cart-aviso");
+      if (aEl && p.aviso_min) aEl.value = p.aviso_min;
+      const pn = parseNotas(p.nota);
+      const nc = document.getElementById("cart-nota-comida");
+      const nb = document.getElementById("cart-nota-bebida");
+      const np = document.getElementById("cart-nota-postre");
+      if (nc) nc.value = pn.comida || pn.general || "";
+      if (nb) nb.value = pn.bebida || "";
+      if (np) np.value = pn.postre || "";
+      cart = curItems.map((it, idx) => ({
+        cartKey: `${it.producto_id || it.nombre}__edit_${idx}`,
+        producto_id: it.producto_id || it.nombre,
+        nombre: it.nombre,
+        precio: Number(it.precio),
+        cantidad: Number(it.cantidad),
+        nota: it.nota || "",
+      }));
+      syncCartHoraVisibility();
+      syncAddingMode();
+      goView("pos");
+      renderPos();
+      toast(`Editando pedido #${p.numero}`);
+      return;
+    }
+
     const delPed = e.target.closest("[data-del-ped]");
     if (delPed) {
+      if (getAssignedStaffRole() !== "admin") {
+        toast("Solo el administrador puede eliminar pedidos.");
+        return;
+      }
       const id = delPed.dataset.delPed;
       const p = state.pedidos.find((x) => x.id === id);
       if (!p) return;
+      const curItems = state.items.filter((i) => i.pedido_id === id);
+      if (p.pagado || curItems.some((i) => (i.estado_cocina || "pendiente") !== "pendiente")) {
+        toast("Solo se pueden eliminar pedidos en estado pendiente.");
+        return;
+      }
       openConfirm("Eliminar pedido", `¿Querés eliminar el pedido #${p.numero} (${fmtARS(p.total)})?`, async () => {
         if (!(await sbDelete("pedidos", id))) return;
         state.pedidos = state.pedidos.filter((x) => x.id !== id);
