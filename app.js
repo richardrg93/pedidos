@@ -214,11 +214,18 @@
     if (btn) { btn.disabled = true; if (busyText) btn.textContent = busyText; }
     try {
       return await fn();
+    } catch (err) {
+      toast(err?.message || "No se pudo completar la acción. Intentá de nuevo.");
     } finally {
       busyKeys.delete(key);
       if (btn) { btn.disabled = false; if (busyText) btn.textContent = prev; }
     }
   };
+  const withTimeout = (promise, ms = 12000, msg = "La conexión tardó demasiado. Intentá de nuevo.") =>
+    Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), ms)),
+    ]);
   const sbDelete = async (table, id) => {
     if (!sbClient || !sbUser || !isUuid(id)) return true;
     const { error } = await sbClient.from(table).delete().eq("id", id);
@@ -1407,14 +1414,17 @@
         const direccion = cartTipo === "envio" ? (document.getElementById("cart-direccion")?.value.trim() || "") : "";
         const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
         const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad, nota: it.nota || "" }));
-        const { data, error } = await sbClient.rpc("cliente_crear_pedido", {
-          p_cliente: cliente,
-          p_tipo: cartTipo,
-          p_nota: nota,
-          p_items: rpcItems,
-          p_hora_entrega: hora_entrega,
-          p_direccion: direccion || null,
-        });
+        const { data, error } = await withTimeout(
+          sbClient.rpc("cliente_crear_pedido", {
+            p_cliente: cliente,
+            p_tipo: cartTipo,
+            p_nota: nota,
+            p_items: rpcItems,
+            p_hora_entrega: hora_entrega,
+            p_direccion: direccion || null,
+          }),
+          12000
+        );
         if (error || !data) {
           toast(error?.message || "No se pudo enviar el pedido.");
           return;
@@ -1438,9 +1448,9 @@
         if (hEl) hEl.value = defaultHoraPlus45();
         closeCartDrawer();
         renderPos();
-        await loadMyGuestOrders();
         goView("micuenta");
         toast(`¡Pedido #${data.numero} enviado! Total ${fmtARS(data.total)}`);
+        loadMyGuestOrders().catch(() => {});
         return;
       }
 
@@ -1489,12 +1499,15 @@
       }));
 
       if (sbClient && sbUser) {
-        const { data: pData, error: pErr } = await sbClient.from("pedidos").insert({
-          user_id: sbUser.id, caja_id: openC && isUuid(openC.id) ? openC.id : null,
-          numero: nextNum, cliente, tipo: cartTipo, mesa_o_dir,
-          hora_entrega, aviso_min, creado_por: activeStaff || "", client_token,
-          estado: "pendiente", pagado: false, total, nota,
-        }).select().single();
+        const { data: pData, error: pErr } = await withTimeout(
+          sbClient.from("pedidos").insert({
+            user_id: sbUser.id, caja_id: openC && isUuid(openC.id) ? openC.id : null,
+            numero: nextNum, cliente, tipo: cartTipo, mesa_o_dir,
+            hora_entrega, aviso_min, creado_por: activeStaff || "", client_token,
+            estado: "pendiente", pagado: false, total, nota,
+          }).select().single(),
+          12000
+        );
         if (pErr) { toast(`Error al guardar pedido: ${pErr.message}`); return; }
         ped.id = pData.id;
         ped.created_at = pData.created_at;
@@ -1503,7 +1516,10 @@
           nombre: it.nombre, precio: it.precio, cantidad: it.cantidad, nota: it.nota || "",
           destino: it.destino, tanda: 1, estado_cocina: "pendiente",
         }));
-        const { data: iData, error: iErr } = await sbClient.from("pedido_items").insert(rows).select();
+        const { data: iData, error: iErr } = await withTimeout(
+          sbClient.from("pedido_items").insert(rows).select(),
+          12000
+        );
         if (iErr) { toast(`Error al guardar ítems: ${iErr.message}`); return; }
         newItems.splice(0, newItems.length, ...(iData || []));
       }
