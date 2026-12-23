@@ -114,6 +114,7 @@
 
   let cart = [];
   let cartTipo = "retiro";
+  let cartPago = "efectivo";
   let activeCatFilter = "";
   let comEstadoFilter = "activos";
   let ctaEstadoFilter = "abiertas";
@@ -177,8 +178,9 @@
   let lastComandaText = "";
   let lastGuestWaUrl = "";
 
-  const buildGuestWaUrl = ({ id, token, numero, cliente, tipo, hora_entrega, mesa_o_dir, items, total }) => {
-    const tipoLbl = tipo === "mesa" ? "Mesa" : tipo === "envio" ? "Envío" : "Retiro";
+  const buildGuestWaUrl = ({ id, token, numero, cliente, tipo, hora_entrega, mesa_o_dir, items, total, pago }) => {
+    const tipoLbl = tipo === "mesa" ? "Comer aquí" : tipo === "envio" ? "Envío" : "Retiro en local";
+    const pagoTxt = pago === "transferencia" ? "Transferencia (envío comprobante)" : pago === "mp" ? "BIP (envío comprobante)" : pago === "efectivo" ? "Efectivo" : "";
     const followUrl = id && token
       ? `${window.location.origin}/?seguir=${encodeURIComponent(id)}&t=${encodeURIComponent(token)}`
       : "";
@@ -187,6 +189,7 @@
       ``,
       `Tipo: ${tipoLbl}`,
       tipo !== "mesa" && hora_entrega ? `Horario: ${hora_entrega} hs` : null,
+      pagoTxt ? `Forma de pago: ${pagoTxt}` : null,
       cliente ? `Nombre: ${cliente}` : null,
       tipo === "envio" && mesa_o_dir && mesa_o_dir !== cliente ? `Dirección: ${mesa_o_dir}` : null,
       ``,
@@ -627,7 +630,9 @@
         ${descHtml}
         <div class="dish-foot">
           <span class="dish-price money">${fmtARS(p.precio)}</span>
-          ${inCartQty > 0 ? `<span class="dish-qty-badge">${inCartQty}</span>` : `<span class="dish-add-icon" aria-hidden="true">+</span>`}
+          ${inCartQty > 0
+            ? `<span class="dish-foot-acts">${IS_GUEST_MODE ? `<span class="dish-quick-del" data-quick-del="${esc(p.id)}" title="Quitar del carrito">✕</span>` : ""}<span class="dish-qty-badge">${inCartQty}</span></span>`
+            : `<span class="dish-add-icon" aria-hidden="true">+</span>`}
         </div>
         ${catHtml}
       </button>`;
@@ -742,7 +747,7 @@
   const PM_LBL = { efectivo: "Efectivo", transferencia: "Transferencia", mp: "BIP", tarjeta: "Tarjeta" };
   const pmLabel = (k) => PM_LBL[k] || String(k || "").toUpperCase();
   const ESTADO_PILL = { pendiente: "warn", en_cocina: "info", listo: "ok", entregado: "neutral", cancelado: "danger" };
-  const TIPO_LBL = { mesa: "Mesa", retiro: "Retiro", envio: "Envío" };
+  const TIPO_LBL = { mesa: "Comer aquí", retiro: "Retiro en local", envio: "Envío" };
 
   const renderComandas = () => {
     const container = document.getElementById("comandas-grid");
@@ -845,11 +850,13 @@
     const wrap = document.getElementById("cart-hora-wrap");
     const txt = document.getElementById("cart-hora-txt");
     const dirWrap = document.getElementById("cart-dir-wrap");
+    const pagoWrap = document.getElementById("cart-pago-wrap");
     const cliLbl = document.getElementById("cart-cliente-lbl");
     const cliInp = document.getElementById("cart-cliente");
     if (wrap) wrap.hidden = cartTipo === "mesa";
     if (txt) txt.textContent = cartTipo === "envio" ? "Hora envío" : "Hora retiro";
     if (dirWrap) dirWrap.hidden = cartTipo !== "envio";
+    if (pagoWrap) pagoWrap.hidden = !IS_GUEST_MODE || cartTipo !== "envio";
     const isSimpleName = IS_GUEST_MODE && cartTipo !== "mesa";
     if (cliLbl) cliLbl.textContent = isSimpleName ? "Nombre" : "Nombre / N° mesa";
     if (cliInp) cliInp.placeholder = isSimpleName ? "Tu nombre" : "Nombre o N° de mesa";
@@ -1077,7 +1084,7 @@
           ${getHoraBannerHtml(p, p.pagado || p.estado === "entregado")}
           ${dirBannerHtml(p)}
           ${buildAccountBodyHtml(items, { isGuest: false, pedId: p.id, tipo: p.tipo, pedEstado: p.estado })}
-          ${renderNotasHtml(p.nota, "all")}
+          ${!p.pagado && /esperando comprobante/i.test(p.nota || "") ? `<div class="comanda-note">⏳ Esperando comprobante · ${esc((p.nota || "").replace(/\s*\(esperando comprobante\)/i, ""))}</div>` : renderNotasHtml(p.nota, "all")}
           <div class="comanda-total-bar">
             <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `✓ Pagado (${pmLabel(p.medio_pago)})` : "⚠️ Falta cobrar"}</span>
             <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
@@ -1414,7 +1421,9 @@
       const bnPos = document.getElementById("bn-pos-lbl");
       if (bnPos) bnPos.textContent = "Carta";
       const bnCartLbl = document.getElementById("bn-cart-lbl");
-      if (bnCartLbl) bnCartLbl.textContent = "Mi pedido";
+      if (bnCartLbl) bnCartLbl.textContent = "Carrito";
+      const bnMyLbl = document.getElementById("bn-my-lbl");
+      if (bnMyLbl) bnMyLbl.textContent = "Seguimiento";
       if (navigate) goView("pos");
       return;
     }
@@ -1432,7 +1441,7 @@
     pos: [IS_GUEST_MODE ? "Hacer pedido" : "Nuevo pedido", IS_GUEST_MODE ? "Elegí tus platos y enviá el pedido" : "Elegí platos, mirá el total y pasá la comanda digital"],
     comandas: ["Comandas (Cocina)", "Solo comida pendiente de preparar, por tanda"],
     cuentas: ["Cuentas", "Todo lo consumido (comida + bebidas) listo para cobrar"],
-    micuenta: ["Mi cuenta", "Seguimiento en vivo de tus pedidos"],
+    micuenta: ["Seguimiento", "Seguimiento en vivo de tus pedidos"],
     carta: ["Carta (ABM)", "Categorías, destino (Cocina/Barra), productos y precios"],
     resumen: ["Resumen de turno", "Total vendido y cobrado por medio de pago"],
     usuarios: ["Usuarios", "Cuentas del local (solo administrador)"],
@@ -1548,6 +1557,12 @@
     document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x === b));
     syncCartHoraVisibility();
     clearCartHoraErr();
+  });
+  document.getElementById("cart-pago-tabs")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cpago]");
+    if (!b) return;
+    cartPago = b.dataset.cpago;
+    document.querySelectorAll("#cart-pago-tabs button").forEach((x) => x.classList.toggle("active", x === b));
   });
   syncCartHoraVisibility();
   document.getElementById("btn-cart-clear").addEventListener("click", () => {
@@ -1811,7 +1826,10 @@
       if (IS_GUEST_MODE) {
         if (!sbClient) { toast("Sin conexión al servidor."); return; }
         const cliente = document.getElementById("cart-cliente").value.trim();
-        const nota = collectCartNotas();
+        const pagoNota = cartTipo === "envio"
+          ? (cartPago === "transferencia" ? "Pago: Transferencia (esperando comprobante)" : cartPago === "mp" ? "Pago: BIP (esperando comprobante)" : "Pago: Efectivo")
+          : "";
+        const nota = [collectCartNotas(), pagoNota].filter(Boolean).join(" | ");
         const direccion = cartTipo === "envio" ? (document.getElementById("cart-direccion")?.value.trim() || "") : "";
         const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
         const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad, nota: it.nota || "" }));
@@ -1865,6 +1883,7 @@
           mesa_o_dir: dirSnap,
           items: cartSnapshot,
           total: data.total,
+          pago: tipoSnap === "envio" ? cartPago : "",
         });
         document.getElementById("wac-title").textContent = `¡Pedido #${data.numero} recibido!`;
         const tipoTxt = tipoSnap === "mesa" ? "Mesa" : tipoSnap === "envio" ? "Envío" : "Retiro";
@@ -2375,6 +2394,17 @@
       document.getElementById("modal-personalizar").hidden = false;
       pushNavState("modal");
     };
+
+    const quickDel = e.target.closest("[data-quick-del]");
+    if (quickDel) {
+      e.preventDefault();
+      e.stopPropagation();
+      const pid = quickDel.dataset.quickDel;
+      cart = cart.filter((c) => c.producto_id !== pid);
+      renderPos();
+      toast("Quitado del carrito");
+      return;
+    }
 
     const addProd = e.target.closest("[data-add-prod]");
     if (addProd) {
@@ -3325,6 +3355,16 @@
   try { history.replaceState({ synaux: "root", view: "pos" }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
   applyRole(IS_GUEST_MODE ? "cliente" : currentRole, true);
   renderAll();
+  document.getElementById("btn-wc-take")?.addEventListener("click", () => {
+    document.getElementById("modal-welcome-cliente").hidden = true;
+    try { sessionStorage.setItem("as_welcome_done", "1"); } catch (_) {}
+  });
+  document.getElementById("btn-wc-dine")?.addEventListener("click", () => {
+    document.getElementById("modal-welcome-cliente").hidden = true;
+    try { sessionStorage.setItem("as_welcome_done", "1"); } catch (_) {}
+    toast("Te mostramos la carta — avisale al mesero para pedir 😊");
+  });
+
   if (IS_GUEST_MODE) {
     if (FOLLOW_ID && FOLLOW_TOKEN) {
       if (!myGuestOrders.some((o) => o.id === FOLLOW_ID)) {
@@ -3337,6 +3377,10 @@
       document.getElementById("cart-cliente").value = `Mesa ${URL_MESA}`;
       document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === "mesa"));
       syncCartHoraVisibility();
+    } else {
+      let seen = false;
+      try { seen = sessionStorage.getItem("as_welcome_done") === "1"; } catch (_) {}
+      if (!seen) document.getElementById("modal-welcome-cliente").hidden = false;
     }
     loadGuestMenu();
     loadMyGuestOrders();

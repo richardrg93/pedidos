@@ -40,6 +40,24 @@ body[data-role="cliente"] {
   --shadow-lg: 0 12px 32px rgba(31, 41, 55, 0.18);
 }
 body[data-role="cliente"] .dish-card:hover { background: rgba(232, 106, 23, 0.08); box-shadow: 0 7px 22px rgba(31, 41, 55, 0.14); }
+body[data-role="cliente"] .tipo-tabs#cart-tipo-tabs { grid-template-columns: repeat(2, 1fr); }
+body[data-role="cliente"] .tipo-tabs#cart-pago-tabs { grid-template-columns: repeat(3, 1fr); }
+.dish-quick-del {
+  border: 0;
+  background: #FEE2E2;
+  color: #B91C1C;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.dish-quick-del:hover { background: #DC2626; color: #FFFFFF; }
+.dish-foot-acts { display: inline-flex; align-items: center; gap: 5px; }
 body[data-role="cliente"] .dish-card.in-cart { box-shadow: var(--shadow), inset 0 0 0 2px #111827; }
 body[data-role="cliente"] .dish-card.in-cart::before { background: #111827; }
 body[data-role="cliente"] .dish-card.in-cart .dish-qty-badge { background: #111827; color: #FFFFFF; }
