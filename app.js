@@ -479,10 +479,21 @@
     });
 
     const renderDishCard = (p) => {
-      const inCartQty = cart.filter((c) => c.producto_id === p.id).reduce((s, c) => s + Number(c.cantidad || 0), 0);
+      const hasPrice = Number(p.precio || 0) > 0;
+      const inCartQty = hasPrice ? cart.filter((c) => c.producto_id === p.id).reduce((s, c) => s + Number(c.cantidad || 0), 0) : 0;
       const isBarra = catDestinoOf(p.categoria_id) === "barra";
       const descHtml = IS_GUEST_MODE && p.descripcion ? `<div class="dish-desc">${esc(p.descripcion)}</div>` : "";
       const catHtml = q ? `<div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>` : "";
+      if (!hasPrice) {
+        return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} no-price" disabled aria-disabled="true">
+          <div class="dish-name">${esc(p.nombre)}</div>
+          ${descHtml}
+          <div class="dish-foot">
+            <span class="dish-no-price">Sin precio</span>
+          </div>
+          ${catHtml}
+        </button>`;
+      }
       return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
         <div class="dish-name">${esc(p.nombre)}</div>
         ${descHtml}
@@ -1741,7 +1752,7 @@
     const addProd = e.target.closest("[data-add-prod]");
     if (addProd) {
       const p = state.productos.find((x) => x.id === addProd.dataset.addProd);
-      if (!p) return;
+      if (!p || Number(p.precio || 0) <= 0) return;
       if (catNameOf(p.categoria_id).toLowerCase().includes("helado")) {
         openHeladoModal(p);
         return;

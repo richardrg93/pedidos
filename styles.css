@@ -501,6 +501,11 @@ body[data-staff-rol="cajero"] #caja-status-pill { display: none !important; }
 .dish-card.in-cart { box-shadow: var(--shadow), inset 0 0 0 2px var(--teal); }
 .dish-card.in-cart::before { background: var(--mint); }
 .dish-card.barra::before { background: var(--mint); }
+.dish-card.no-price { cursor: default; opacity: 0.72; }
+.dish-card.no-price::before { background: #CBD5E1; }
+.dish-card.no-price:hover { background: var(--surface); box-shadow: var(--shadow); }
+.dish-card.no-price:active { transform: none; }
+.dish-no-price { font-size: 11.5px; font-weight: 800; color: var(--muted); background: var(--surface-2); padding: 3px 9px; border-radius: 999px; }
 .dish-name { font-size: 13.5px; font-weight: 800; color: var(--navy); text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.25; }
 .dish-desc { font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.32; }
 .dish-cat { font-size: 11px; font-weight: 700; color: var(--muted); opacity: 0.78; margin-top: 2px; }
