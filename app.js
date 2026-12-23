@@ -6,7 +6,6 @@
   const ADMIN_EMAIL = "ricardogarci4@gmail.com";
   // Registro público para clientes nuevos: se conserva el código y queda deshabilitado hasta ampliar Supabase
   const CLIENT_SIGNUP_ENABLED = false;
-  const PRIV_KEY = "synaux_pedidos_privacy_v1";
   const ROLE_KEY = "synaux_pedidos_role_v1";
   const STAFF_KEY = "synaux_pedidos_staff_v1";
   const SOUND_KEY = "synaux_pedidos_sound_v1";
@@ -118,7 +117,6 @@
   let activeCatFilter = "";
   let comEstadoFilter = "activos";
   let ctaEstadoFilter = "abiertas";
-  let privacyOn = localStorage.getItem(PRIV_KEY) === "1";
   let currentRole = localStorage.getItem(ROLE_KEY) || "encargado";
   let soundOn = localStorage.getItem(SOUND_KEY) === "1";
   let lastPendCount = null;
@@ -281,23 +279,6 @@
       await fn();
       document.getElementById("modal-confirm").hidden = true;
     });
-  });
-
-  // Privacy mode
-  const applyPrivacy = () => {
-    document.body.classList.toggle("privacy-on", privacyOn);
-    const eye = document.getElementById("ico-eye");
-    if (eye) {
-      eye.innerHTML = privacyOn
-        ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>`
-        : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
-    }
-  };
-  applyPrivacy();
-  document.getElementById("btn-privacy").addEventListener("click", () => {
-    privacyOn = !privacyOn;
-    localStorage.setItem(PRIV_KEY, privacyOn ? "1" : "0");
-    applyPrivacy();
   });
 
   // Supabase init

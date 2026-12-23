@@ -62,7 +62,6 @@ body { min-height: 100vh; }
 [hidden] { display: none !important; }
 h1, h2, h3, .kpi-val, .money { font-family: "Space Grotesk", "Nunito", sans-serif; }
 .money { font-variant-numeric: tabular-nums; white-space: nowrap; }
-body.privacy-on .money { filter: blur(7px); user-select: none; pointer-events: none; }
 
 /* Full-screen Login Page (solo local/admin) */
 .auth-screen {
