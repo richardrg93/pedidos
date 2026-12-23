@@ -1772,7 +1772,7 @@
         </section>`
       : "";
 
-    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("5 esquina 10 62, Castilla, Provincia de Buenos Aires, Argentina")}`;
+    const mapsUrl = "https://maps.app.goo.gl/aR9zEL83Tdezj7yF7";
     el.innerHTML = `<div class="ini-wrap">
       <div class="ini-hero">
         <div class="ini-hero-in">
