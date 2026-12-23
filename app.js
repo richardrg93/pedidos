@@ -1315,6 +1315,8 @@
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#E86A17");
       const bnPos = document.getElementById("bn-pos-lbl");
       if (bnPos) bnPos.textContent = "Carta";
+      const bnCartLbl = document.getElementById("bn-cart-lbl");
+      if (bnCartLbl) bnCartLbl.textContent = "Mi pedido";
       if (navigate) goView("pos");
       return;
     }
@@ -1356,6 +1358,13 @@
     document.getElementById("topbar-sub").textContent = s;
     document.getElementById("sidebar").classList.remove("open");
     document.getElementById("sidebar-scrim").classList.remove("open");
+    closeMoreMenu();
+  };
+  const closeMoreMenu = () => {
+    const mm = document.getElementById("more-menu");
+    const ms = document.getElementById("more-menu-scrim");
+    if (mm) mm.hidden = true;
+    if (ms) ms.hidden = true;
   };
 
   // Soporte botón/gesto "Atrás" del celular (no cierra la app: cierra modal/panel o vuelve de vista)
@@ -1415,7 +1424,19 @@
     pushNavState("cart");
   };
   document.getElementById("mobile-cart-bar").addEventListener("click", openCartDrawer);
-  document.getElementById("bn-cart-cliente")?.addEventListener("click", openCartDrawer);
+  document.getElementById("bn-cart-btn")?.addEventListener("click", () => {
+    closeMoreMenu();
+    openCartDrawer();
+  });
+  document.getElementById("bn-more-btn")?.addEventListener("click", () => {
+    const mm = document.getElementById("more-menu");
+    const ms = document.getElementById("more-menu-scrim");
+    if (!mm || !ms) return;
+    const willOpen = mm.hidden;
+    mm.hidden = !willOpen;
+    ms.hidden = !willOpen;
+  });
+  document.getElementById("more-menu-scrim")?.addEventListener("click", closeMoreMenu);
   document.getElementById("btn-cart-close-mob").addEventListener("click", closeCartDrawer);
   document.getElementById("cart-scrim")?.addEventListener("click", closeCartDrawer);
 

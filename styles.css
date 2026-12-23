@@ -356,8 +356,55 @@ body:not([data-staff-rol="admin"])[data-role="encargado"] .nav-item[data-view="c
 body:not([data-staff-rol="admin"])[data-role="encargado"] .bn-item[data-view="carta"] { display: none !important; }
 /* Usuarios solo visible cuando el operador activo es admin (Richard) */
 body:not([data-staff-rol="admin"]) .admin-only { display: none !important; }
-body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
+body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(4, 1fr); }
 body[data-role="encargado"] .bottom-nav { grid-template-columns: repeat(4, 1fr); }
+body[data-role="mesero"] .bn-encargado-only { display: none !important; }
+body[data-role="encargado"] .bn-mesero-only { display: none !important; }
+body[data-role="cliente"] .bn-mesero-only,
+body[data-role="cliente"] .bn-encargado-only { display: none !important; }
+/* Como Orden está fijo en la barra inferior en todos los roles, ocultamos la barra flotante */
+@media (max-width: 780px) {
+  .mobile-cart-bar { display: none !important; }
+}
+/* Menú desplegable hacia arriba (Más) */
+.more-menu-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(21, 59, 100, 0.35);
+  z-index: 44;
+}
+.more-menu {
+  position: fixed;
+  right: 10px;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  min-width: 215px;
+  background: #FFFFFF;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(21, 59, 100, 0.28);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 46;
+}
+.more-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--navy);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  padding: 11px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.more-item:hover { background: var(--surface-2); }
+.more-item.active { background: var(--teal); color: #FFFFFF; }
 /* Mesero no ve selector de puesto ni estado de caja */
 body[data-staff-rol="mesero"] .role-pill-bar,
 body[data-staff-rol="mesero"] .role-sticky-bar,
