@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=71" />
+  <link rel="stylesheet" href="/styles.css?v=72" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -202,11 +202,6 @@
                     <span class="field-err" id="err-cart-aviso" hidden></span>
                   </label>
                 </div>
-                <div class="cart-notas-wrap" id="cart-notas-wrap">
-                  <input type="text" id="cart-nota-comida" class="input" placeholder="Nota comida (opcional)" hidden />
-                  <input type="text" id="cart-nota-bebida" class="input" placeholder="Nota bebida (opcional)" hidden />
-                  <input type="text" id="cart-nota-postre" class="input" placeholder="Nota postre (opcional)" hidden />
-                </div>
               </div>
               <div class="cart-foot">
                 <div class="cart-total-row">
@@ -354,7 +349,7 @@
         <span><strong>Arte-Sano</strong> · Creado por <strong>Synaux</strong></span>
         <span style="display:inline-flex;align-items:center;gap:12px">
           <a href="/admin" class="cliente-only foot-admin-link" hidden>Acceso local</a>
-          <span>v71</span>
+          <span>v72</span>
         </span>
       </footer>
     </div>
@@ -485,6 +480,11 @@
           <span>Ingredientes / descripción (solo visible para cliente)</span>
           <textarea id="prod-desc" class="input" rows="2" placeholder="Opcional"></textarea>
         </label>
+        <label class="full">
+          <span>Foto del producto (URL opcional · solo cliente y admin)</span>
+          <input type="text" id="prod-img" class="input" placeholder="/img/nombre.jpg o https://..." />
+          <img id="prod-img-preview" class="prod-img-preview" alt="" hidden />
+        </label>
         <label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--text)">
           <input type="checkbox" id="prod-disp" checked style="width:16px;height:16px;accent-color:var(--teal)" />
           <span>Disponible para vender</span>
@@ -494,6 +494,30 @@
           <button type="submit" class="btn btn-primary">Guardar</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Personalizar producto (sacar ingredientes + nota por plato) -->
+  <div class="modal-backdrop" id="modal-personalizar" hidden>
+    <div class="modal" style="max-width:440px">
+      <div class="modal-head">
+        <div>
+          <h3 id="pers-title">Personalizá tu producto</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px" id="pers-sub"></div>
+        </div>
+        <button class="btn-icon" data-close="modal-personalizar">✕</button>
+      </div>
+      <img id="pers-img" class="pers-img" alt="" hidden />
+      <div class="pers-sec-title" id="pers-opts-title">¿Querés sacar algún ingrediente?</div>
+      <div class="pers-opts-list" id="pers-opts-list"></div>
+      <label class="hora-lbl" style="margin-top:10px">
+        <span>Nota para este plato (opcional)</span>
+        <input type="text" id="pers-nota" class="input" placeholder="Aclaración para cocina" />
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="modal-personalizar">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-pers-add">Agregar a la orden</button>
+      </div>
     </div>
   </div>
 
@@ -635,6 +659,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=71"></script>
+  <script src="/app.js?v=72"></script>
 </body>
 </html>

@@ -88,6 +88,8 @@
   let heladoProd = null;
   let heladoMax = 3;
   let heladoPicked = [];
+  let persProd = null;
+  let persPicked = [];
 
   const makeDemoState = () => {
     const categorias = [];
@@ -571,8 +573,13 @@
       const isBarra = catDestinoOf(p.categoria_id) === "barra";
       const descHtml = IS_GUEST_MODE && p.descripcion ? `<div class="dish-desc">${esc(p.descripcion)}</div>` : "";
       const catHtml = q ? `<div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>` : "";
+      const bucket = itemNotaBucket(p.id);
+      const showImg = IS_GUEST_MODE && (Boolean(p.imagen_url) || bucket === "comida" || bucket === "postre");
+      const imgSrc = p.imagen_url || "/img/no-image.svg";
+      const imgHtml = showImg ? `<img class="dish-img" src="${esc(imgSrc)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='/img/no-image.svg'" />` : "";
       if (!hasPrice) {
         return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} no-price" disabled aria-disabled="true">
+          ${imgHtml}
           <div class="dish-name">${esc(p.nombre)}</div>
           ${descHtml}
           <div class="dish-foot">
@@ -582,6 +589,7 @@
         </button>`;
       }
       return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
+        ${imgHtml}
         <div class="dish-name">${esc(p.nombre)}</div>
         ${descHtml}
         <div class="dish-foot">
@@ -649,10 +657,7 @@
     const total = cart.reduce((s, it) => s + Number(it.precio) * Number(it.cantidad), 0);
     const count = cart.reduce((s, it) => s + Number(it.cantidad), 0);
 
-    itemsEl.innerHTML = cart.length
-      ? cart
-          .map(
-            (it) => `<div class="cart-row">
+    const renderCartRow = (it) => `<div class="cart-row">
               <div class="cart-row-main">
                 <div class="cart-row-name">${esc(it.nombre)}</div>
                 ${it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : ""}
@@ -663,10 +668,23 @@
                 <span class="qty-num">${it.cantidad}</span>
                 <button type="button" class="qty-btn" data-qty-inc="${esc(it.cartKey || it.producto_id)}">+</button>
               </div>
-            </div>`
-          )
-          .join("")
-      : `<div class="empty-state" style="padding:20px 14px">Tocá los platos para armar la orden.</div>`;
+            </div>`;
+    if (!cart.length) {
+      itemsEl.innerHTML = `<div class="empty-state" style="padding:20px 14px">Tocá los platos para armar la orden.</div>`;
+    } else {
+      const grpDefs = [
+        ["comida", "Comida"],
+        ["bebida", "Bebidas"],
+        ["postre", "Postres / Helados"],
+      ];
+      itemsEl.innerHTML = grpDefs
+        .map(([key, lbl]) => {
+          const rows = cart.filter((it) => itemNotaBucket(it.producto_id) === key);
+          if (!rows.length) return "";
+          return `<div class="cart-sec-head">${lbl}</div>` + rows.map(renderCartRow).join("");
+        })
+        .join("");
+    }
 
     document.getElementById("cart-total").textContent = fmtARS(total);
     document.getElementById("mob-cart-count").textContent = String(count);
@@ -747,7 +765,7 @@
         ${getHoraBannerHtml(p, t.estado === "listo" || t.estado === "entregado")}
         ${dirBannerHtml(p)}
         <div class="comanda-items">
-          ${t.items.map((it) => { const cl = prodCatLabelOf(it); return `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${cl ? `<span class="com-cat-tag">${esc(cl)}</span>` : ""}</span></div>`; }).join("")}
+          ${t.items.map((it) => { const cl = prodCatLabelOf(it); return `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${cl ? `<span class="com-cat-tag">${esc(cl)}</span>` : ""}${it.nota ? `<span class="item-subnota" style="color:#92400E">${esc(it.nota)}</span>` : ""}</span></div>`; }).join("")}
         </div>
         ${t.tanda === 1 ? renderNotasHtml(p.nota, "cocina") : ""}
         ${nextBtn ? `<div class="comanda-actions">${nextBtn}</div>` : ""}
@@ -1959,7 +1977,15 @@
     document.getElementById("prod-modal-title").textContent = "Nuevo producto";
     document.getElementById("form-prod").reset();
     document.getElementById("prod-disp").checked = true;
+    const prev = document.getElementById("prod-img-preview");
+    if (prev) { prev.hidden = true; prev.src = ""; }
     document.getElementById("modal-prod").hidden = false;
+  });
+  document.getElementById("prod-img")?.addEventListener("input", (e) => {
+    const url = e.target.value.trim();
+    const prev = document.getElementById("prod-img-preview");
+    if (!prev) return;
+    if (url) { prev.src = url; prev.hidden = false; } else { prev.hidden = true; prev.src = ""; }
   });
   document.getElementById("form-prod").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1967,6 +1993,7 @@
     const categoria_id = document.getElementById("prod-cat").value || null;
     const precio = parseFloat(document.getElementById("prod-precio").value);
     const descripcion = (document.getElementById("prod-desc")?.value || "").trim();
+    const imagen_url = (document.getElementById("prod-img")?.value || "").trim();
     const disponible = document.getElementById("prod-disp").checked;
     if (!nombre || Number.isNaN(precio) || precio < 0) { toast("Completá nombre y precio válido."); return; }
     const btn = e.currentTarget.querySelector('button[type="submit"]');
@@ -1975,16 +2002,16 @@
         const p = state.productos.find((x) => x.id === editingProdId);
         if (p) {
           if (sbClient && sbUser && isUuid(p.id)) {
-            const { error } = await sbClient.from("productos").update({ nombre, categoria_id, precio, descripcion, disponible }).eq("id", p.id);
+            const { error } = await sbClient.from("productos").update({ nombre, categoria_id, precio, descripcion, imagen_url, disponible }).eq("id", p.id);
             if (error) { toast(`Error: ${error.message}`); return; }
           }
-          Object.assign(p, { nombre, categoria_id, precio, descripcion, disponible });
+          Object.assign(p, { nombre, categoria_id, precio, descripcion, imagen_url, disponible });
         }
         toast("Producto actualizado");
       } else {
-        const entry = { id: `pr${Date.now()}`, nombre, categoria_id, precio, descripcion, disponible };
+        const entry = { id: `pr${Date.now()}`, nombre, categoria_id, precio, descripcion, imagen_url, disponible };
         if (sbClient && sbUser) {
-          const { data, error } = await sbClient.from("productos").insert({ user_id: sbUser.id, nombre, categoria_id: isUuid(categoria_id) ? categoria_id : null, precio, descripcion, disponible }).select().single();
+          const { data, error } = await sbClient.from("productos").insert({ user_id: sbUser.id, nombre, categoria_id: isUuid(categoria_id) ? categoria_id : null, precio, descripcion, imagen_url, disponible }).select().single();
           if (error) { toast(`Error: ${error.message}`); return; }
           if (data) entry.id = data.id;
         }
@@ -2206,12 +2233,55 @@
       return;
     }
 
+    const parseIngredientes = (desc) =>
+      String(desc || "")
+        .replace(/\.$/, "")
+        .split(/,|\s+y\s+/i)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 2 && s.length <= 36)
+        .filter((s) => !/^pan casero$/i.test(s));
+
+    const openPersonalizarModal = (p) => {
+      persProd = p;
+      persPicked = [];
+      document.getElementById("pers-title").textContent = p.nombre;
+      document.getElementById("pers-sub").textContent = fmtARS(p.precio);
+      const pImg = document.getElementById("pers-img");
+      if (pImg) {
+        if (IS_GUEST_MODE || p.imagen_url) {
+          pImg.src = p.imagen_url || "/img/no-image.svg";
+          pImg.hidden = false;
+        } else {
+          pImg.hidden = true;
+        }
+      }
+      const ings = parseIngredientes(p.descripcion);
+      const listEl = document.getElementById("pers-opts-list");
+      const titleEl = document.getElementById("pers-opts-title");
+      if (ings.length) {
+        titleEl.hidden = false;
+        listEl.innerHTML = ings
+          .map((ing) => `<label class="pers-opt-row"><span>Sin ${esc(ing)}</span><input type="checkbox" data-pers-ing="${esc(ing)}" /></label>`)
+          .join("");
+      } else {
+        titleEl.hidden = true;
+        listEl.innerHTML = "";
+      }
+      document.getElementById("pers-nota").value = "";
+      document.getElementById("modal-personalizar").hidden = false;
+      pushNavState("modal");
+    };
+
     const addProd = e.target.closest("[data-add-prod]");
     if (addProd) {
       const p = state.productos.find((x) => x.id === addProd.dataset.addProd);
       if (!p || Number(p.precio || 0) <= 0) return;
       if (catNameOf(p.categoria_id).toLowerCase().includes("helado")) {
         openHeladoModal(p);
+        return;
+      }
+      if (catDestinoOf(p.categoria_id) === "cocina" && String(p.descripcion || "").trim()) {
+        openPersonalizarModal(p);
         return;
       }
       const ex = cart.find((c) => (c.cartKey || c.producto_id) === p.id);
@@ -2457,6 +2527,13 @@
       document.getElementById("prod-precio").value = p.precio;
       const dEl = document.getElementById("prod-desc");
       if (dEl) dEl.value = p.descripcion || "";
+      const imgEl = document.getElementById("prod-img");
+      if (imgEl) imgEl.value = p.imagen_url || "";
+      const prevEl = document.getElementById("prod-img-preview");
+      if (prevEl) {
+        if (p.imagen_url) { prevEl.src = p.imagen_url; prevEl.hidden = false; }
+        else { prevEl.hidden = true; prevEl.src = ""; }
+      }
       document.getElementById("prod-disp").checked = Boolean(p.disponible);
       document.getElementById("modal-prod").hidden = false;
       return;
@@ -2852,6 +2929,21 @@
       "Confirmar cierre",
       false
     );
+  });
+
+  // Confirmar personalización de plato (ingredientes quitados + nota por plato)
+  document.getElementById("btn-pers-add")?.addEventListener("click", () => {
+    if (!persProd) return;
+    const quitados = [...document.querySelectorAll("#pers-opts-list [data-pers-ing]:checked")].map((el) => `Sin ${el.dataset.persIng}`);
+    const extraNota = (document.getElementById("pers-nota")?.value || "").trim();
+    const nota = [...quitados, extraNota].filter(Boolean).join(" · ");
+    const cartKey = nota ? `${persProd.id}__${nota}` : persProd.id;
+    const ex = cart.find((c) => c.cartKey === cartKey);
+    if (ex) ex.cantidad += 1;
+    else cart.push({ cartKey, producto_id: persProd.id, nombre: persProd.nombre, precio: persProd.precio, cantidad: 1, nota });
+    document.getElementById("modal-personalizar").hidden = true;
+    renderPos();
+    toast(`${persProd.nombre} agregado ✓`);
   });
 
   // Confirmar gustos de helado
