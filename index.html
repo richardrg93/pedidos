@@ -658,6 +658,22 @@
     </div>
   </div>
 
+  <!-- MODAL: Confirmación pedido cliente -> Enviar por WhatsApp -->
+  <div class="modal-backdrop" id="modal-wa-cliente" hidden>
+    <div class="modal" style="max-width:400px">
+      <div class="modal-head">
+        <h3 id="wac-title">¡Pedido recibido!</h3>
+        <button class="btn-icon" data-close="modal-wa-cliente">✕</button>
+      </div>
+      <div id="wac-summary" style="font-size:13.5px;color:var(--text);line-height:1.45;background:var(--surface-2);padding:12px 14px;border-radius:10px;margin-bottom:4px"></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">Enviá el resumen por WhatsApp al local para confirmar rápido.</div>
+      <div class="modal-actions" style="flex-direction:column">
+        <button type="button" class="btn btn-ok" id="btn-wac-send" style="width:100%;justify-content:center;padding:12px;font-size:14.5px">Enviar por WhatsApp</button>
+        <button type="button" class="btn" data-close="modal-wa-cliente" style="width:100%;justify-content:center">Seguir en Mi cuenta</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Confirmación -->
   <div class="modal-backdrop" id="modal-confirm" hidden>
     <div class="modal" style="max-width:380px">
@@ -677,6 +693,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=87"></script>
+  <script src="/app.js?v=88"></script>
 </body>
 </html>

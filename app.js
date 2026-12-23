@@ -2,6 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "synaux_pedidos_state_v1";
+  const LOCAL_WA = "5491173697838"; // WhatsApp del local (formato internacional sin +)
   const ADMIN_EMAIL = "ricardogarci4@gmail.com";
   // Registro público para clientes nuevos: se conserva el código y queda deshabilitado hasta ampliar Supabase
   const CLIENT_SIGNUP_ENABLED = false;
@@ -176,6 +177,29 @@
   let chosenPayMethod = "efectivo";
   let confirmCallback = null;
   let lastComandaText = "";
+  let lastGuestWaUrl = "";
+
+  const buildGuestWaUrl = ({ id, token, numero, cliente, tipo, hora_entrega, mesa_o_dir, items, total }) => {
+    const tipoLbl = tipo === "mesa" ? "Mesa" : tipo === "envio" ? "Envío" : "Retiro";
+    const followUrl = id && token
+      ? `${window.location.origin}/?seguir=${encodeURIComponent(id)}&t=${encodeURIComponent(token)}`
+      : "";
+    const lines = [
+      `¡Hola Arte-Sano! Acabo de hacer el pedido #${numero}`,
+      ``,
+      `Tipo: ${tipoLbl}`,
+      tipo !== "mesa" && hora_entrega ? `Horario: ${hora_entrega} hs` : null,
+      cliente ? `Nombre: ${cliente}` : null,
+      tipo === "envio" && mesa_o_dir && mesa_o_dir !== cliente ? `Dirección: ${mesa_o_dir}` : null,
+      ``,
+      `Detalle:`,
+      ...(items || []).map((it) => `- ${it.cantidad}x ${fullItemName(it)} (${fmtARS(Number(it.precio) * Number(it.cantidad))})${it.nota ? `\n  ${it.nota}` : ""}`),
+      ``,
+      `TOTAL: ${fmtARS(total)}`,
+      followUrl ? `Seguimiento: ${followUrl}` : null,
+    ].filter((x) => x !== null);
+    return `https://wa.me/${LOCAL_WA}?text=${encodeURIComponent(lines.join("\n"))}`;
+  };
 
   const fmtARS = (v) =>
     "$ " + Number(v || 0).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1797,6 +1821,10 @@
             Notification.requestPermission().catch(() => {});
           }
         } catch (_) {}
+        const cartSnapshot = cart.map((it) => ({ ...it }));
+        const tipoSnap = cartTipo;
+        const dirSnap = direccion;
+        const horaSnap = hora_entrega;
         cart = [];
         clearCartNotas();
         const dInp = document.getElementById("cart-direccion");
@@ -1807,6 +1835,26 @@
         renderPos();
         goView("micuenta");
         toast(`¡Pedido #${data.numero} enviado! Total ${fmtARS(data.total)}`);
+        lastGuestWaUrl = buildGuestWaUrl({
+          id: data.id,
+          token: data.client_token,
+          numero: data.numero,
+          cliente,
+          tipo: tipoSnap,
+          hora_entrega: horaSnap,
+          mesa_o_dir: dirSnap,
+          items: cartSnapshot,
+          total: data.total,
+        });
+        document.getElementById("wac-title").textContent = `¡Pedido #${data.numero} recibido!`;
+        const tipoTxt = tipoSnap === "mesa" ? "Mesa" : tipoSnap === "envio" ? "Envío" : "Retiro";
+        document.getElementById("wac-summary").innerHTML =
+          `<strong>${tipoTxt}</strong>${tipoSnap !== "mesa" && horaSnap ? ` · ${esc(horaSnap)} hs` : ""}<br>` +
+          `Nombre: <strong>${esc(cliente)}</strong><br>` +
+          (tipoSnap === "envio" && dirSnap ? `Dirección: <strong>${esc(dirSnap)}</strong><br>` : "") +
+          `Total: <strong class="money">${fmtARS(data.total)}</strong>`;
+        document.getElementById("modal-wa-cliente").hidden = false;
+        pushNavState("modal");
         loadMyGuestOrders().catch(() => {});
         return;
       }
@@ -2383,6 +2431,17 @@
         "Quitar",
         false
       );
+      return;
+    }
+
+    const waGuestBtn = e.target.closest("[data-guest-wa]");
+    if (waGuestBtn) {
+      const id = waGuestBtn.dataset.guestWa;
+      const ref = myGuestOrders.find((o) => o.id === id);
+      const p = myGuestData.find((x) => x.id === id);
+      if (!p || !ref) return;
+      const url = buildGuestWaUrl({ ...p, token: ref.token });
+      window.open(url, "_blank", "noopener");
       return;
     }
 
@@ -2969,6 +3028,12 @@
     );
   });
 
+  document.getElementById("btn-wac-send")?.addEventListener("click", () => {
+    if (!lastGuestWaUrl) return;
+    window.open(lastGuestWaUrl, "_blank", "noopener");
+    document.getElementById("modal-wa-cliente").hidden = true;
+  });
+
   // Confirmar personalización de plato (ingredientes quitados + nota por plato)
   document.getElementById("btn-pers-add")?.addEventListener("click", () => {
     if (!persProd) return;
@@ -3128,7 +3193,7 @@
             <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
           </div>
           ${!p.pagado
-            ? `<div class="comanda-actions"><button type="button" class="btn btn-primary btn-sm" data-guest-add="${esc(p.id)}">+ Agregar a mi cuenta</button></div>`
+            ? `<div class="comanda-actions"><button type="button" class="btn btn-ok btn-sm" data-guest-wa="${esc(p.id)}">WhatsApp</button><button type="button" class="btn btn-primary btn-sm" data-guest-add="${esc(p.id)}">+ Agregar a mi cuenta</button></div>`
             : (est === "listo" && (p.tipo !== "envio" || isEntregado)
                 ? `<div class="comanda-actions"><button type="button" class="btn btn-sm" data-guest-archive="${esc(p.id)}" data-num="${esc(p.numero)}">Quitar de mi lista</button></div>`
                 : "")}
