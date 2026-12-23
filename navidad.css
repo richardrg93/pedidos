@@ -83,8 +83,17 @@ body[data-role="cliente"] .bn-item.active {
 }
 
 /* Banner de bienvenida y footer con guiño navideño */
+.app-footer {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
 .app-footer::before {
-  content: "🎄 ¡Felices Fiestas! ";
+  content: "🎄 ¡Felices Fiestas!";
+  display: block;
+  width: 100%;
+  text-align: center;
   font-weight: 800;
   color: #B91C1C;
 }
