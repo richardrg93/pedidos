@@ -34,22 +34,70 @@
   };
   let myGuestOrders = loadMyOrders();
   let myGuestData = [];
-  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto" };
+  const DEFAULT_DAY_HORARIO = { activo: true, t1_ini: "10:00", t1_fin: "14:00", t2_ini: "18:00", t2_fin: "02:00" };
+  const makeDefaultHorarios = () => {
+    const h = {};
+    for (let i = 0; i < 7; i++) h[String(i)] = { ...DEFAULT_DAY_HORARIO };
+    return h;
+  };
+  const DIAS_ORDER = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
+  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios() };
   let guestBrowseOnly = false;
 
-  const getArHour = () => {
+  const getArNowParts = () => {
     try {
-      const h = new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Buenos_Aires", hour: "numeric", hour12: false }).format(new Date());
-      return Number(h) % 24;
+      const fmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Argentina/Buenos_Aires",
+        weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false,
+      });
+      const parts = Object.fromEntries(fmt.formatToParts(new Date()).map((x) => [x.type, x.value]));
+      const dowMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      const h = String(Number(parts.hour) % 24).padStart(2, "0");
+      const m = String(Number(parts.minute)).padStart(2, "0");
+      return { dow: dowMap[parts.weekday] ?? new Date().getDay(), hhmm: `${h}:${m}` };
     } catch (_) {
-      return new Date().getHours();
+      const d = new Date();
+      return { dow: d.getDay(), hhmm: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` };
     }
   };
+  const getDayHorario = (dow) => ({ ...DEFAULT_DAY_HORARIO, ...(localCfg.horarios?.[String(dow)] || {}) });
   const isLocalOpenNow = () => {
     if (localCfg.modo_horario === "abierto") return true;
     if (localCfg.modo_horario === "cerrado") return false;
-    const h = getArHour();
-    return (h >= 10 && h < 14) || (h >= 18 || h < 2);
+    const { dow, hhmm } = getArNowParts();
+    const prevDow = (dow + 6) % 7;
+    const td = getDayHorario(dow);
+    if (td.activo) {
+      if (td.t1_ini && td.t1_fin && ((td.t1_ini <= td.t1_fin && hhmm >= td.t1_ini && hhmm < td.t1_fin) || (td.t1_ini > td.t1_fin && hhmm >= td.t1_ini))) return true;
+      if (td.t2_ini && td.t2_fin && ((td.t2_ini <= td.t2_fin && hhmm >= td.t2_ini && hhmm < td.t2_fin) || (td.t2_ini > td.t2_fin && hhmm >= td.t2_ini))) return true;
+    }
+    const pv = getDayHorario(prevDow);
+    if (pv.activo) {
+      if (pv.t1_ini && pv.t1_fin && pv.t1_ini > pv.t1_fin && hhmm < pv.t1_fin) return true;
+      if (pv.t2_ini && pv.t2_fin && pv.t2_ini > pv.t2_fin && hhmm < pv.t2_fin) return true;
+    }
+    return false;
+  };
+  const fmtTodayScheduleText = () => {
+    const { dow } = getArNowParts();
+    const td = getDayHorario(dow);
+    if (!td.activo) return "Hoy cerrado";
+    const segs = [];
+    if (td.t1_ini && td.t1_fin) segs.push(`${td.t1_ini}–${td.t1_fin}`);
+    if (td.t2_ini && td.t2_fin) segs.push(`${td.t2_ini}–${td.t2_fin}`);
+    return segs.length ? `Hoy: ${segs.join(" y ")} hs` : "Hoy cerrado";
+  };
+  const renderHorariosEditor = () => {
+    const box = document.getElementById("cfg-horarios-list");
+    if (!box) return;
+    box.innerHTML = DIAS_ORDER.map(([dow, label]) => {
+      const d = getDayHorario(dow);
+      return `<div class="horario-day-row ${d.activo ? "" : "off"}" data-hdow="${dow}">
+        <label class="horario-day-lbl"><input type="checkbox" data-hf="activo" ${d.activo ? "checked" : ""} /><span>${label}</span></label>
+        <div class="horario-pair"><input type="time" class="input" data-hf="t1_ini" value="${esc(d.t1_ini || "")}" /><span>a</span><input type="time" class="input" data-hf="t1_fin" value="${esc(d.t1_fin || "")}" /></div>
+        <div class="horario-pair"><input type="time" class="input" data-hf="t2_ini" value="${esc(d.t2_ini || "")}" /><span>a</span><input type="time" class="input" data-hf="t2_fin" value="${esc(d.t2_fin || "")}" /></div>
+      </div>`;
+    }).join("");
   };
   const syncLocalConfigUI = () => {
     const openNow = isLocalOpenNow();
@@ -65,6 +113,7 @@
     const retEl = document.getElementById("cfg-retiros");
     if (envEl) envEl.checked = localCfg.envios_activos !== false;
     if (retEl) retEl.checked = localCfg.retiros_activos !== false;
+    renderHorariosEditor();
 
     if (!IS_GUEST_MODE) return;
     const anyDelivery = localCfg.envios_activos !== false || localCfg.retiros_activos !== false;
@@ -76,7 +125,7 @@
       if (!openNow) {
         banner.hidden = false;
         banner.className = "local-banner closed";
-        banner.innerHTML = `<span>🔴 Local cerrado · Horario: 10:00 a 14:00 y 18:00 a 02:00 hs</span>`;
+        banner.innerHTML = `<span>🔴 Local cerrado · ${esc(fmtTodayScheduleText())}</span>`;
       } else if (!anyDelivery) {
         banner.hidden = false;
         banner.className = "local-banner closed";
@@ -456,6 +505,7 @@
           envios_activos: cfgRes.data.envios_activos !== false,
           retiros_activos: cfgRes.data.retiros_activos !== false,
           modo_horario: cfgRes.data.modo_horario || "auto",
+          horarios: cfgRes.data.horarios && Object.keys(cfgRes.data.horarios).length ? cfgRes.data.horarios : makeDefaultHorarios(),
         };
       }
     } else {
@@ -3245,11 +3295,31 @@
       envios_activos: localCfg.envios_activos,
       retiros_activos: localCfg.retiros_activos,
       modo_horario: localCfg.modo_horario,
+      horarios: localCfg.horarios || makeDefaultHorarios(),
       updated_at: new Date().toISOString(),
     });
     if (error) { toast(`Error: ${error.message}`); return; }
     toast("Estado del local actualizado ✓");
   };
+  document.getElementById("btn-save-horarios")?.addEventListener("click", () => {
+    const horarios = {};
+    document.querySelectorAll("#cfg-horarios-list .horario-day-row").forEach((row) => {
+      const dow = row.dataset.hdow;
+      horarios[dow] = {
+        activo: row.querySelector('[data-hf="activo"]')?.checked ?? true,
+        t1_ini: row.querySelector('[data-hf="t1_ini"]')?.value || "",
+        t1_fin: row.querySelector('[data-hf="t1_fin"]')?.value || "",
+        t2_ini: row.querySelector('[data-hf="t2_ini"]')?.value || "",
+        t2_fin: row.querySelector('[data-hf="t2_fin"]')?.value || "",
+      };
+    });
+    saveLocalCfg({ horarios });
+  });
+  document.getElementById("cfg-horarios-list")?.addEventListener("change", (e) => {
+    if (e.target.dataset.hf === "activo") {
+      e.target.closest(".horario-day-row")?.classList.toggle("off", !e.target.checked);
+    }
+  });
   document.getElementById("cfg-modo-tabs")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-cfg-modo]");
     if (!b) return;
@@ -3268,6 +3338,7 @@
         envios_activos: data.config_local.envios_activos !== false,
         retiros_activos: data.config_local.retiros_activos !== false,
         modo_horario: data.config_local.modo_horario || "auto",
+        horarios: data.config_local.horarios && Object.keys(data.config_local.horarios).length ? data.config_local.horarios : makeDefaultHorarios(),
       };
     }
     state.categorias = data.categorias || [];
