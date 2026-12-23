@@ -1772,7 +1772,7 @@
         </section>`
       : "";
 
-    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("5 esquina 10 62")}`;
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("5 esquina 10 62, Castilla, Provincia de Buenos Aires, Argentina")}`;
     el.innerHTML = `<div class="ini-wrap">
       <div class="ini-hero">
         <div class="ini-hero-in">
@@ -1830,7 +1830,7 @@
             <span class="ini-info-ico">📍</span>
             <div>
               <div class="ini-info-lbl">Dirección</div>
-              <div class="ini-info-val">5 esquina 10 62</div>
+              <div class="ini-info-val">5 esquina 10 62, Castilla, Prov. de Buenos Aires</div>
             </div>
           </div>
           <div class="ini-info-row">
