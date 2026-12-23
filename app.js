@@ -872,7 +872,8 @@
     ];
     return `<div class="tl">${steps
       .map(([n, lbl]) => {
-        const cls = n < step ? "done" : n === step ? (n === 1 ? "active warn" : "active") : "";
+        const stCls = n === 1 ? "warn" : n === 2 ? "prep" : "ok";
+        const cls = n < step ? "done" : n === step ? `active ${stCls}` : "";
         return `<div class="tl-step ${cls}"><span class="tl-dot">${n < step ? "✓" : n}</span><span class="tl-lbl">${lbl}</span></div>`;
       })
       .join("")}</div>`;
@@ -889,7 +890,8 @@
     ];
     return `<div class="tl tl-3">${steps
       .map(([n, lbl]) => {
-        const cls = n < step ? "done" : n === step ? (n === 1 ? "active warn" : "active") : "";
+        const stCls = n === 1 ? "warn" : n === 2 ? "prep" : "ok";
+        const cls = n < step ? "done" : n === step ? `active ${stCls}` : "";
         return `<div class="tl-step ${cls}"><span class="tl-dot">${n < step ? "✓" : n}</span><span class="tl-lbl">${lbl}</span></div>`;
       })
       .join("")}</div>`;
@@ -2746,7 +2748,12 @@
          </div>`
       : "";
     listEl.innerHTML = headerSummary + myGuestData.map((p) => {
-      const est = getPedidoProgressEst(p.items || []);
+      const allItems = p.items || [];
+      const est = allItems.some((i) => (i.estado_cocina || "pendiente") === "pendiente")
+        ? "pendiente"
+        : allItems.some((i) => i.estado_cocina === "en_cocina")
+          ? "en_cocina"
+          : "listo";
       const estLbl = est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "En preparación" : "Listo";
       const estCls = est === "pendiente" ? "warn" : est === "en_cocina" ? "info" : "ok";
       const hRec = myGuestHoras[p.id];

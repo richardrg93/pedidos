@@ -36,9 +36,14 @@ body[data-role="cliente"] {
 body[data-role="cliente"] .dish-card:hover { background: rgba(232, 106, 23, 0.08); box-shadow: 0 7px 22px rgba(31, 41, 55, 0.14); }
 body[data-role="cliente"] .menu-subcat-head { background: rgba(232, 106, 23, 0.11); color: #1F2937; }
 body[data-role="cliente"] .menu-subcat-head .pill { background: rgba(31, 41, 55, 0.10); color: #1F2937; }
-body[data-role="cliente"] .tl-dot { background: #EFE2D5; }
-body[data-role="cliente"] .tl-step:not(:last-child)::after { background: #EFE2D5; }
-body[data-role="cliente"] .tl-step.done:not(:last-child)::after { background: var(--mint); }
+body[data-role="cliente"] .tl-dot { background: #E5E7EB; }
+body[data-role="cliente"] .tl-step:not(:last-child)::after { background: #E5E7EB; }
+body[data-role="cliente"] .tl-step.done .tl-dot { background: #16A34A; color: #FFFFFF; }
+body[data-role="cliente"] .tl-step.done .tl-lbl { color: #15803D; }
+body[data-role="cliente"] .tl-step.done:not(:last-child)::after { background: #16A34A; }
+body[data-role="cliente"] .tl-step.active .tl-dot { background: #16A34A; color: #FFFFFF; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22); }
+body[data-role="cliente"] .tl-step.active.prep .tl-dot { background: #E86A17; box-shadow: 0 0 0 3px rgba(232, 106, 23, 0.22); }
+body[data-role="cliente"] .tl-step.active.warn .tl-dot { background: #D97706; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.22); }
 body[data-role="cliente"] .hora-banner { background: rgba(31, 41, 55, 0.07); }
 body[data-role="cliente"] .comanda-card.en_cocina .comanda-head { background: #E86A17; }
 
