@@ -1466,6 +1466,11 @@
     document.getElementById("sidebar").classList.remove("open");
     document.getElementById("sidebar-scrim").classList.remove("open");
     closeMoreMenu();
+    if (!fromPop && document.getElementById("cart-card")?.classList.contains("mobile-open")) {
+      document.getElementById("cart-card").classList.remove("mobile-open");
+      document.getElementById("cart-scrim")?.classList.remove("mobile-open");
+    }
+    document.getElementById("bn-cart-btn")?.classList.remove("active");
   };
   const closeMoreMenu = () => {
     const mm = document.getElementById("more-menu");
@@ -1524,11 +1529,15 @@
   const closeCartDrawer = () => {
     document.getElementById("cart-card").classList.remove("mobile-open");
     document.getElementById("cart-scrim")?.classList.remove("mobile-open");
+    document.getElementById("bn-cart-btn")?.classList.remove("active");
+    document.querySelectorAll('.bn-item[data-view="pos"]').forEach((b) => b.classList.toggle("active", currentView === "pos"));
   };
   const openCartDrawer = () => {
     if (currentView !== "pos") goView("pos", false);
     document.getElementById("cart-card").classList.add("mobile-open");
     document.getElementById("cart-scrim")?.classList.add("mobile-open");
+    document.querySelectorAll(".bn-item").forEach((b) => b.classList.remove("active"));
+    document.getElementById("bn-cart-btn")?.classList.add("active");
     pushNavState("cart");
   };
   document.getElementById("mobile-cart-bar").addEventListener("click", openCartDrawer);
