@@ -164,6 +164,7 @@
   const isAdminUser = () => Boolean(sbUser && String(sbUser.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase());
   let editingCatId = null;
   let editingProdId = null;
+  let editingUsrId = null;
   let chargingPedidoId = null;
   let editingHoraPedidoId = null;
   let appendingPedidoId = null;
@@ -972,6 +973,7 @@
           <div class="grp-row-meta">${isMain ? esc(u.email) : (u.pin ? "Con PIN de 4 dígitos" : "Acceso rápido por nombre")}</div>
         </div>
         <div class="grp-row-right">
+          <button type="button" class="act-btn" data-edit-usr="${esc(u.id)}" title="Editar">✎</button>
           ${!isMain ? `<button type="button" class="act-btn danger" data-del-usr="${esc(u.id)}" title="Eliminar">✕</button>` : `<span class="pill ok">Principal</span>`}
         </div>
       </div>`;
@@ -1843,6 +1845,26 @@
       document.getElementById("modal-prod").hidden = false;
       return;
     }
+    const editUsr = e.target.closest("[data-edit-usr]");
+    if (editUsr) {
+      if (!isAdminUser()) { toast("Solo el administrador puede editar usuarios."); return; }
+      const u = staffUsuarios.find((x) => x.id === editUsr.dataset.editUsr);
+      if (!u) return;
+      editingUsrId = u.id;
+      const isMain = String(u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      document.getElementById("usr-modal-title").textContent = `Editar usuario`;
+      document.getElementById("usr-nombre").value = u.nombre || "";
+      const rolEl = document.getElementById("usr-rol");
+      rolEl.value = u.rol || "cajero";
+      rolEl.disabled = isMain;
+      document.getElementById("usr-pin").value = u.pin || "";
+      const actEl = document.getElementById("usr-activo");
+      actEl.checked = u.activo !== false;
+      actEl.disabled = isMain;
+      document.getElementById("modal-usuario").hidden = false;
+      return;
+    }
+
     const delUsr = e.target.closest("[data-del-usr]");
     if (delUsr) {
       const id = delUsr.dataset.delUsr;
@@ -2058,7 +2080,13 @@
   if (btnNewUser) {
     btnNewUser.addEventListener("click", () => {
       if (!isAdminUser()) { toast("Solo el administrador puede crear usuarios."); return; }
+      editingUsrId = null;
+      document.getElementById("usr-modal-title").textContent = "Nuevo usuario";
       document.getElementById("form-usuario").reset();
+      document.getElementById("usr-rol").disabled = false;
+      const actEl = document.getElementById("usr-activo");
+      actEl.checked = true;
+      actEl.disabled = false;
       document.getElementById("modal-usuario").hidden = false;
     });
   }
@@ -2066,27 +2094,47 @@
   if (formUsuario) {
     formUsuario.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!isAdminUser() || !sbClient) { toast("Solo el administrador puede crear usuarios."); return; }
+      if (!isAdminUser() || !sbClient) { toast("Solo el administrador puede gestionar usuarios."); return; }
       const nombre = document.getElementById("usr-nombre").value.trim();
       const rol = document.getElementById("usr-rol").value || "cajero";
       const pin = (document.getElementById("usr-pin").value || "").replace(/\D/g, "").slice(0, 4);
+      const activo = document.getElementById("usr-activo").checked;
       if (!nombre) { toast("Ingresá un nombre."); return; }
       if (pin && pin.length !== 4) { toast("El PIN debe tener 4 dígitos (o dejalo vacío)."); return; }
-      if (staffUsuarios.some((u) => String(u.nombre || "").toLowerCase() === nombre.toLowerCase())) {
-        toast("Ya existe un usuario con ese nombre."); return;
+      if (staffUsuarios.some((u) => u.id !== editingUsrId && String(u.nombre || "").toLowerCase() === nombre.toLowerCase())) {
+        toast("Ya existe otro usuario con ese nombre."); return;
       }
       const btn = e.currentTarget.querySelector('button[type="submit"]');
       await runLocked("form-usuario", btn, "Guardando…", async () => {
-        const { data: uRow, error: dbErr } = await sbClient
-          .from("staff_usuarios")
-          .insert({ owner_id: sbUser.id, nombre, rol, pin, email: null, activo: true })
-          .select()
-          .single();
-        if (dbErr) { toast(`Error al guardar usuario: ${dbErr.message}`); return; }
-        staffUsuarios.push(uRow);
-        document.getElementById("modal-usuario").hidden = true;
-        renderUsuarios();
-        toast(`Usuario ${nombre} agregado ✓`);
+        if (editingUsrId) {
+          const u = staffUsuarios.find((x) => x.id === editingUsrId);
+          if (!u) return;
+          const isMain = String(u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+          const patch = { nombre, rol: isMain ? "admin" : rol, pin, activo: isMain ? true : activo };
+          const { error: dbErr } = await sbClient.from("staff_usuarios").update(patch).eq("id", u.id);
+          if (dbErr) { toast(`Error al actualizar usuario: ${dbErr.message}`); return; }
+          if (u.nombre === activeStaff && nombre !== activeStaff) {
+            activeStaff = nombre;
+            localStorage.setItem(STAFF_KEY, activeStaff);
+          }
+          Object.assign(u, patch);
+          editingUsrId = null;
+          document.getElementById("modal-usuario").hidden = true;
+          updateBadges();
+          renderUsuarios();
+          toast(`Usuario ${nombre} actualizado ✓`);
+        } else {
+          const { data: uRow, error: dbErr } = await sbClient
+            .from("staff_usuarios")
+            .insert({ owner_id: sbUser.id, nombre, rol, pin, email: null, activo })
+            .select()
+            .single();
+          if (dbErr) { toast(`Error al guardar usuario: ${dbErr.message}`); return; }
+          staffUsuarios.push(uRow);
+          document.getElementById("modal-usuario").hidden = true;
+          renderUsuarios();
+          toast(`Usuario ${nombre} agregado ✓`);
+        }
       });
     });
   }
