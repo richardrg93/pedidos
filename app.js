@@ -1224,12 +1224,41 @@
         ${btn ? `<div class="tanda-actions">${btn}</div>` : ""}
       </div>`;
     };
+    const renderEntregaStepHtml = () => {
+      if (isGuest) return "";
+      const allReady = all.length > 0 && all.every((i) => i.estado_cocina === "listo" || i.estado_cocina === "entregado");
+      const isEnvio = tipo === "envio";
+      const isRetiro = tipo === "retiro";
+      const done = pedEstado === "entregado";
+      const enviando = isEnvio && pedEstado === "enviando";
+      const lbl = isRetiro ? "Retiro en local" : isEnvio ? "Envío" : "Entrega en mesa";
+      const stLbl = done ? (isRetiro ? "Retirado" : "Entregado") : enviando ? "Enviando" : allReady ? (isRetiro ? "Falta retirar" : "Falta entregar") : "En espera";
+      const stCls = done ? "ok" : (enviando || allReady) ? "warn" : "neutral";
+      const stepNum = done ? 4 : enviando ? 3 : allReady ? 2 : 1;
+      const steps = isEnvio
+        ? [[1, "Preparando"], [2, "Listo"], [3, "Enviando"], [4, "Entregado"]]
+        : [[1, "Preparando"], [2, "Listo"], [4, isRetiro ? "Retirado" : "Entregado"]];
+      const clsGrid = isEnvio ? "tl-4" : "tl-3";
+      return `<div class="tanda-block" style="margin-top:8px">
+        <div class="tanda-head">
+          <span class="tanda-title">${lbl}</span>
+          <span class="pill ${stCls}">${stLbl}</span>
+        </div>
+        <div class="tl ${clsGrid}">${steps.map(([n, t], idx) => {
+          const orderN = isEnvio ? n : (idx === 0 ? 1 : idx === 1 ? 2 : 4);
+          const isDone = orderN < stepNum || done;
+          const isAct = !done && orderN === stepNum;
+          const c = isDone ? "done" : isAct ? `active ${orderN === 2 ? "warn" : orderN === 3 ? "prep" : "ok"}` : "";
+          return `<div class="tl-step ${c}"><span class="tl-dot">${isDone ? "✓" : idx + 1}</span><span class="tl-lbl">${t}</span></div>`;
+        }).join("")}</div>
+      </div>`;
+    };
     if (tandas.length <= 1) {
       const tn = tandas[0] || 1;
       const cocinaItems = all.filter((i) => (i.destino || "cocina") !== "barra");
       const barraItems = all.filter((i) => (i.destino || "cocina") === "barra");
       if (!isGuest && cocinaItems.length > 0 && barraItems.length > 0) {
-        return `${renderSplitGroup(tn, "Cocina", cocinaItems, false)}${renderSplitGroup(tn, "Barra · Bebidas", barraItems, true)}`;
+        return `${renderSplitGroup(tn, "Cocina", cocinaItems, false)}${renderSplitGroup(tn, "Barra · Bebidas", barraItems, true)}${renderEntregaStepHtml()}`;
       }
       return `${buildTimelineHtml(all, tipo, pedEstado)}<div class="comanda-items">${all.map(renderLine).join("")}</div>`;
     }
@@ -1257,7 +1286,7 @@
           ${barBtn ? `<div class="tanda-actions">${barBtn}</div>` : ""}
         </div>`;
       })
-      .join("");
+      .join("") + (!isGuest ? renderEntregaStepHtml() : "");
   };
 
   // Helper: ¿este pedido pertenece al turno / día actual?
