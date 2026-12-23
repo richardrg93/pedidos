@@ -1288,7 +1288,7 @@
             ${envioBtn}
             ${canEditFull ? `<button type="button" class="act-btn" data-edit-ped="${esc(p.id)}" title="Editar pedido pendiente">✎</button>` : ""}
             ${!p.pagado && p.tipo !== "mesa" ? `<button type="button" class="btn btn-sm" data-edit-hora="${esc(p.id)}">✎ Hora</button>` : ""}
-            ${!p.pagado ? `<button type="button" class="btn btn-sm" data-add-to-ped="${esc(p.id)}">+ Agregar</button>` : ""}
+            ${!p.pagado && !canEditFull ? `<button type="button" class="btn btn-sm" data-add-to-ped="${esc(p.id)}">+ Agregar</button>` : ""}
             ${!p.pagado ? `<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>` : ""}
             <button type="button" class="btn btn-sm" data-ver-comanda="${esc(p.id)}">Ticket</button>
             ${canDeletePed ? `<button type="button" class="act-btn danger" data-del-ped="${esc(p.id)}" title="Eliminar pedido pendiente">✕</button>` : ""}
