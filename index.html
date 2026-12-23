@@ -172,8 +172,9 @@
           <div class="local-banner" id="local-status-banner" hidden></div>
           <div class="pos-layout">
             <div class="pos-main">
-              <div class="filters-bar">
-                <input type="search" id="pos-search" class="input" placeholder="Buscar plato..." />
+              <div class="filters-bar" style="display:flex;gap:8px;align-items:center">
+                <input type="search" id="pos-search" class="input" placeholder="Buscar plato..." style="flex:1;min-width:0" />
+                <button type="button" class="btn btn-sm btn-primary staff-only" id="btn-open-item-libre" style="white-space:nowrap;flex-shrink:0">+ Ítem libre</button>
               </div>
               <div class="cat-chips" id="pos-cat-chips"></div>
               <div class="menu-grid" id="pos-menu-grid"></div>
@@ -559,6 +560,41 @@
     </div>
   </div>
 
+  <!-- MODAL: Ítem libre / fuera de carta (solo Local) -->
+  <div class="modal-backdrop" id="modal-item-libre" hidden>
+    <div class="modal" style="max-width:410px">
+      <div class="modal-head">
+        <h3>+ Ítem libre</h3>
+        <button class="btn-icon" data-close="modal-item-libre">✕</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <label class="hora-lbl">
+          <span>Nombre / descripción *</span>
+          <input type="text" id="libre-nombre" class="input" placeholder="Ej: Media porción, Extra huevo..." maxlength="80" />
+        </label>
+        <label class="hora-lbl">
+          <span>Precio ($) *</span>
+          <input type="number" id="libre-precio" class="input" placeholder="0" min="0" step="100" inputmode="numeric" />
+        </label>
+        <label class="hora-lbl">
+          <span>Destino</span>
+          <select id="libre-destino" class="input">
+            <option value="cocina">Cocina (Comida)</option>
+            <option value="barra">Barra (Bebida)</option>
+          </select>
+        </label>
+        <label class="hora-lbl">
+          <span>Nota (opcional)</span>
+          <input type="text" id="libre-nota" class="input" placeholder="Aclaración para cocina/barra" maxlength="120" />
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="modal-item-libre">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-libre-add">Agregar a la orden</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Personalizar producto (sacar ingredientes + nota por plato) -->
   <div class="modal-backdrop" id="modal-personalizar" hidden>
     <div class="modal" style="max-width:440px">
@@ -570,6 +606,16 @@
         <button class="btn-icon" data-close="modal-personalizar">✕</button>
       </div>
       <img id="pers-img" class="pers-img" alt="" hidden />
+      <div id="pers-half-wrap" class="staff-only" hidden style="margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:#F8FAFC">
+        <label class="pers-opt-row" style="font-weight:800;margin:0">
+          <span>🍕 Pizza mitad y mitad</span>
+          <input type="checkbox" id="pers-half-chk" />
+        </label>
+        <div id="pers-half-pick" hidden style="margin-top:8px">
+          <select id="pers-half-sel" class="input"></select>
+          <div id="pers-half-price" style="font-size:0.8rem;color:var(--muted);margin-top:4px;font-weight:700"></div>
+        </div>
+      </div>
       <div class="pers-sec-title" id="pers-opts-title">¿Querés sacar algún ingrediente?</div>
       <div class="pers-opts-list" id="pers-opts-list"></div>
       <label class="hora-lbl" style="margin-top:10px">
@@ -752,6 +798,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=127"></script>
+  <script src="/app.js?v=128"></script>
 </body>
 </html>

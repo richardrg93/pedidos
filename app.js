@@ -558,7 +558,10 @@
   const sortCats = (arr) => arr.slice().sort((a, b) => Number(a.orden ?? 0) - Number(b.orden ?? 0) || String(a.nombre || "").localeCompare(String(b.nombre || "")));
   const getTopCats = () => sortCats(state.categorias.filter((c) => !c.parent_id));
   const getSubCats = (parentId) => sortCats(state.categorias.filter((c) => c.parent_id === parentId));
-  const prodDestinoOf = (prodId) => {
+  const prodDestinoOf = (prodId, itObj = null) => {
+    if (itObj?.destinoCustom) return itObj.destinoCustom;
+    const cIt = cart.find((x) => x.producto_id === prodId && x.destinoCustom);
+    if (cIt) return cIt.destinoCustom;
     const p = state.productos.find((x) => x.id === prodId);
     return p ? catDestinoOf(p.categoria_id) : "cocina";
   };
@@ -587,6 +590,8 @@
     return `${prefix} ${raw}`;
   };
   const itemNotaBucket = (prodId) => {
+    const cIt = cart.find((x) => x.producto_id === prodId && x.destinoCustom);
+    if (cIt) return cIt.destinoCustom === "barra" ? "bebida" : "comida";
     const p = state.productos.find((x) => x.id === prodId);
     if (!p) return "comida";
     const cName = catNameOf(p.categoria_id).toLowerCase();
@@ -3034,6 +3039,35 @@
         titleEl.hidden = true;
         listEl.innerHTML = "";
       }
+      const halfWrap = document.getElementById("pers-half-wrap");
+      const halfChk = document.getElementById("pers-half-chk");
+      const halfPick = document.getElementById("pers-half-pick");
+      const halfSel = document.getElementById("pers-half-sel");
+      const halfPriceEl = document.getElementById("pers-half-price");
+      const isPizza = !IS_GUEST_MODE && catNameOf(p.categoria_id).toLowerCase().includes("pizza");
+      if (halfWrap && halfChk && halfPick && halfSel) {
+        if (isPizza) {
+          const otherPizzas = state.productos.filter((x) => x.id !== p.id && x.disponible && Number(x.precio || 0) > 0 && catNameOf(x.categoria_id).toLowerCase().includes("pizza"));
+          halfWrap.hidden = otherPizzas.length === 0;
+          halfChk.checked = false;
+          halfPick.hidden = true;
+          halfSel.innerHTML = otherPizzas.map((x) => `<option value="${esc(x.id)}">${esc(x.nombre)} (${fmtARS(x.precio)})</option>`).join("");
+          const updHalf = () => {
+            const p2 = otherPizzas.find((x) => x.id === halfSel.value);
+            if (p2 && halfPriceEl) {
+              const avg = Math.round(((Number(p.precio || 0) + Number(p2.precio || 0)) / 2) * 100) / 100;
+              halfPriceEl.textContent = `½ ${fmtARS(Number(p.precio || 0) / 2)} + ½ ${fmtARS(Number(p2.precio || 0) / 2)} = ${fmtARS(avg)}`;
+            }
+          };
+          halfSel.onchange = updHalf;
+          halfChk.onchange = () => { halfPick.hidden = !halfChk.checked; if (halfChk.checked) updHalf(); };
+          updHalf();
+        } else {
+          halfWrap.hidden = true;
+          halfChk.checked = false;
+          halfPick.hidden = true;
+        }
+      }
       document.getElementById("pers-nota").value = "";
       document.getElementById("modal-personalizar").hidden = false;
       pushNavState("modal");
@@ -3059,7 +3093,7 @@
         openHeladoModal(p);
         return;
       }
-      if (catDestinoOf(p.categoria_id) === "cocina" && String(p.descripcion || "").trim()) {
+      if (catDestinoOf(p.categoria_id) === "cocina" && (String(p.descripcion || "").trim() || (!IS_GUEST_MODE && catNameOf(p.categoria_id).toLowerCase().includes("pizza")))) {
         openPersonalizarModal(p);
         return;
       }
@@ -3729,19 +3763,56 @@
     document.getElementById("modal-wa-cliente").hidden = true;
   });
 
-  // Confirmar personalización de plato (ingredientes quitados + nota por plato)
+  // Confirmar personalización de plato (ingredientes quitados + pizza mitad y mitad + nota por plato)
   document.getElementById("btn-pers-add")?.addEventListener("click", () => {
     if (!persProd) return;
     const quitados = [...document.querySelectorAll("#pers-opts-list [data-pers-ing]:checked")].map((el) => `Sin ${el.dataset.persIng}`);
     const extraNota = (document.getElementById("pers-nota")?.value || "").trim();
+    const halfChk = document.getElementById("pers-half-chk");
+    const halfSel = document.getElementById("pers-half-sel");
+    let itemName = persProd.nombre;
+    let itemPrice = persProd.precio;
+    let halfId = "";
+    if (!IS_GUEST_MODE && halfChk?.checked && halfSel?.value) {
+      const p2 = state.productos.find((x) => x.id === halfSel.value);
+      if (p2) {
+        itemName = `½ ${persProd.nombre} / ½ ${p2.nombre}`;
+        itemPrice = Math.round(((Number(persProd.precio || 0) + Number(p2.precio || 0)) / 2) * 100) / 100;
+        halfId = `__half_${p2.id}`;
+      }
+    }
     const nota = [...quitados, extraNota].filter(Boolean).join(" · ");
-    const cartKey = nota ? `${persProd.id}__${nota}` : persProd.id;
+    const cartKey = `${persProd.id}${halfId}${nota ? `__${nota}` : ""}`;
     const ex = cart.find((c) => c.cartKey === cartKey);
     if (ex) ex.cantidad += 1;
-    else cart.push({ cartKey, producto_id: persProd.id, nombre: persProd.nombre, precio: persProd.precio, cantidad: 1, nota });
+    else cart.push({ cartKey, producto_id: persProd.id, nombre: itemName, precio: itemPrice, cantidad: 1, nota });
     document.getElementById("modal-personalizar").hidden = true;
     renderPos();
-    toast(`${persProd.nombre} agregado ✓`);
+    toast(`${itemName} agregado ✓`);
+  });
+
+  // Ítem libre / fuera de carta (solo Local)
+  document.getElementById("btn-open-item-libre")?.addEventListener("click", () => {
+    document.getElementById("libre-nombre").value = "";
+    document.getElementById("libre-precio").value = "";
+    document.getElementById("libre-destino").value = "cocina";
+    document.getElementById("libre-nota").value = "";
+    document.getElementById("modal-item-libre").hidden = false;
+    pushNavState("modal");
+    setTimeout(() => document.getElementById("libre-nombre")?.focus(), 60);
+  });
+  document.getElementById("btn-libre-add")?.addEventListener("click", () => {
+    const nombre = (document.getElementById("libre-nombre")?.value || "").trim();
+    const precio = Number(document.getElementById("libre-precio")?.value || 0);
+    const destinoCustom = document.getElementById("libre-destino")?.value === "barra" ? "barra" : "cocina";
+    const nota = (document.getElementById("libre-nota")?.value || "").trim();
+    if (!nombre) { toast("Ingresá un nombre para el ítem."); return; }
+    if (Number.isNaN(precio) || precio < 0) { toast("Ingresá un precio válido."); return; }
+    const libreId = `libre_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    cart.push({ cartKey: libreId, producto_id: libreId, nombre, precio, cantidad: 1, nota, isCustom: true, destinoCustom });
+    document.getElementById("modal-item-libre").hidden = true;
+    renderPos();
+    toast(`${nombre} agregado ✓`);
   });
 
   // Confirmar gustos de helado
