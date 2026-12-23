@@ -389,14 +389,29 @@
     const p = state.productos.find((x) => x.id === prodId);
     return p ? catDestinoOf(p.categoria_id) : "cocina";
   };
-  const prodCatLabelOf = (it) => {
+  const CAT_SINGULAR = {
+    "pizzas": "Pizza",
+    "hamburguesas": "Hamburguesa",
+    "milanesas xxl": "Milanesa XXL",
+    "empanadas": "Empanada",
+    "papas fritas": "Papas",
+    "postres": "Postre",
+  };
+  const fullItemName = (it) => {
+    const raw = String(it?.nombre || "").trim();
+    if (!raw) return "";
     const p = it.producto_id
       ? state.productos.find((x) => x.id === it.producto_id)
-      : state.productos.find((x) => x.nombre === it.nombre);
-    if (!p) return "";
+      : state.productos.find((x) => x.nombre === raw);
+    if (!p) return raw;
     const c = state.categorias.find((x) => x.id === p.categoria_id);
-    if (!c) return "";
-    return c.nombre.replace(/Hamburguesas/i, "Hamb.").replace(/Milanesas XXL/i, "Mila XXL").replace(/Papas Fritas/i, "Papas");
+    if (!c) return raw;
+    const prefix = CAT_SINGULAR[String(c.nombre || "").toLowerCase()];
+    if (!prefix) return raw;
+    const low = raw.toLowerCase();
+    const prefBase = prefix.split(" ")[0].toLowerCase();
+    if (low.includes(prefBase)) return raw;
+    return `${prefix} ${raw}`;
   };
   const itemNotaBucket = (prodId) => {
     const p = state.productos.find((x) => x.id === prodId);
@@ -503,7 +518,7 @@
       p.tipo === "envio" && p.mesa_o_dir && p.mesa_o_dir !== p.cliente ? `Dirección: ${p.mesa_o_dir}` : null,
       p.creado_por ? `Tomó: ${p.creado_por}` : null,
       `------------------------------`,
-      ...items.map((it) => `${it.cantidad}x ${it.nombre}  (${fmtARS(Number(it.precio) * Number(it.cantidad))})${it.nota ? `\n   ↳ ${it.nota}` : ""}`),
+      ...items.map((it) => `${it.cantidad}x ${fullItemName(it)}  (${fmtARS(Number(it.precio) * Number(it.cantidad))})${it.nota ? `\n   ↳ ${it.nota}` : ""}`),
       `------------------------------`,
       p.nota ? `NOTA: ${p.nota}` : null,
       `TOTAL: ${fmtARS(p.total)}`,
@@ -659,7 +674,7 @@
 
     const renderCartRow = (it) => `<div class="cart-row">
               <div class="cart-row-main">
-                <div class="cart-row-name">${esc(it.nombre)}</div>
+                <div class="cart-row-name">${esc(fullItemName(it))}</div>
                 ${it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : ""}
                 <div class="cart-row-price money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</div>
               </div>
@@ -765,7 +780,7 @@
         ${getHoraBannerHtml(p, t.estado === "listo" || t.estado === "entregado")}
         ${dirBannerHtml(p)}
         <div class="comanda-items">
-          ${t.items.map((it) => { const cl = prodCatLabelOf(it); return `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${cl ? `<span class="com-cat-tag">${esc(cl)}</span>` : ""}${it.nota ? `<span class="item-subnota" style="color:#92400E">${esc(it.nota)}</span>` : ""}</span></div>`; }).join("")}
+          ${t.items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(fullItemName(it))}${it.nota ? `<span class="item-subnota" style="color:#92400E">${esc(it.nota)}</span>` : ""}</span></div>`).join("")}
         </div>
         ${t.tanda === 1 ? renderNotasHtml(p.nota, "cocina") : ""}
         ${nextBtn ? `<div class="comanda-actions">${nextBtn}</div>` : ""}
@@ -929,7 +944,7 @@
       const tagBarra = !isGuest && (it.destino || "cocina") === "barra" ? ` <span class="pill neutral" style="font-size:10px;padding:1px 6px">Barra</span>` : "";
       const nota = it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : "";
       const priceCls = isGuest ? "money" : "money comanda-item-price";
-      return `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${tagBarra}${nota}</span><span class="${priceCls}">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`;
+      return `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(fullItemName(it))}${tagBarra}${nota}</span><span class="${priceCls}">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`;
     };
     if (tandas.length <= 1) {
       return `${buildTimelineHtml(all, tipo, pedEstado)}<div class="comanda-items">${all.map(renderLine).join("")}</div>`;
