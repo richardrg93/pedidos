@@ -347,6 +347,7 @@ body[data-role="cliente"] .admin-only { display: none !important; }
 body[data-role="mesero"] [data-del-ped] { display: none !important; }
 /* Solo el operador con rol admin (Richard) puede eliminar pedidos */
 body:not([data-staff-rol="admin"]) [data-del-ped] { display: none !important; }
+body[data-role="mesero"] #cta-summary-bar,
 body[data-role="mesero"] .nav-item[data-view="carta"],
 body[data-role="mesero"] .nav-item[data-view="resumen"],
 body[data-role="mesero"] .bn-item[data-view="carta"],
