@@ -597,9 +597,13 @@
       const descHtml = IS_GUEST_MODE && p.descripcion ? `<div class="dish-desc">${esc(p.descripcion)}</div>` : "";
       const catHtml = q ? `<div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>` : "";
       const bucket = itemNotaBucket(p.id);
-      const showImg = IS_GUEST_MODE && (Boolean(p.imagen_url) || bucket === "comida" || bucket === "postre");
+      const isInfusion = catNameOf(p.categoria_id).toLowerCase().includes("infusion");
+      const showImg = IS_GUEST_MODE && !isInfusion && (Boolean(p.imagen_url) || bucket === "comida" || bucket === "postre");
       const imgSrc = p.imagen_url || defaultImgFor(p);
-      const imgHtml = showImg ? `<img class="dish-img" src="${esc(imgSrc)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='/img/no-image.svg'" />` : "";
+      const isCatDefaultImg = !p.imagen_url && Boolean(CAT_DEFAULT_IMG[catNameOf(p.categoria_id).toLowerCase()]);
+      const imgHtml = showImg
+        ? `<div class="dish-img-wrap"><img class="dish-img" src="${esc(imgSrc)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='/img/no-image.svg'" />${isCatDefaultImg ? `<span class="dish-img-tag">Foto sin imagen</span>` : ""}</div>`
+        : "";
       if (!hasPrice) {
         return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} no-price" disabled aria-disabled="true">
           ${imgHtml}
