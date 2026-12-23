@@ -1013,13 +1013,26 @@
       .join("");
   };
 
-  // Render Cuentas (TODO lo consumido acumulado: comida + bebidas + todas las tandas)
+  // Helper: ¿este pedido pertenece al turno / día actual?
+  const isPedidoInCurrentTurno = (p) => {
+    const openC = getOpenCaja();
+    if (openC) {
+      return p.caja_id === openC.id || (!p.caja_id && p.created_at >= openC.abierta_at);
+    }
+    const today = todayIso();
+    return !p.caja_id && String(p.created_at || "").slice(0, 10) === today;
+  };
+
+  // Render Cuentas (TODO lo consumido acumulado del TURNO ACTUAL — nunca mezcla cobrados de cierres anteriores)
   const renderCuentas = () => {
     const grid = document.getElementById("cuentas-grid");
     if (!grid) return;
-    const valid = state.pedidos.filter((p) => p.estado !== "cancelado");
-    const abiertas = valid.filter((p) => !p.pagado);
-    const cobradas = valid.filter((p) => p.pagado);
+    const allValid = state.pedidos.filter((p) => p.estado !== "cancelado");
+    // Sin cobrar: todos los pendientes (turno actual + si quedó alguno pendiente de un turno anterior)
+    const abiertas = allValid.filter((p) => !p.pagado);
+    // Cobradas: SOLO las del turno actual (no mezclar con cajas cerradas!)
+    const cobradas = allValid.filter((p) => p.pagado && isPedidoInCurrentTurno(p));
+    const valid = allValid.filter((p) => !p.pagado || isPedidoInCurrentTurno(p));
 
     const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
     setCnt("cta-cnt-abiertas", abiertas.length);
@@ -1318,6 +1331,28 @@
       ? prodList.map((pr) => `<div class="cjd-row"><span><strong>${pr.qty}x</strong> ${esc(pr.nombre)}</span><strong class="money">${fmtARS(pr.total)}</strong></div>`).join("")
       : `<div style="font-size:12.5px;color:var(--muted)">Sin productos registrados en esta caja.</div>`;
 
+    const detallePedidosHtml = peds.length
+      ? peds
+          .slice()
+          .sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0))
+          .map((p) => {
+            const pIts = items.filter((i) => i.pedido_id === p.id);
+            const itLine = pIts.map((i) => `${i.cantidad}x ${esc(fullItemName(i))}`).join(", ");
+            const pBadge = p.pagado
+              ? `<span class="pill ok" style="font-size:10px;padding:1px 6px">${pmLabel(p.medio_pago)}</span>`
+              : `<span class="pill warn" style="font-size:10px;padding:1px 6px">Falta cobrar</span>`;
+            return `<div class="cjd-row" style="flex-direction:column;align-items:stretch;gap:3px;padding:8px 0">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <span style="font-weight:800;color:var(--navy)">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")} ${pBadge}</span>
+                <strong class="money">${fmtARS(p.total)}</strong>
+              </div>
+              <div style="font-size:11.5px;color:var(--muted)">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}</div>
+              ${itLine ? `<div style="font-size:11.5px;color:var(--text)">${itLine}</div>` : ""}
+            </div>`;
+          })
+          .join("")
+      : `<div style="font-size:12.5px;color:var(--muted)">Sin pedidos en esta caja.</div>`;
+
     const pendHtml = pendPeds.length
       ? pendPeds.map((p) => `<div class="cjd-row">
           <span><strong>#${p.numero}</strong> · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")} (<span class="money">${fmtARS(p.total)}</span>)</span>
@@ -1340,6 +1375,10 @@
       <div>
         <div class="cjd-sec-title">Qué se consumió (${prodList.reduce((s, x) => s + x.qty, 0)} ítems)</div>
         <div class="cjd-box">${consumoHtml}</div>
+      </div>
+      <div>
+        <div class="cjd-sec-title">Detalle por pedido / cliente (${peds.length})</div>
+        <div class="cjd-box">${detallePedidosHtml}</div>
       </div>
     `;
     document.getElementById("modal-caja-detalle").hidden = false;
