@@ -3140,7 +3140,16 @@
     if (currentView === "comandas") renderComandas();
   }, 8000);
 
-  // Boot + Service Worker + Banner instalar PWA (Cliente y Local)
+  // Boot + Service Worker + Manifest dinámico (2 PWAs separadas: Cliente / naranja vs Admin /admin turquesa)
+  if (IS_STAFF_ROUTE) {
+    document.querySelector('link[rel="manifest"]')?.setAttribute("href", "/manifest-admin.json?v=78");
+    document.querySelector('link[rel="icon"]')?.setAttribute("href", "/icon-admin.svg?v=78");
+    document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", "/icon-admin.svg?v=78");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#2496A7");
+    document.querySelectorAll(".brand-logo, .pwa-ib-icon").forEach((img) => { img.src = "/icon-admin.svg?v=78"; });
+    const ibTitle = document.querySelector(".pwa-ib-text strong");
+    if (ibTitle) ibTitle.textContent = "Instalá Arte-Sano Local";
+  }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   const PWA_DISMISS_KEY = "synaux_pwa_dismiss_v1";
   let deferredInstallPrompt = null;

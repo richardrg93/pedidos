@@ -1,0 +1,17 @@
+{
+  "id": "/admin",
+  "name": "Arte-Sano Local",
+  "short_name": "AS Local",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#153B64",
+  "theme_color": "#2496A7",
+  "icons": [
+    {
+      "src": "/icon-admin.svg?v=78",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

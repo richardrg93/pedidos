@@ -1,13 +1,15 @@
 {
+  "id": "/",
   "name": "Arte-Sano",
   "short_name": "Arte-Sano",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#E86A17",
   "theme_color": "#E86A17",
   "icons": [
     {
-      "src": "icon.svg?v=75",
+      "src": "/icon.svg?v=78",
       "sizes": "any",
       "type": "image/svg+xml"
     }
