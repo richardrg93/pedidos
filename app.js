@@ -321,9 +321,9 @@
     const activos = getKitchenTandas().filter((t) => ["pendiente", "en_cocina"].includes(t.estado)).length;
     document.getElementById("nav-badge-com").textContent = activos;
     const pendNow = getKitchenTandas().filter((t) => t.estado === "pendiente").length;
-    if (lastPendCount !== null && pendNow > lastPendCount && currentRole === "cocina") {
+    if (lastPendCount !== null && pendNow > lastPendCount && !IS_GUEST_MODE) {
       playKitchenBell();
-      toast("🔔 ¡Nuevo pedido pendiente en cocina!");
+      toast("🔔 ¡Nuevo pedido pendiente!");
     }
     lastPendCount = pendNow;
     const abiertas = state.pedidos.filter((p) => !p.pagado && p.estado !== "cancelado").length;
@@ -996,7 +996,7 @@
                 ? ""
                 : `<button type="button" class="btn btn-primary btn-sm" data-set-envio="${esc(p.id)}" data-est="enviando">🚚 Enviar</button>`)
           : "";
-        const canEditFull = isAllPending && currentRole !== "cocina" && currentRole !== "cajero";
+        const canEditFull = isAllPending;
         const canDeletePed = isAllPending && getAssignedStaffRole() === "admin";
         return `<div class="comanda-card ${p.pagado ? "entregado" : (barEst || "en_cocina")}">
           <div class="comanda-head">
@@ -1318,17 +1318,13 @@
       if (navigate) goView("pos");
       return;
     }
-    currentRole = ["mesero", "cocina", "cajero", "encargado"].includes(role) ? role : "encargado";
+    currentRole = ["mesero", "encargado"].includes(role) ? role : "encargado";
     localStorage.setItem(ROLE_KEY, currentRole);
     document.body.dataset.role = currentRole;
     document.querySelectorAll("[data-set-role]").forEach((b) => {
       b.classList.toggle("active", b.dataset.setRole === currentRole);
     });
-    if (navigate) {
-      if (currentRole === "cocina") goView("comandas");
-      else if (currentRole === "cajero") goView("cuentas");
-      else goView("pos");
-    }
+    if (navigate) goView("pos");
   };
 
   // Navigation
@@ -1390,7 +1386,7 @@
       goView(prev, true);
       return;
     }
-    const home = IS_GUEST_MODE ? "pos" : (currentRole === "cocina" ? "comandas" : currentRole === "cajero" ? "cuentas" : "pos");
+    const home = "pos";
     if (currentView !== home) {
       goView(home, true);
       return;
@@ -2990,18 +2986,18 @@
   const btnRefMy = document.getElementById("btn-refresh-my");
   if (btnRefMy) btnRefMy.addEventListener("click", loadMyGuestOrders);
 
-  // Poll automático cada 8s (Cocina: pedidos nuevos · Recordatorios de retiro/envío · Cliente: estado)
+  // Poll automático cada 8s (pedidos nuevos + recordatorios de retiro/envío + estado cliente)
   setInterval(() => {
     if (!sbClient || document.visibilityState !== "visible") return;
     if (IS_GUEST_MODE) { loadMyGuestOrders(); return; }
-    if (sbUser && currentRole === "cocina") loadFromCloud();
+    if (sbUser && currentView === "comandas") loadFromCloud();
     checkHoraReminders();
-    if (currentRole === "cocina") renderComandas();
+    if (currentView === "comandas") renderComandas();
   }, 8000);
 
   // Boot + Service Worker
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-  try { history.replaceState({ synaux: "root", view: IS_GUEST_MODE ? "pos" : currentRole === "cocina" ? "comandas" : "pos" }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
+  try { history.replaceState({ synaux: "root", view: "pos" }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
   applyRole(IS_GUEST_MODE ? "cliente" : currentRole, true);
   renderAll();
   if (IS_GUEST_MODE) {

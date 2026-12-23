@@ -278,7 +278,7 @@ body.privacy-on .money { filter: blur(7px); user-select: none; pointer-events: n
   box-shadow: 0 3px 10px rgba(21, 59, 100, 0.18);
 }
 .role-sticky-lbl { font-size: 11.5px; font-weight: 800; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.04em; }
-.role-sticky-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; flex: 1; max-width: 310px; }
+.role-sticky-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; flex: 1; max-width: 220px; }
 .role-s-btn {
   border: 0;
   background: rgba(255, 255, 255, 0.14);
@@ -343,57 +343,24 @@ body[data-role="cliente"] .hora-row { grid-template-columns: 1fr; }
 body:not([data-admin="1"]) .admin-only,
 body[data-role="cliente"] .admin-only { display: none !important; }
 
-/* Role-specific visibility rules */
-body[data-role="cocina"] .comanda-item-price,
-body[data-role="cocina"] .comanda-total-bar,
-body[data-role="cocina"] [data-cobrar],
-body[data-role="cocina"] [data-add-to-ped],
-body[data-role="cocina"] [data-del-ped],
-body[data-role="cocina"] [data-ver-comanda] { display: none !important; }
-body[data-role="cocina"] .comanda-item-line { font-size: 16.5px; padding: 4px 0; border-bottom: 1px dashed var(--border); }
-body[data-role="cocina"] .comanda-num { font-size: 20px; }
-body[data-role="cocina"] .comanda-note { font-size: 13.5px; }
+/* Role-specific visibility rules (3 roles: mesero, encargado, admin) */
 body[data-role="mesero"] [data-del-ped] { display: none !important; }
 /* Solo el operador con rol admin (Richard) puede eliminar pedidos */
 body:not([data-staff-rol="admin"]) [data-del-ped] { display: none !important; }
-body[data-role="cocina"] .nav-item[data-view="pos"],
-body[data-role="cocina"] .nav-item[data-view="cuentas"],
-body[data-role="cocina"] .nav-item[data-view="carta"],
-body[data-role="cocina"] .nav-item[data-view="resumen"],
-body[data-role="cocina"] .bn-item[data-view="pos"],
-body[data-role="cocina"] .bn-item[data-view="cuentas"],
-body[data-role="cocina"] .bn-item[data-view="carta"],
-body[data-role="cocina"] .bn-item[data-view="resumen"] { display: none !important; }
 body[data-role="mesero"] .nav-item[data-view="carta"],
 body[data-role="mesero"] .nav-item[data-view="resumen"],
 body[data-role="mesero"] .bn-item[data-view="carta"],
 body[data-role="mesero"] .bn-item[data-view="resumen"] { display: none !important; }
-body[data-role="cajero"] .nav-item[data-view="pos"],
-body[data-role="cajero"] .nav-item[data-view="comandas"],
-body[data-role="cajero"] .nav-item[data-view="carta"],
-body[data-role="cajero"] .nav-item[data-view="resumen"],
-body[data-role="cajero"] .bn-item[data-view="pos"],
-body[data-role="cajero"] .bn-item[data-view="comandas"],
-body[data-role="cajero"] .bn-item[data-view="carta"],
-body[data-role="cajero"] .bn-item[data-view="resumen"] { display: none !important; }
 body:not([data-staff-rol="admin"])[data-role="encargado"] .nav-item[data-view="carta"],
 body:not([data-staff-rol="admin"])[data-role="encargado"] .bn-item[data-view="carta"] { display: none !important; }
 /* Usuarios solo visible cuando el operador activo es admin (Richard) */
 body:not([data-staff-rol="admin"]) .admin-only { display: none !important; }
-body[data-role="cocina"] .bottom-nav { grid-template-columns: 1fr; }
-body[data-role="cajero"] .bottom-nav { grid-template-columns: 1fr; }
 body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
 body[data-role="encargado"] .bottom-nav { grid-template-columns: repeat(4, 1fr); }
-/* Mesero, Cocina y Cajero no pueden cambiar a Encargado/Cajero ni ver estado de caja */
+/* Mesero no ve selector de puesto ni estado de caja */
 body[data-staff-rol="mesero"] .role-pill-bar,
 body[data-staff-rol="mesero"] .role-sticky-bar,
-body[data-staff-rol="mesero"] #caja-status-pill,
-body[data-staff-rol="cocina"] .role-pill-bar,
-body[data-staff-rol="cocina"] .role-sticky-bar,
-body[data-staff-rol="cocina"] #caja-status-pill,
-body[data-staff-rol="cajero"] .role-pill-bar,
-body[data-staff-rol="cajero"] .role-sticky-bar,
-body[data-staff-rol="cajero"] #caja-status-pill { display: none !important; }
+body[data-staff-rol="mesero"] #caja-status-pill { display: none !important; }
 
 .content { flex: 1; padding: 20px 22px 36px; max-width: 1260px; width: 100%; margin: 0 auto; }
 .view { display: flex; flex-direction: column; gap: 16px; }
