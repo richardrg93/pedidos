@@ -730,13 +730,13 @@
     if (cntProds) cntProds.textContent = state.productos.length;
     if (cntCats) cntCats.textContent = state.categorias.length;
     const topCats = getTopCats();
-    const isBebidaTopCat = (c) => (c?.nombre || "").toLowerCase().includes("bebida") || c?.destino === "barra";
     const isPostreTopCat = (c) => {
       const n = (c?.nombre || "").toLowerCase();
       return n.includes("postre") || n.includes("helado");
     };
+    const isBebidaTopCat = (c) => !isPostreTopCat(c) && ((c?.nombre || "").toLowerCase().includes("bebida") || c?.destino === "barra");
     const drinkTopCats = topCats.filter(isBebidaTopCat);
-    const postreTopCats = topCats.filter((c) => !isBebidaTopCat(c) && isPostreTopCat(c));
+    const postreTopCats = topCats.filter(isPostreTopCat);
     const otherTopCats = topCats.filter((c) => !isBebidaTopCat(c) && !isPostreTopCat(c));
     const chipsEl = document.getElementById("pos-cat-chips");
     if (IS_GUEST_MODE) {
