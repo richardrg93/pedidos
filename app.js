@@ -1473,6 +1473,7 @@
     document.getElementById("cart-scrim")?.classList.remove("mobile-open");
   };
   const openCartDrawer = () => {
+    if (currentView !== "pos") goView("pos", false);
     document.getElementById("cart-card").classList.add("mobile-open");
     document.getElementById("cart-scrim")?.classList.add("mobile-open");
     pushNavState("cart");
