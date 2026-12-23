@@ -122,7 +122,7 @@ body[data-role="cliente"] .hora-banner { background: rgba(31, 41, 55, 0.07); }
 body[data-role="cliente"] .comanda-card.en_cocina .comanda-head { background: #E86A17; }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: auto; text-size-adjust: auto; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: "Nunito", system-ui, sans-serif; }
 body { min-height: 100vh; }
 [hidden] { display: none !important; }
