@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=69" />
+  <link rel="stylesheet" href="/styles.css?v=70" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -253,18 +253,12 @@
 
         <!-- VISTA 3: CARTA (ABM) -->
         <section class="view" id="view-carta" hidden>
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2>Categorías</h2>
-                <span class="card-desc">Organizá los platos de la carta</span>
-              </div>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-new-cat">+ Categoría</button>
-            </div>
-            <div id="carta-cats-list"></div>
+          <div class="com-tabs" id="carta-tabs">
+            <button type="button" class="com-tab active" data-carta-tab="productos"><span>Productos</span><span class="tab-cnt" id="carta-cnt-prods">0</span></button>
+            <button type="button" class="com-tab" data-carta-tab="categorias"><span>Categorías</span><span class="tab-cnt" id="carta-cnt-cats">0</span></button>
           </div>
 
-          <div class="card">
+          <div class="card" id="carta-panel-prods">
             <div class="card-head">
               <div>
                 <h2>Productos</h2>
@@ -276,6 +270,17 @@
               </div>
             </div>
             <div id="carta-prods-list"></div>
+          </div>
+
+          <div class="card" id="carta-panel-cats" hidden>
+            <div class="card-head">
+              <div>
+                <h2>Categorías</h2>
+                <span class="card-desc">Organizá los platos y subcategorías de la carta</span>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-new-cat">+ Categoría</button>
+            </div>
+            <div id="carta-cats-list"></div>
           </div>
         </section>
 
@@ -349,7 +354,7 @@
         <span><strong>Arte-Sano</strong> · Creado por <strong>Synaux</strong></span>
         <span style="display:inline-flex;align-items:center;gap:12px">
           <a href="/admin" class="cliente-only foot-admin-link" hidden>Acceso local</a>
-          <span>v69</span>
+          <span>v70</span>
         </span>
       </footer>
     </div>
@@ -630,6 +635,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=69"></script>
+  <script src="/app.js?v=70"></script>
 </body>
 </html>

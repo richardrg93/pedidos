@@ -535,6 +535,10 @@
   // Render POS (Nuevo pedido) — con soporte de Categoría -> Subcategoría
   const renderPos = () => {
     const q = (document.getElementById("pos-search").value || "").trim().toLowerCase();
+    const cntProds = document.getElementById("carta-cnt-prods");
+    const cntCats = document.getElementById("carta-cnt-cats");
+    if (cntProds) cntProds.textContent = state.productos.length;
+    if (cntCats) cntCats.textContent = state.categorias.length;
     const topCats = getTopCats();
     const chipsEl = document.getElementById("pos-cat-chips");
     chipsEl.innerHTML =
@@ -1031,6 +1035,10 @@
 
   // Render Carta (ABM) — con soporte de Categoría -> Subcategoría
   const renderCarta = () => {
+    const cntProds = document.getElementById("carta-cnt-prods");
+    const cntCats = document.getElementById("carta-cnt-cats");
+    if (cntProds) cntProds.textContent = state.productos.length;
+    if (cntCats) cntCats.textContent = state.categorias.length;
     const topCats = getTopCats();
     const catsEl = document.getElementById("carta-cats-list");
     const renderCatRow = (c, isSub = false) => {
@@ -2043,6 +2051,15 @@
       renderAll();
       document.getElementById("modal-caja-detalle").hidden = true;
       toast(`Pedido #${p.numero} pasado a la caja de hoy ✓`);
+      return;
+    }
+
+    const cartaTabBtn = e.target.closest("[data-carta-tab]");
+    if (cartaTabBtn) {
+      const tab = cartaTabBtn.dataset.cartaTab;
+      document.querySelectorAll("#carta-tabs button").forEach((x) => x.classList.toggle("active", x === cartaTabBtn));
+      document.getElementById("carta-panel-prods").hidden = tab !== "productos";
+      document.getElementById("carta-panel-cats").hidden = tab !== "categorias";
       return;
     }
 
