@@ -915,7 +915,7 @@
         const estLbl = est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "En preparación" : "Listo";
         const estCls = est === "pendiente" ? "warn" : est === "en_cocina" ? "info" : "ok";
         const onlyBarra = tItems.every((i) => (i.destino || "cocina") === "barra");
-        const barBtn = !isGuest && !pagado && onlyBarra
+        const barBtn = !isGuest && onlyBarra
           ? (est === "pendiente"
               ? `<button type="button" class="btn btn-primary btn-sm" data-set-barra-tanda="${esc(pedId)}__${tn}" data-est="en_cocina">Preparar</button>`
               : est === "en_cocina"
@@ -952,7 +952,7 @@
         const items = state.items.filter((i) => i.pedido_id === p.id);
         const onlyBarra = items.length > 0 && items.every((i) => (i.destino || "cocina") === "barra");
         const barEst = onlyBarra ? getPedidoProgressEst(items) : null;
-        const barActionBtn = !p.pagado && onlyBarra
+        const barActionBtn = onlyBarra && new Set(items.map((i) => Number(i.tanda || 1))).size <= 1
           ? (barEst === "pendiente"
               ? `<button type="button" class="btn btn-primary btn-sm" data-set-barra-est="${esc(p.id)}" data-est="en_cocina">Preparar</button>`
               : barEst === "en_cocina"
