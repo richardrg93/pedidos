@@ -303,14 +303,17 @@
     document.querySelectorAll(".admin-only").forEach((el) => { el.hidden = !isAdm || IS_GUEST_MODE; });
     const opLbl = document.getElementById("top-op-lbl");
     if (opLbl) opLbl.textContent = activeStaff || "Richard";
+    const authBtn = document.getElementById("btn-auth-modal");
     if (sbUser) {
       pill.textContent = "Conectado · Nube";
       authLbl.textContent = sbUser.email.split("@")[0];
+      if (authBtn) { authBtn.classList.add("cloud-on"); authBtn.classList.remove("cloud-off"); }
       banner.hidden = true;
       if (logoutBtn) logoutBtn.hidden = false;
     } else {
       pill.textContent = "Sin sesión";
       authLbl.textContent = "Iniciar sesión";
+      if (authBtn) { authBtn.classList.add("cloud-off"); authBtn.classList.remove("cloud-on"); }
       banner.hidden = IS_GUEST_MODE;
       if (logoutBtn) logoutBtn.hidden = true;
     }
@@ -382,6 +385,78 @@
   const prodDestinoOf = (prodId) => {
     const p = state.productos.find((x) => x.id === prodId);
     return p ? catDestinoOf(p.categoria_id) : "cocina";
+  };
+  const prodCatLabelOf = (it) => {
+    const p = it.producto_id
+      ? state.productos.find((x) => x.id === it.producto_id)
+      : state.productos.find((x) => x.nombre === it.nombre);
+    if (!p) return "";
+    const c = state.categorias.find((x) => x.id === p.categoria_id);
+    if (!c) return "";
+    return c.nombre.replace(/Hamburguesas/i, "Hamb.").replace(/Milanesas XXL/i, "Mila XXL").replace(/Papas Fritas/i, "Papas");
+  };
+  const itemNotaBucket = (prodId) => {
+    const p = state.productos.find((x) => x.id === prodId);
+    if (!p) return "comida";
+    const cName = catNameOf(p.categoria_id).toLowerCase();
+    if (cName.includes("postre") || cName.includes("helado")) return "postre";
+    return catDestinoOf(p.categoria_id) === "barra" ? "bebida" : "comida";
+  };
+  const collectCartNotas = () => {
+    const nc = (document.getElementById("cart-nota-comida")?.value || "").trim();
+    const nb = (document.getElementById("cart-nota-bebida")?.value || "").trim();
+    const np = (document.getElementById("cart-nota-postre")?.value || "").trim();
+    return [
+      nc ? `Comida: ${nc}` : "",
+      nb ? `Bebida: ${nb}` : "",
+      np ? `Postre: ${np}` : "",
+    ].filter(Boolean).join(" | ");
+  };
+  const clearCartNotas = () => {
+    ["cart-nota-comida", "cart-nota-bebida", "cart-nota-postre"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+  };
+  const parseNotas = (notaStr) => {
+    const res = { comida: "", bebida: "", postre: "", general: "" };
+    const raw = String(notaStr || "").trim();
+    if (!raw) return res;
+    if (!/(^|\|\s*)(Comida|Bebida|Postre):/i.test(raw)) {
+      res.general = raw;
+      return res;
+    }
+    raw.split(/\s*\|\s*/).forEach((part) => {
+      const m = part.match(/^(Comida|Bebida|Postre):\s*(.+)$/i);
+      if (m) res[m[1].toLowerCase()] = m[2].trim();
+      else if (part.trim()) res.general = (res.general ? res.general + " · " : "") + part.trim();
+    });
+    return res;
+  };
+  const renderNotasHtml = (notaStr, scope = "all") => {
+    const n = parseNotas(notaStr);
+    const out = [];
+    if (scope === "cocina") {
+      if (n.comida) out.push(`Nota comida: ${esc(n.comida)}`);
+      if (n.general) out.push(`Nota: ${esc(n.general)}`);
+    } else {
+      if (n.comida) out.push(`Comida: ${esc(n.comida)}`);
+      if (n.bebida) out.push(`Bebida: ${esc(n.bebida)}`);
+      if (n.postre) out.push(`Postre: ${esc(n.postre)}`);
+      if (n.general) out.push(`Nota: ${esc(n.general)}`);
+    }
+    return out.length ? `<div class="comanda-note">${out.join(" · ")}</div>` : "";
+  };
+  const fmtElapsed = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const mins = Math.max(0, Math.floor((Date.now() - d.getTime()) / 60000));
+    if (mins < 1) return "ahora";
+    if (mins < 60) return `hace ${mins} min`;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m ? `hace ${h}h ${m}m` : `hace ${h}h`;
   };
 
   // Helper: agrupar ítems de cocina (comida) por pedido + tanda
@@ -592,6 +667,13 @@
     document.getElementById("mob-cart-count").textContent = String(count);
     document.getElementById("mob-cart-total").textContent = fmtARS(total);
     document.getElementById("mobile-cart-bar").classList.toggle("has-items", count > 0);
+    const buckets = new Set(cart.map((it) => itemNotaBucket(it.producto_id)));
+    const ncEl = document.getElementById("cart-nota-comida");
+    const nbEl = document.getElementById("cart-nota-bebida");
+    const npEl = document.getElementById("cart-nota-postre");
+    if (ncEl) ncEl.hidden = !buckets.has("comida");
+    if (nbEl) nbEl.hidden = !buckets.has("bebida");
+    if (npEl) npEl.hidden = !buckets.has("postre");
     const bnBadge = document.getElementById("bn-cart-badge");
     if (bnBadge) {
       bnBadge.textContent = String(count);
@@ -648,20 +730,21 @@
           : t.estado === "en_cocina"
             ? `<button type="button" class="btn btn-ok btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="listo">Listo ✓</button>`
             : "";
+      const elapsedTxt = fmtElapsed(p.created_at) || ESTADO_LBL[t.estado] || t.estado;
       return `<div class="comanda-card ${esc(t.estado)}">
         <div class="comanda-head">
           <div>
             <div class="comanda-num">#${p.numero}${t.tanda > 1 ? ` · Tanda ${t.tanda}` : ""} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Pedido")}</div>
             <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}${t.tanda > 1 ? " · Agregado" : ""}</div>
           </div>
-          <span class="pill ${ESTADO_PILL[t.estado] || "neutral"}">${ESTADO_LBL[t.estado] || t.estado}</span>
+          <span class="pill ${ESTADO_PILL[t.estado] || "neutral"}">${elapsedTxt}</span>
         </div>
         ${getHoraBannerHtml(p, t.estado === "listo" || t.estado === "entregado")}
         ${dirBannerHtml(p)}
         <div class="comanda-items">
-          ${t.items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span></div>`).join("")}
+          ${t.items.map((it) => { const cl = prodCatLabelOf(it); return `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${cl ? `<span class="com-cat-tag">${esc(cl)}</span>` : ""}</span></div>`; }).join("")}
         </div>
-        ${p.nota && t.tanda === 1 ? `<div class="comanda-note">Nota: ${esc(p.nota)}</div>` : ""}
+        ${t.tanda === 1 ? renderNotasHtml(p.nota, "cocina") : ""}
         ${nextBtn ? `<div class="comanda-actions">${nextBtn}</div>` : ""}
       </div>`;
     };
@@ -886,7 +969,7 @@
           ${getHoraBannerHtml(p, p.pagado)}
           ${dirBannerHtml(p)}
           ${buildAccountBodyHtml(items, { isGuest: false, pedId: p.id, pagado: p.pagado })}
-          ${p.nota ? `<div class="comanda-note">Nota: ${esc(p.nota)}</div>` : ""}
+          ${renderNotasHtml(p.nota, "all")}
           <div class="comanda-total-bar">
             <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `Pagado (${pmLabel(p.medio_pago)})` : "Sin cobrar"}</span>
             <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
@@ -1410,7 +1493,7 @@
       if (IS_GUEST_MODE) {
         if (!sbClient) { toast("Sin conexión al servidor."); return; }
         const cliente = document.getElementById("cart-cliente").value.trim();
-        const nota = document.getElementById("cart-nota").value.trim();
+        const nota = collectCartNotas();
         const direccion = cartTipo === "envio" ? (document.getElementById("cart-direccion")?.value.trim() || "") : "";
         const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
         const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad, nota: it.nota || "" }));
@@ -1441,7 +1524,7 @@
           }
         } catch (_) {}
         cart = [];
-        document.getElementById("cart-nota").value = "";
+        clearCartNotas();
         const dInp = document.getElementById("cart-direccion");
         if (dInp) dInp.value = "";
         const hEl = document.getElementById("cart-hora");
@@ -1457,7 +1540,7 @@
       const cliente = document.getElementById("cart-cliente").value.trim();
       const direccion = cartTipo === "envio" ? (document.getElementById("cart-direccion")?.value.trim() || "") : "";
       const mesa_o_dir = cartTipo === "envio" ? direccion : cliente;
-      const nota = document.getElementById("cart-nota").value.trim();
+      const nota = collectCartNotas();
       const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
       const aviso_min = Math.max(5, Math.min(180, parseInt(document.getElementById("cart-aviso")?.value || "30", 10) || 30));
       const total = cart.reduce((s, it) => s + Number(it.precio) * Number(it.cantidad), 0);
@@ -1528,7 +1611,7 @@
       state.items.push(...newItems);
       cart = [];
       document.getElementById("cart-cliente").value = "";
-      document.getElementById("cart-nota").value = "";
+      clearCartNotas();
       const dInp = document.getElementById("cart-direccion");
       if (dInp) dInp.value = "";
       const hEl = document.getElementById("cart-hora");

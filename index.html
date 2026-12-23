@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=57" />
+  <link rel="stylesheet" href="/styles.css?v=58" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -109,6 +109,7 @@
 
     <!-- Main column -->
     <div class="main-col">
+      <div class="sticky-top-wrap">
       <header class="topbar">
         <div class="topbar-left">
           <button type="button" class="menu-btn" id="btn-menu" aria-label="Menú">
@@ -130,7 +131,7 @@
           <button type="button" class="top-pill icon-only" id="btn-privacy" title="Ocultar / mostrar montos" aria-label="Ocultar montos">
             <svg class="ico-sm" id="ico-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
-          <button type="button" class="top-pill" id="btn-auth-modal">☁️ <span id="top-auth-lbl">Conectar nube</span></button>
+          <button type="button" class="top-pill" id="btn-auth-modal" aria-label="Estado de nube"><svg class="ico-sm" id="ico-cloud" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg> <span id="top-auth-lbl">Conectar nube</span></button>
         </div>
       </header>
 
@@ -143,6 +144,7 @@
           <button type="button" class="role-s-btn" data-set-role="cajero">Cajero</button>
           <button type="button" class="role-s-btn active" data-set-role="encargado">Encarg.</button>
         </div>
+      </div>
       </div>
 
       <main class="content">
@@ -204,7 +206,11 @@
                     <span class="field-err" id="err-cart-aviso" hidden></span>
                   </label>
                 </div>
-                <input type="text" id="cart-nota" class="input" placeholder="Nota cocina (opcional)" />
+                <div class="cart-notas-wrap" id="cart-notas-wrap">
+                  <input type="text" id="cart-nota-comida" class="input" placeholder="Nota comida (opcional)" hidden />
+                  <input type="text" id="cart-nota-bebida" class="input" placeholder="Nota bebida (opcional)" hidden />
+                  <input type="text" id="cart-nota-postre" class="input" placeholder="Nota postre (opcional)" hidden />
+                </div>
               </div>
               <div class="cart-foot">
                 <div class="cart-total-row">
@@ -345,7 +351,7 @@
         <span><strong>Arte-Sano</strong> · Creado por <strong>Synaux</strong></span>
         <span style="display:inline-flex;align-items:center;gap:12px">
           <a href="/admin" class="cliente-only foot-admin-link" hidden>Acceso local</a>
-          <span>v57</span>
+          <span>v58</span>
         </span>
       </footer>
     </div>
@@ -591,6 +597,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=57"></script>
+  <script src="/app.js?v=58"></script>
 </body>
 </html>
