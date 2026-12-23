@@ -237,6 +237,36 @@
   let cart = [];
   let cartTipo = IS_GUEST_MODE ? "retiro" : "mesa";
   let cartPago = "efectivo";
+  const CART_DRAFT_KEY = IS_GUEST_MODE ? "as_cart_guest" : "as_cart_staff";
+  let draftReady = false;
+  const saveCartDraft = () => {
+    if (!draftReady || editingPedidoId || appendingPedidoId) return;
+    try {
+      const cliente = document.getElementById("cart-cliente")?.value || "";
+      const direccion = document.getElementById("cart-direccion")?.value || "";
+      const hora = document.getElementById("cart-hora")?.value || "";
+      if (cart.length || cliente.trim() || direccion.trim()) {
+        sessionStorage.setItem(CART_DRAFT_KEY, JSON.stringify({ cart, cartTipo, cartPago, cliente, direccion, hora }));
+      } else {
+        sessionStorage.removeItem(CART_DRAFT_KEY);
+      }
+    } catch (_) {}
+  };
+  const loadCartDraft = () => {
+    try {
+      const raw = sessionStorage.getItem(CART_DRAFT_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (Array.isArray(d.cart)) cart = d.cart.filter((it) => it && it.producto_id && Number(it.cantidad) > 0);
+        if (d.cartTipo && (d.cartTipo !== "mesa" || !IS_GUEST_MODE)) cartTipo = d.cartTipo;
+        if (d.cartPago) cartPago = d.cartPago;
+        if (typeof d.cliente === "string" && document.getElementById("cart-cliente")) document.getElementById("cart-cliente").value = d.cliente;
+        if (typeof d.direccion === "string" && document.getElementById("cart-direccion")) document.getElementById("cart-direccion").value = d.direccion;
+        if (typeof d.hora === "string" && d.hora && document.getElementById("cart-hora")) document.getElementById("cart-hora").value = d.hora;
+      }
+    } catch (_) {}
+    draftReady = true;
+  };
   let activeCatFilter = "";
   let comEstadoFilter = "activos";
   let ctaEstadoFilter = "todas";
@@ -875,6 +905,7 @@
       bnBadge.textContent = String(count);
       bnBadge.hidden = count <= 0;
     }
+    saveCartDraft();
   };
 
   // Render Comandas (SOLO comida — agrupada por pedido + tanda!)
@@ -3697,6 +3728,10 @@
     if (savedV && allowedViews.includes(savedV) && document.getElementById(`view-${savedV}`)) initialView = savedV;
   } catch (_) {}
   try { history.replaceState({ synaux: "root", view: initialView }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
+  loadCartDraft();
+  ["cart-cliente", "cart-direccion", "cart-hora"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("input", saveCartDraft);
+  });
   applyRole(IS_GUEST_MODE ? "cliente" : currentRole, false);
   document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === cartTipo));
   syncCartHoraVisibility();
