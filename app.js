@@ -1255,7 +1255,23 @@
       `;
     }
 
-    const list = ctaEstadoFilter === "abiertas" ? abiertas : ctaEstadoFilter === "cobradas" ? cobradas : valid;
+    const isPedidoFinished = (p) => {
+      if (!p.pagado) return false;
+      const pItems = state.items.filter((i) => i.pedido_id === p.id);
+      const hasPending = pItems.some((i) => (i.estado_cocina || "pendiente") === "pendiente" || i.estado_cocina === "en_cocina");
+      if (hasPending) return false;
+      if (p.tipo === "envio" && p.estado !== "entregado") return false;
+      return true;
+    };
+    const rawList = ctaEstadoFilter === "abiertas" ? abiertas : ctaEstadoFilter === "cobradas" ? cobradas : valid;
+    const list = ctaEstadoFilter === "todas"
+      ? rawList.slice().sort((a, b) => {
+          const fa = isPedidoFinished(a) ? 1 : 0;
+          const fb = isPedidoFinished(b) ? 1 : 0;
+          if (fa !== fb) return fa - fb;
+          return String(b.created_at || "").localeCompare(String(a.created_at || "")) || (Number(b.numero || 0) - Number(a.numero || 0));
+        })
+      : rawList;
     if (!list.length) {
       grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${ctaEstadoFilter === "abiertas" ? "No hay cuentas sin cobrar." : ctaEstadoFilter === "cobradas" ? "Todavía no hay cuentas cobradas." : "Todavía no hay cuentas."}</div>`;
       return;

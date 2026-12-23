@@ -1017,7 +1017,7 @@ body[data-staff-rol="mesero"] #caja-status-pill { display: none !important; }
 .tab-cnt.warn { background: #2DB3A3; color: #FFFFFF; }
 .tab-cnt.info { background: rgba(36, 150, 167, 0.18); color: var(--teal-dark); }
 .tab-cnt.ok { background: var(--ok-bg); color: var(--ok); }
-.com-tab.active .tab-cnt { background: rgba(255, 255, 255, 0.28); color: #FFFFFF; }
+.com-tab.active .tab-cnt { background: #FFFFFF; color: #0E5E6A; }
 .com-group {
   margin-bottom: 14px;
   border-radius: var(--radius);
