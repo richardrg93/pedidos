@@ -34,6 +34,77 @@
   };
   let myGuestOrders = loadMyOrders();
   let myGuestData = [];
+  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto" };
+  let guestBrowseOnly = false;
+
+  const getArHour = () => {
+    try {
+      const h = new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Buenos_Aires", hour: "numeric", hour12: false }).format(new Date());
+      return Number(h) % 24;
+    } catch (_) {
+      return new Date().getHours();
+    }
+  };
+  const isLocalOpenNow = () => {
+    if (localCfg.modo_horario === "abierto") return true;
+    if (localCfg.modo_horario === "cerrado") return false;
+    const h = getArHour();
+    return (h >= 10 && h < 14) || (h >= 18 || h < 2);
+  };
+  const syncLocalConfigUI = () => {
+    const openNow = isLocalOpenNow();
+    const pill = document.getElementById("cfg-open-pill");
+    if (pill) {
+      pill.textContent = openNow ? "Abierto ahora" : "Cerrado ahora";
+      pill.className = `pill ${openNow ? "ok" : "danger"}`;
+    }
+    document.querySelectorAll("#cfg-modo-tabs [data-cfg-modo]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.cfgModo === localCfg.modo_horario);
+    });
+    const envEl = document.getElementById("cfg-envios");
+    const retEl = document.getElementById("cfg-retiros");
+    if (envEl) envEl.checked = localCfg.envios_activos !== false;
+    if (retEl) retEl.checked = localCfg.retiros_activos !== false;
+
+    if (!IS_GUEST_MODE) return;
+    const anyDelivery = localCfg.envios_activos !== false || localCfg.retiros_activos !== false;
+    const blocked = guestBrowseOnly || !openNow || !anyDelivery;
+    document.body.classList.toggle("cliente-browse-only", blocked);
+
+    const banner = document.getElementById("local-status-banner");
+    if (banner) {
+      if (!openNow) {
+        banner.hidden = false;
+        banner.className = "local-banner closed";
+        banner.innerHTML = `<span>🔴 Local cerrado · Horario: 10:00 a 14:00 y 18:00 a 02:00 hs</span>`;
+      } else if (!anyDelivery) {
+        banner.hidden = false;
+        banner.className = "local-banner closed";
+        banner.innerHTML = `<span>⏸️ Por el momento no tomamos pedidos online. Podés ver la carta.</span>`;
+      } else if (guestBrowseOnly) {
+        banner.hidden = false;
+        banner.className = "local-banner";
+        banner.innerHTML = `<span>🍽️ Modo <strong>Comer aquí</strong> — avisale al mesero para pedir.</span><button type="button" class="btn btn-sm btn-primary" id="btn-switch-takeaway">Pedir Retiro / Envío</button>`;
+      } else {
+        banner.hidden = true;
+      }
+    }
+
+    // Mostrar/ocultar tabs Retiro / Envío según config del admin
+    const retTab = document.querySelector('#cart-tipo-tabs [data-tipo="retiro"]');
+    const envTab = document.querySelector('#cart-tipo-tabs [data-tipo="envio"]');
+    if (retTab) retTab.hidden = localCfg.retiros_activos === false;
+    if (envTab) envTab.hidden = localCfg.envios_activos === false;
+    if (cartTipo === "envio" && localCfg.envios_activos === false && localCfg.retiros_activos !== false) {
+      cartTipo = "retiro";
+      document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === "retiro"));
+      syncCartHoraVisibility();
+    } else if (cartTipo === "retiro" && localCfg.retiros_activos === false && localCfg.envios_activos !== false) {
+      cartTipo = "envio";
+      document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === "envio"));
+      syncCartHoraVisibility();
+    }
+  };
 
   const ARTESANO_SEED = [
     { nombre: "Pizzas", platos: [
@@ -375,11 +446,22 @@
     if (!items.error) state.items = items.data || [];
     if (!cajas.error) state.cajas = cajas.data || [];
     if (isAdminUser()) {
-      const { data: usrs, error: uErr } = await sbClient.from("staff_usuarios").select("*").order("created_at");
-      if (!uErr) staffUsuarios = usrs || [];
+      const [usrsRes, cfgRes] = await Promise.all([
+        sbClient.from("staff_usuarios").select("*").order("created_at"),
+        sbClient.from("config_local").select("*").eq("owner_id", sbUser.id).maybeSingle(),
+      ]);
+      if (!usrsRes.error) staffUsuarios = usrsRes.data || [];
+      if (!cfgRes.error && cfgRes.data) {
+        localCfg = {
+          envios_activos: cfgRes.data.envios_activos !== false,
+          retiros_activos: cfgRes.data.retiros_activos !== false,
+          modo_horario: cfgRes.data.modo_horario || "auto",
+        };
+      }
     } else {
       staffUsuarios = [];
     }
+    syncLocalConfigUI();
     if (!IS_GUEST_MODE && !canSwitchRoles()) {
       const fixed = getAssignedStaffRole();
       if (currentRole !== fixed) applyRole(fixed, true);
@@ -2216,6 +2298,14 @@
       return;
     }
 
+    const swTake = e.target.closest("#btn-switch-takeaway");
+    if (swTake) {
+      guestBrowseOnly = false;
+      syncLocalConfigUI();
+      toast("Ya podés armar tu pedido para retiro o envío ✓");
+      return;
+    }
+
     const catPick = e.target.closest("[data-cat-pick]");
     if (catPick) { activeCatFilter = catPick.dataset.catPick; renderPos(); return; }
 
@@ -2417,6 +2507,7 @@
 
     const addProd = e.target.closest("[data-add-prod]");
     if (addProd) {
+      if (IS_GUEST_MODE && (guestBrowseOnly || !isLocalOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false))) return;
       const p = state.productos.find((x) => x.id === addProd.dataset.addProd);
       if (!p || Number(p.precio || 0) <= 0) return;
       if (catNameOf(p.categoria_id).toLowerCase().includes("helado")) {
@@ -3144,13 +3235,44 @@
     });
   }
 
+  // Controles de estado del local (solo admin)
+  const saveLocalCfg = async (patch) => {
+    if (!isAdminUser() || !sbClient || !sbUser) return;
+    Object.assign(localCfg, patch);
+    syncLocalConfigUI();
+    const { error } = await sbClient.from("config_local").upsert({
+      owner_id: sbUser.id,
+      envios_activos: localCfg.envios_activos,
+      retiros_activos: localCfg.retiros_activos,
+      modo_horario: localCfg.modo_horario,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) { toast(`Error: ${error.message}`); return; }
+    toast("Estado del local actualizado ✓");
+  };
+  document.getElementById("cfg-modo-tabs")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cfg-modo]");
+    if (!b) return;
+    saveLocalCfg({ modo_horario: b.dataset.cfgModo });
+  });
+  document.getElementById("cfg-envios")?.addEventListener("change", (e) => saveLocalCfg({ envios_activos: e.target.checked }));
+  document.getElementById("cfg-retiros")?.addEventListener("change", (e) => saveLocalCfg({ retiros_activos: e.target.checked }));
+
   // Funciones seguras para Cliente (visitante sin login)
   const loadGuestMenu = async () => {
     if (!sbClient) return;
     const { data, error } = await sbClient.rpc("cliente_obtener_carta");
     if (error || !data) return;
+    if (data.config_local) {
+      localCfg = {
+        envios_activos: data.config_local.envios_activos !== false,
+        retiros_activos: data.config_local.retiros_activos !== false,
+        modo_horario: data.config_local.modo_horario || "auto",
+      };
+    }
     state.categorias = data.categorias || [];
     state.productos = data.productos || [];
+    syncLocalConfigUI();
     renderPos();
   };
 
@@ -3365,16 +3487,23 @@
   applyRole(IS_GUEST_MODE ? "cliente" : currentRole, true);
   renderAll();
   document.getElementById("btn-wc-take")?.addEventListener("click", () => {
+    guestBrowseOnly = false;
     document.getElementById("modal-welcome-cliente").hidden = true;
-    try { sessionStorage.setItem("as_welcome_done", "1"); } catch (_) {}
+    try { sessionStorage.setItem("as_welcome_done", "1"); sessionStorage.removeItem("as_browse_only"); } catch (_) {}
+    syncLocalConfigUI();
   });
   document.getElementById("btn-wc-dine")?.addEventListener("click", () => {
+    guestBrowseOnly = true;
+    cart = [];
     document.getElementById("modal-welcome-cliente").hidden = true;
-    try { sessionStorage.setItem("as_welcome_done", "1"); } catch (_) {}
-    toast("Te mostramos la carta — avisale al mesero para pedir 😊");
+    try { sessionStorage.setItem("as_welcome_done", "1"); sessionStorage.setItem("as_browse_only", "1"); } catch (_) {}
+    syncLocalConfigUI();
+    renderPos();
+    toast("Modo Comer aquí — avisale al mesero para pedir 😊");
   });
 
   if (IS_GUEST_MODE) {
+    try { guestBrowseOnly = sessionStorage.getItem("as_browse_only") === "1"; } catch (_) {}
     if (FOLLOW_ID && FOLLOW_TOKEN) {
       if (!myGuestOrders.some((o) => o.id === FOLLOW_ID)) {
         myGuestOrders.unshift({ id: FOLLOW_ID, token: FOLLOW_TOKEN, numero: "" });

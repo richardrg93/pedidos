@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=93" />
+  <link rel="stylesheet" href="/styles.css?v=94" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -162,6 +162,7 @@
 
         <!-- VISTA 1: NUEVO PEDIDO (POS) -->
         <section class="view" id="view-pos">
+          <div class="local-banner" id="local-status-banner" hidden></div>
           <div class="pos-layout">
             <div class="pos-main">
               <div class="filters-bar">
@@ -348,6 +349,33 @@
         </section>
         <!-- VISTA 5: USUARIOS (solo admin ricardogarci4@gmail.com) -->
         <section class="view" id="view-usuarios" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Estado del local (pedidos online)</h2>
+                <span class="card-desc">Horario automático: 10:00 a 14:00 y 18:00 a 02:00 hs (Argentina)</span>
+              </div>
+              <span class="pill ok" id="cfg-open-pill">Abierto</span>
+            </div>
+            <div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+              <div class="tipo-tabs" id="cfg-modo-tabs" style="grid-template-columns:repeat(3,1fr)">
+                <button type="button" class="tipo-tab active" data-cfg-modo="auto">Automático</button>
+                <button type="button" class="tipo-tab" data-cfg-modo="abierto">Abierto ahora</button>
+                <button type="button" class="tipo-tab" data-cfg-modo="cerrado">Cerrado ahora</button>
+              </div>
+              <div style="display:flex;gap:16px;flex-wrap:wrap">
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                  <input type="checkbox" id="cfg-envios" checked style="width:18px;height:18px;accent-color:var(--teal)" />
+                  <span>Envíos habilitados</span>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                  <input type="checkbox" id="cfg-retiros" checked style="width:18px;height:18px;accent-color:var(--teal)" />
+                  <span>Retiros en local habilitados</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-head">
               <div>
@@ -713,6 +741,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=93"></script>
+  <script src="/app.js?v=94"></script>
 </body>
 </html>
