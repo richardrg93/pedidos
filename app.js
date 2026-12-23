@@ -1653,6 +1653,7 @@
       try { history.pushState({ synaux: "view", view: v }, ""); } catch (_) {}
     }
     currentView = v;
+    try { sessionStorage.setItem(IS_GUEST_MODE ? "as_view_guest" : "as_view_staff", v); } catch (_) {}
     document.querySelectorAll(".view").forEach((el) => (el.hidden = el.id !== `view-${v}`));
     document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
     const [t, s] = TITLES[v] || TITLES.pos;
@@ -3641,8 +3642,15 @@
     document.getElementById("pwa-install-banner").hidden = true;
   });
   if (isIOS() && !isStandalone()) showInstallBanner(true);
-  try { history.replaceState({ synaux: "root", view: "pos" }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
-  applyRole(IS_GUEST_MODE ? "cliente" : currentRole, true);
+  let initialView = "pos";
+  try {
+    const savedV = sessionStorage.getItem(IS_GUEST_MODE ? "as_view_guest" : "as_view_staff");
+    const allowedViews = IS_GUEST_MODE ? ["pos", "micuenta"] : ["pos", "comandas", "cuentas", "carta", "resumen", "usuarios"];
+    if (savedV && allowedViews.includes(savedV) && document.getElementById(`view-${savedV}`)) initialView = savedV;
+  } catch (_) {}
+  try { history.replaceState({ synaux: "root", view: initialView }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
+  applyRole(IS_GUEST_MODE ? "cliente" : currentRole, false);
+  goView(initialView, true);
   renderAll();
   document.getElementById("btn-change-mode")?.addEventListener("click", () => {
     document.getElementById("modal-welcome-cliente").hidden = false;
