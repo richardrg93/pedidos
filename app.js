@@ -489,7 +489,7 @@
           <div class="dish-name">${esc(p.nombre)}</div>
           ${descHtml}
           <div class="dish-foot">
-            <span class="dish-no-price">Sin precio</span>
+            <span class="dish-no-price">No disponible</span>
           </div>
           ${catHtml}
         </button>`;
