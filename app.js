@@ -2101,6 +2101,33 @@
       return;
     }
 
+    const archGuestBtn = e.target.closest("[data-guest-archive]");
+    if (archGuestBtn) {
+      const id = archGuestBtn.dataset.guestArchive;
+      const num = archGuestBtn.dataset.num || "";
+      const p = myGuestData.find((x) => x.id === id);
+      const allIt = p?.items || [];
+      const doneItems = allIt.every((i) => i.estado_cocina === "listo" || i.estado_cocina === "entregado");
+      if (!p || !p.pagado || !doneItems || (p.tipo === "envio" && p.estado !== "entregado")) {
+        toast("Solo podés quitar pedidos ya entregados y cobrados.");
+        return;
+      }
+      openConfirm(
+        "Quitar pedido",
+        `¿Querés quitar el pedido #${num} de este teléfono?`,
+        async () => {
+          myGuestOrders = myGuestOrders.filter((o) => o.id !== id);
+          saveMyOrders(myGuestOrders);
+          if (myGuestHoras[id]) { delete myGuestHoras[id]; saveMyHoras(myGuestHoras); }
+          await loadMyGuestOrders();
+          toast(`Pedido #${num} quitado de tu lista ✓`);
+        },
+        "Quitar",
+        false
+      );
+      return;
+    }
+
     const addGuestBtn = e.target.closest("[data-guest-add]");
     if (addGuestBtn) {
       appendingPedidoId = addGuestBtn.dataset.guestAdd;
@@ -2816,7 +2843,11 @@
             <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `✓ Pagado (${pmLabel(p.medio_pago)})` : "⚠️ Falta cobrar"}</span>
             <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
           </div>
-          ${!p.pagado ? `<div class="comanda-actions"><button type="button" class="btn btn-primary btn-sm" data-guest-add="${esc(p.id)}">+ Agregar a mi cuenta</button></div>` : ""}
+          ${!p.pagado
+            ? `<div class="comanda-actions"><button type="button" class="btn btn-primary btn-sm" data-guest-add="${esc(p.id)}">+ Agregar a mi cuenta</button></div>`
+            : (est === "listo" && (p.tipo !== "envio" || isEntregado)
+                ? `<div class="comanda-actions"><button type="button" class="btn btn-sm" data-guest-archive="${esc(p.id)}" data-num="${esc(p.numero)}">Quitar de mi lista</button></div>`
+                : "")}
         </div>`;
     }).join("");
   };
