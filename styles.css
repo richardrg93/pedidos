@@ -415,6 +415,14 @@ body[data-role="cliente"] .hora-row { grid-template-columns: 1fr; }
   justify-content: center;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
+.bn-item.active .bn-badge {
+  background: #FFFFFF;
+  color: var(--teal-dark);
+}
+body[data-role="cliente"] .bn-item.active .bn-badge {
+  background: #FFFFFF;
+  color: #C2410C;
+}
 body:not([data-admin="1"]) .admin-only,
 body[data-role="cliente"] .admin-only { display: none !important; }
 
