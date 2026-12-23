@@ -986,8 +986,8 @@ body[data-staff-rol="cajero"] #caja-status-pill { display: none !important; }
 .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn-primary { background: var(--teal); color: #FFFFFF; border-color: var(--teal); }
 .btn-primary:hover { background: var(--teal-dark); }
-.btn-ok { background: var(--ok); color: #FFFFFF; border-color: var(--ok); }
-.btn-ok:hover { background: #0D5E57; }
+.btn-ok { background: #16A34A; color: #FFFFFF; border-color: #16A34A; }
+.btn-ok:hover { background: #15803D; border-color: #15803D; }
 .btn-danger { background: #DC2626; color: #FFFFFF; border-color: #DC2626; }
 .btn-danger:hover { background: #B91C1C; }
 .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }

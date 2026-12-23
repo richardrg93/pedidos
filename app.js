@@ -2217,7 +2217,25 @@
       : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
   });
 
-  document.getElementById("btn-auth-modal").addEventListener("click", openAuth);
+  document.getElementById("btn-auth-modal").addEventListener("click", () => {
+    if (sbUser) {
+      openConfirm(
+        "Sesión conectada",
+        `Estás conectado a la nube como ${sbUser.email}. ¿Querés cerrar sesión?`,
+        async () => {
+          await sbClient.auth.signOut();
+          sbUser = null;
+          renderAll();
+          openAuth();
+          toast("Sesión cerrada ✓");
+        },
+        "Cerrar sesión",
+        true
+      );
+      return;
+    }
+    openAuth();
+  });
   document.getElementById("btn-demo-connect").addEventListener("click", openAuth);
 
   document.getElementById("form-auth").addEventListener("submit", async (e) => {
