@@ -1583,6 +1583,7 @@ body[data-role="cliente"] .toast {
     box-shadow: 0 10px 28px rgba(21, 59, 100, 0.28);
   }
   body[data-role="cliente"] .toast {
+    background: #FFFFFF;
     color: #1F2937;
     border-left-color: #E86A17;
   }

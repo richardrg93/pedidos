@@ -1835,7 +1835,7 @@
           p_token: ref.token,
           p_items: rpcItems,
         });
-        if (error || !data) { toast(error?.message || "No se pudo agregar a la cuenta."); return; }
+        if (error || !data) { toast(error?.message || "No se pudo sumar al pedido."); return; }
         appendingPedidoId = null;
         cart = [];
         syncAddingMode();
@@ -2654,7 +2654,7 @@
       syncAddingMode();
       goView("pos");
       renderPos();
-      toast("Elegí lo que querés sumar a tu cuenta");
+      toast("Elegí lo que querés sumar a este pedido");
       return;
     }
 
@@ -3447,7 +3447,7 @@
             <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
           </div>
           ${!p.pagado
-            ? `<div class="comanda-actions"><button type="button" class="btn btn-ok btn-sm" data-guest-wa="${esc(p.id)}">WhatsApp</button><button type="button" class="btn btn-primary btn-sm" data-guest-add="${esc(p.id)}">+ Agregar a mi cuenta</button></div>`
+            ? `<div class="comanda-actions"><button type="button" class="btn btn-ok btn-sm" data-guest-wa="${esc(p.id)}">WhatsApp</button><button type="button" class="btn btn-primary btn-sm" data-guest-add="${esc(p.id)}">+ Sumar productos</button></div>`
             : (est === "listo" && (p.tipo !== "envio" || isEntregado)
                 ? `<div class="comanda-actions"><button type="button" class="btn btn-sm" data-guest-archive="${esc(p.id)}" data-num="${esc(p.numero)}">Quitar de mi lista</button></div>`
                 : "")}
