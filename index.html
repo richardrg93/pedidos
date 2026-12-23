@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=84" />
+  <link rel="stylesheet" href="/styles.css?v=85" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -493,6 +493,10 @@
           <textarea id="prod-desc" class="input" rows="2" placeholder="Opcional"></textarea>
         </label>
         <label class="full">
+          <span>Opciones para quitar (separadas por coma)</span>
+          <input type="text" id="prod-quitar" class="input" placeholder="Cebolla, Tomate, Cheddar, Huevo" />
+        </label>
+        <label class="full">
           <span>Foto del producto (URL opcional · solo cliente y admin)</span>
           <input type="text" id="prod-img" class="input" placeholder="/img/nombre.jpg o https://..." />
           <img id="prod-img-preview" class="prod-img-preview" alt="" hidden />
@@ -671,6 +675,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=84"></script>
+  <script src="/app.js?v=85"></script>
 </body>
 </html>

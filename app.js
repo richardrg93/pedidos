@@ -586,6 +586,7 @@
       "pizzas": "/img/cat-pizzas.webp",
       "milanesas xxl": "/img/cat-milanesas.webp",
       "hamburguesas": "/img/cat-hamburguesas.webp",
+      "papas fritas": "/img/cat-papas.jpg",
       "empanadas": "/img/cat-empanadas.webp",
     };
     const defaultImgFor = (p) => CAT_DEFAULT_IMG[catNameOf(p.categoria_id).toLowerCase()] || "/img/no-image.svg";
@@ -2020,6 +2021,7 @@
     const categoria_id = document.getElementById("prod-cat").value || null;
     const precio = parseFloat(document.getElementById("prod-precio").value);
     const descripcion = (document.getElementById("prod-desc")?.value || "").trim();
+    const opciones_quitar = (document.getElementById("prod-quitar")?.value || "").trim();
     const imagen_url = (document.getElementById("prod-img")?.value || "").trim();
     const disponible = document.getElementById("prod-disp").checked;
     if (!nombre || Number.isNaN(precio) || precio < 0) { toast("Completá nombre y precio válido."); return; }
@@ -2029,16 +2031,16 @@
         const p = state.productos.find((x) => x.id === editingProdId);
         if (p) {
           if (sbClient && sbUser && isUuid(p.id)) {
-            const { error } = await sbClient.from("productos").update({ nombre, categoria_id, precio, descripcion, imagen_url, disponible }).eq("id", p.id);
+            const { error } = await sbClient.from("productos").update({ nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible }).eq("id", p.id);
             if (error) { toast(`Error: ${error.message}`); return; }
           }
-          Object.assign(p, { nombre, categoria_id, precio, descripcion, imagen_url, disponible });
+          Object.assign(p, { nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible });
         }
         toast("Producto actualizado");
       } else {
-        const entry = { id: `pr${Date.now()}`, nombre, categoria_id, precio, descripcion, imagen_url, disponible };
+        const entry = { id: `pr${Date.now()}`, nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible };
         if (sbClient && sbUser) {
-          const { data, error } = await sbClient.from("productos").insert({ user_id: sbUser.id, nombre, categoria_id: isUuid(categoria_id) ? categoria_id : null, precio, descripcion, imagen_url, disponible }).select().single();
+          const { data, error } = await sbClient.from("productos").insert({ user_id: sbUser.id, nombre, categoria_id: isUuid(categoria_id) ? categoria_id : null, precio, descripcion, opciones_quitar, imagen_url, disponible }).select().single();
           if (error) { toast(`Error: ${error.message}`); return; }
           if (data) entry.id = data.id;
         }
@@ -2260,13 +2262,18 @@
       return;
     }
 
-    const parseIngredientes = (desc) =>
-      String(desc || "")
+    const BLOCK_QUITAR_RE = /(pan casero|medall[oó]n|doble carne|milanesa de|papas con piel|bombas de queso|hamburguesa|pizza)/i;
+    const parseIngredientes = (p) => {
+      const custom = String(p?.opciones_quitar || "").trim();
+      if (custom) {
+        return custom.split(",").map((s) => s.trim()).filter((s) => s.length >= 2);
+      }
+      return String(p?.descripcion || "")
         .replace(/\.$/, "")
         .split(/,|\s+y\s+/i)
         .map((s) => s.trim())
-        .filter((s) => s.length >= 2 && s.length <= 36)
-        .filter((s) => !/^pan casero$/i.test(s));
+        .filter((s) => s.length >= 2 && s.length <= 36 && !BLOCK_QUITAR_RE.test(s));
+    };
 
     const openPersonalizarModal = (p) => {
       persProd = p;
@@ -2275,7 +2282,7 @@
       document.getElementById("pers-sub").textContent = fmtARS(p.precio);
       const pImg = document.getElementById("pers-img");
       if (pImg) {
-        const catDef = ({ "pizzas": "/img/cat-pizzas.webp", "milanesas xxl": "/img/cat-milanesas.webp", "hamburguesas": "/img/cat-hamburguesas.webp", "empanadas": "/img/cat-empanadas.webp" })[catNameOf(p.categoria_id).toLowerCase()] || "/img/no-image.svg";
+        const catDef = ({ "pizzas": "/img/cat-pizzas.webp", "milanesas xxl": "/img/cat-milanesas.webp", "hamburguesas": "/img/cat-hamburguesas.webp", "papas fritas": "/img/cat-papas.jpg", "empanadas": "/img/cat-empanadas.webp" })[catNameOf(p.categoria_id).toLowerCase()] || "/img/no-image.svg";
         if (IS_GUEST_MODE || p.imagen_url) {
           pImg.src = p.imagen_url || catDef;
           pImg.hidden = false;
@@ -2283,7 +2290,7 @@
           pImg.hidden = true;
         }
       }
-      const ings = parseIngredientes(p.descripcion);
+      const ings = parseIngredientes(p);
       const listEl = document.getElementById("pers-opts-list");
       const titleEl = document.getElementById("pers-opts-title");
       if (ings.length) {
@@ -2555,6 +2562,8 @@
       document.getElementById("prod-precio").value = p.precio;
       const dEl = document.getElementById("prod-desc");
       if (dEl) dEl.value = p.descripcion || "";
+      const qEl = document.getElementById("prod-quitar");
+      if (qEl) qEl.value = p.opciones_quitar || "";
       const imgEl = document.getElementById("prod-img");
       if (imgEl) imgEl.value = p.imagen_url || "";
       const prevEl = document.getElementById("prod-img-preview");
