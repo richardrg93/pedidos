@@ -854,6 +854,22 @@ body[data-staff-rol="cajero"] #caja-status-pill { display: none !important; }
 .tl-lbl { font-size: 10px; font-weight: 800; color: var(--muted); text-align: center; line-height: 1.1; }
 .tl-step.done .tl-lbl { color: var(--ok); }
 .tl-step.active .tl-lbl { color: var(--navy); }
+.tl.tl-3 { grid-template-columns: repeat(3, 1fr); padding: 6px 8px 4px; }
+.tanda-block {
+  border-top: 1px dashed var(--border);
+  padding: 8px 12px 10px;
+}
+.tanda-block:first-child { border-top: 0; }
+.tanda-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.tanda-title { font-size: 12px; font-weight: 800; color: var(--navy); text-transform: uppercase; letter-spacing: 0.03em; }
+.tanda-items { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+.tanda-actions { display: flex; gap: 6px; margin-top: 8px; }
 
 /* Comandas Grid */
 .comandas-grid {

@@ -782,6 +782,63 @@
       .join("")}</div>`;
   };
 
+  // Helper: timeline compacto de 3 pasos para cada tanda cuando el pedido tiene 2+ tandas
+  const buildTandaTimelineHtml = (tItems) => {
+    const est = getPedidoProgressEst(tItems);
+    const step = est === "pendiente" ? 1 : est === "en_cocina" ? 2 : 3;
+    const steps = [
+      [1, "Pendiente"],
+      [2, "En preparación"],
+      [3, "Listo"],
+    ];
+    return `<div class="tl tl-3">${steps
+      .map(([n, lbl]) => {
+        const cls = n < step ? "done" : n === step ? (n === 1 ? "active warn" : "active") : "";
+        return `<div class="tl-step ${cls}"><span class="tl-dot">${n < step ? "✓" : n}</span><span class="tl-lbl">${lbl}</span></div>`;
+      })
+      .join("")}</div>`;
+  };
+
+  // Helper: renderizar ítems agrupados por tanda (si hay 2+ tandas, cada una tiene su propia línea de pasos)
+  const buildAccountBodyHtml = (items, { isGuest = false, pedId = "", pagado = false } = {}) => {
+    const all = items || [];
+    const tandas = [...new Set(all.map((i) => Number(i.tanda || 1)))].sort((a, b) => a - b);
+    const renderLine = (it) => {
+      const tagBarra = !isGuest && (it.destino || "cocina") === "barra" ? ` <span class="pill neutral" style="font-size:10px;padding:1px 6px">Barra</span>` : "";
+      const nota = it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : "";
+      const priceCls = isGuest ? "money" : "money comanda-item-price";
+      return `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${tagBarra}${nota}</span><span class="${priceCls}">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`;
+    };
+    if (tandas.length <= 1) {
+      return `${buildTimelineHtml(all, pagado)}<div class="comanda-items">${all.map(renderLine).join("")}</div>`;
+    }
+    return tandas
+      .map((tn) => {
+        const tItems = all.filter((i) => Number(i.tanda || 1) === tn);
+        const est = getPedidoProgressEst(tItems);
+        const estLbl = est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "En preparación" : "Listo";
+        const estCls = est === "pendiente" ? "warn" : est === "en_cocina" ? "info" : "ok";
+        const onlyBarra = tItems.every((i) => (i.destino || "cocina") === "barra");
+        const barBtn = !isGuest && !pagado && onlyBarra
+          ? (est === "pendiente"
+              ? `<button type="button" class="btn btn-primary btn-sm" data-set-barra-tanda="${esc(pedId)}__${tn}" data-est="en_cocina">Preparar</button>`
+              : est === "en_cocina"
+                ? `<button type="button" class="btn btn-ok btn-sm" data-set-barra-tanda="${esc(pedId)}__${tn}" data-est="listo">Listo ✓</button>`
+                : "")
+          : "";
+        return `<div class="tanda-block">
+          <div class="tanda-head">
+            <span class="tanda-title">Tanda ${tn}${tn > 1 ? " · Agregado" : ""}</span>
+            <span class="pill ${estCls}">${estLbl}</span>
+          </div>
+          ${buildTandaTimelineHtml(tItems)}
+          <div class="tanda-items">${tItems.map(renderLine).join("")}</div>
+          ${barBtn ? `<div class="tanda-actions">${barBtn}</div>` : ""}
+        </div>`;
+      })
+      .join("");
+  };
+
   // Render Cuentas (TODO lo consumido acumulado: comida + bebidas + todas las tandas)
   const renderCuentas = () => {
     const grid = document.getElementById("cuentas-grid");
@@ -814,12 +871,9 @@
             </div>
             <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? "Cobrada" : "Abierta"}</span>
           </div>
-          ${buildTimelineHtml(items, p.pagado)}
           ${getHoraBannerHtml(p, p.pagado)}
           ${dirBannerHtml(p)}
-          <div class="comanda-items">
-            ${items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${(it.destino || "cocina") === "barra" ? ` <span class="pill neutral" style="font-size:10px;padding:1px 6px">Barra</span>` : ""}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}${it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : ""}</span><span class="money comanda-item-price">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
-          </div>
+          ${buildAccountBodyHtml(items, { isGuest: false, pedId: p.id, pagado: p.pagado })}
           ${p.nota ? `<div class="comanda-note">Nota: ${esc(p.nota)}</div>` : ""}
           <div class="comanda-total-bar">
             <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `Pagado (${pmLabel(p.medio_pago)})` : "Sin cobrar"}</span>
@@ -1655,6 +1709,27 @@
       return;
     }
 
+    const setBarraTanda = e.target.closest("[data-set-barra-tanda]");
+    if (setBarraTanda) {
+      const [pedId, tandaStr] = setBarraTanda.dataset.setBarraTanda.split("__");
+      const tanda = Number(tandaStr || 1);
+      const est = setBarraTanda.dataset.est;
+      const bItems = state.items.filter((i) => i.pedido_id === pedId && Number(i.tanda || 1) === tanda && (i.destino || "cocina") === "barra");
+      if (!bItems.length) return;
+      if (sbClient && sbUser) {
+        const uuids = bItems.map((x) => x.id).filter(isUuid);
+        if (uuids.length) {
+          const { error } = await sbClient.from("pedido_items").update({ estado_cocina: est }).in("id", uuids);
+          if (error) { toast(`Error: ${error.message}`); return; }
+        }
+      }
+      bItems.forEach((x) => { x.estado_cocina = est; });
+      saveLocal();
+      renderAll();
+      toast(`Tanda ${tanda} → ${ESTADO_LBL[est]}`);
+      return;
+    }
+
     const setBarraEst = e.target.closest("[data-set-barra-est]");
     if (setBarraEst) {
       const pedId = setBarraEst.dataset.setBarraEst;
@@ -2418,13 +2493,10 @@
             </div>
             <span class="pill ${estCls}">${estLbl}</span>
           </div>
-          ${buildTimelineHtml(p.items || [], p.pagado)}
           ${changedBanner}
           ${p.tipo !== "mesa" && p.hora_entrega ? `<div class="hora-banner"><span>⏰ ${p.tipo === "envio" ? "Envío" : "Retiro"} pactado: ${esc(p.hora_entrega)} hs</span></div>` : ""}
           ${dirBannerHtml(p)}
-          <div class="comanda-items">
-            ${(p.items || []).map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}${it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : ""}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
-          </div>
+          ${buildAccountBodyHtml(p.items || [], { isGuest: true, pedId: p.id, pagado: p.pagado })}
           <div class="comanda-total-bar">
             <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `Pagado (${pmLabel(p.medio_pago)})` : "Pendiente de pago"}</span>
             <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
