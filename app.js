@@ -269,13 +269,28 @@
     sbClient = window.supabase.createClient(window.SYNAUX_PEDIDOS_CONFIG.url, window.SYNAUX_PEDIDOS_CONFIG.publishableKey);
   }
 
+  const getActiveStaffObj = () =>
+    staffUsuarios.find((u) => String(u.nombre || "").toLowerCase() === String(activeStaff || "").toLowerCase()) || null;
+  const getAssignedStaffRole = () => {
+    if (IS_GUEST_MODE) return "cliente";
+    const obj = getActiveStaffObj();
+    if (obj?.rol) return obj.rol;
+    return isAdminUser() ? "admin" : "admin";
+  };
+  const canSwitchRoles = () => {
+    const r = getAssignedStaffRole();
+    return r === "admin" || r === "encargado";
+  };
+
   const updateBadges = () => {
     const pill = document.getElementById("sync-status-pill");
     const authLbl = document.getElementById("top-auth-lbl");
     const banner = document.getElementById("demo-banner");
     const logoutBtn = document.getElementById("btn-logout");
     const isAdm = isAdminUser();
+    const assignedRole = getAssignedStaffRole();
     document.body.dataset.admin = isAdm ? "1" : "0";
+    document.body.dataset.staffRol = assignedRole;
     document.querySelectorAll(".admin-only").forEach((el) => { el.hidden = !isAdm || IS_GUEST_MODE; });
     const opLbl = document.getElementById("top-op-lbl");
     if (opLbl) opLbl.textContent = activeStaff || "Richard";
@@ -341,6 +356,10 @@
       if (!uErr) staffUsuarios = usrs || [];
     } else {
       staffUsuarios = [];
+    }
+    if (!IS_GUEST_MODE && !canSwitchRoles()) {
+      const fixed = getAssignedStaffRole();
+      if (currentRole !== fixed) applyRole(fixed, true);
     }
     saveLocal();
     renderAll();
@@ -1553,6 +1572,10 @@
   document.addEventListener("click", async (e) => {
     const roleBtn = e.target.closest("[data-set-role]");
     if (roleBtn) {
+      if (!canSwitchRoles()) {
+        toast("Tu usuario no tiene permiso para cambiar de puesto.");
+        return;
+      }
       applyRole(roleBtn.dataset.setRole, true);
       document.getElementById("sidebar").classList.remove("open");
       document.getElementById("sidebar-scrim").classList.remove("open");
@@ -2040,7 +2063,9 @@
   const selectOperador = (u) => {
     activeStaff = u.nombre;
     localStorage.setItem(STAFF_KEY, activeStaff);
-    if (u.rol && u.rol !== "admin") applyRole(u.rol, true);
+    const assigned = u.rol || "admin";
+    document.body.dataset.staffRol = assigned;
+    if (assigned !== "admin") applyRole(assigned, true);
     else applyRole("encargado", false);
     document.getElementById("modal-operador").hidden = true;
     updateBadges();
