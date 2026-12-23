@@ -40,6 +40,9 @@ body[data-role="cliente"] {
   --shadow-lg: 0 12px 32px rgba(31, 41, 55, 0.18);
 }
 body[data-role="cliente"] .dish-card:hover { background: rgba(232, 106, 23, 0.08); box-shadow: 0 7px 22px rgba(31, 41, 55, 0.14); }
+body[data-role="cliente"] .dish-card.in-cart { box-shadow: var(--shadow), inset 0 0 0 2px #111827; }
+body[data-role="cliente"] .dish-card.in-cart::before { background: #111827; }
+body[data-role="cliente"] .dish-card.in-cart .dish-qty-badge { background: #111827; color: #FFFFFF; }
 body[data-role="cliente"] .menu-subcat-head { background: rgba(232, 106, 23, 0.11); color: #1F2937; }
 body[data-role="cliente"] .menu-subcat-head .pill { background: rgba(31, 41, 55, 0.10); color: #1F2937; }
 body[data-role="cliente"] .tl-dot { background: #E5E7EB; }
