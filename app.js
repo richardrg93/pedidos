@@ -22,7 +22,9 @@
   const PATH_NAME = window.location.pathname.replace(/\/+$/, "") || "/";
   const MESA_MATCH = PATH_NAME.match(/^\/mesa\/([^/]+)$/i);
   const IS_STAFF_ROUTE = /^\/(admin|login|local)$/i.test(PATH_NAME) || URL_PARAMS.get("admin") === "1";
-  const IS_GUEST_MODE = !IS_STAFF_ROUTE && (URL_PARAMS.get("cliente") === "1" || PATH_NAME === "/" || PATH_NAME === "/pedir" || Boolean(MESA_MATCH) || PATH_NAME === "/index.html");
+  const FOLLOW_ID = (URL_PARAMS.get("seguir") || "").trim();
+  const FOLLOW_TOKEN = (URL_PARAMS.get("t") || "").trim();
+  const IS_GUEST_MODE = !IS_STAFF_ROUTE && (Boolean(FOLLOW_ID && FOLLOW_TOKEN) || URL_PARAMS.get("cliente") === "1" || PATH_NAME === "/" || PATH_NAME === "/pedir" || Boolean(MESA_MATCH) || PATH_NAME === "/index.html");
   const URL_MESA = decodeURIComponent(MESA_MATCH ? MESA_MATCH[1] : (URL_PARAMS.get("mesa") || "")).trim();
   const loadMyOrders = () => {
     try { return JSON.parse(localStorage.getItem(MY_ORDERS_KEY) || "[]") || []; } catch (_) { return []; }
@@ -399,13 +401,19 @@
       .sort((a, b) => String(b.pedido.created_at || "").localeCompare(String(a.pedido.created_at || "")) || b.tanda - a.tanda);
   };
 
-  // Build digital comanda text (NO printer needed!)
+  // Build digital comanda / ticket text with live tracking link for client WhatsApp
+  const buildFollowUrl = (p) => {
+    if (!p || !isUuid(p.id) || !p.client_token) return "";
+    return `${window.location.origin}/?seguir=${encodeURIComponent(p.id)}&t=${encodeURIComponent(p.client_token)}`;
+  };
   const buildComandaText = (p) => {
     const items = state.items.filter((i) => i.pedido_id === p.id);
     const tipoLbl = p.tipo === "mesa" ? "MESA" : p.tipo === "envio" ? "ENVÍO" : "RETIRO";
+    const followUrl = buildFollowUrl(p);
     const lines = [
       `🧾 COMANDA #${p.numero}  (${tipoLbl})`,
       `Hora: ${fmtTime(p.created_at)} hs`,
+      p.tipo !== "mesa" && p.hora_entrega ? `Horario pactado: ${p.hora_entrega} hs` : null,
       p.cliente ? `Cliente/Mesa: ${p.cliente}` : null,
       p.tipo === "envio" && p.mesa_o_dir && p.mesa_o_dir !== p.cliente ? `Dirección: ${p.mesa_o_dir}` : null,
       p.creado_por ? `Tomó: ${p.creado_por}` : null,
@@ -414,8 +422,11 @@
       `------------------------------`,
       p.nota ? `NOTA: ${p.nota}` : null,
       `TOTAL: ${fmtARS(p.total)}`,
-      `Estado pago: ${p.pagado ? `PAGADO (${(p.medio_pago || "").toUpperCase()})` : "PENDIENTE DE COBRO"}`,
-    ].filter(Boolean);
+      `Estado pago: ${p.pagado ? `PAGADO (${pmLabel(p.medio_pago)})` : "PENDIENTE DE COBRO"}`,
+      followUrl ? `` : null,
+      followUrl ? `Seguí tu pedido en vivo:` : null,
+      followUrl ? followUrl : null,
+    ].filter((x) => x !== null);
     return lines.join("\n");
   };
 
@@ -1369,6 +1380,9 @@
       const nextNum = state.pedidos.reduce((m, p) => Math.max(m, Number(p.numero || 0)), 0) + 1;
       const nowIso = new Date().toISOString();
       const openC = getOpenCaja();
+      const genToken = () =>
+        (window.crypto && crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "") : `${Date.now()}${Math.random().toString(16).slice(2)}`);
+      const client_token = genToken();
       const ped = {
         id: `pd${Date.now()}`,
         caja_id: openC ? openC.id : null,
@@ -1384,6 +1398,7 @@
         total,
         nota,
         creado_por: activeStaff || "",
+        client_token,
         created_at: nowIso,
       };
       const newItems = cart.map((it, idx) => ({
@@ -1403,7 +1418,7 @@
         const { data: pData, error: pErr } = await sbClient.from("pedidos").insert({
           user_id: sbUser.id, caja_id: openC && isUuid(openC.id) ? openC.id : null,
           numero: nextNum, cliente, tipo: cartTipo, mesa_o_dir,
-          hora_entrega, aviso_min, creado_por: activeStaff || "",
+          hora_entrega, aviso_min, creado_por: activeStaff || "", client_token,
           estado: "pendiente", pagado: false, total, nota,
         }).select().single();
         if (pErr) { toast(`Error al guardar pedido: ${pErr.message}`); return; }
@@ -2441,10 +2456,17 @@
   applyRole(IS_GUEST_MODE ? "cliente" : currentRole, true);
   renderAll();
   if (IS_GUEST_MODE) {
-    if (URL_MESA) {
+    if (FOLLOW_ID && FOLLOW_TOKEN) {
+      if (!myGuestOrders.some((o) => o.id === FOLLOW_ID)) {
+        myGuestOrders.unshift({ id: FOLLOW_ID, token: FOLLOW_TOKEN, numero: "" });
+        saveMyOrders(myGuestOrders);
+      }
+      goView("micuenta", true);
+    } else if (URL_MESA) {
       cartTipo = "mesa";
       document.getElementById("cart-cliente").value = `Mesa ${URL_MESA}`;
       document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === "mesa"));
+      syncCartHoraVisibility();
     }
     loadGuestMenu();
     loadMyGuestOrders();
