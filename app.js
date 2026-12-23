@@ -1175,11 +1175,30 @@
 
     const alertEl = document.getElementById("cta-paid-waiting-alert");
     if (alertEl) {
+      const waitAll = valid.filter((p) => {
+        const pItems = state.items.filter((i) => i.pedido_id === p.id);
+        const hasPend = pItems.some((i) => (i.estado_cocina || "pendiente") === "pendiente" || i.estado_cocina === "en_cocina");
+        return hasPend || (p.tipo === "envio" && p.estado !== "entregado");
+      });
+      const waitBebidas = valid.filter((p) => {
+        const pItems = state.items.filter((i) => i.pedido_id === p.id);
+        return pItems.some((i) => (i.destino || "cocina") === "barra" && ((i.estado_cocina || "pendiente") === "pendiente" || i.estado_cocina === "en_cocina"));
+      });
       const waitList = cobradas.filter((p) => getPaidWaitingInfo(p, state.items.filter((i) => i.pedido_id === p.id)));
+      const lines = [];
+      if (waitAll.length) {
+        const bebTxt = waitBebidas.length
+          ? ` · ${waitBebidas.length} con bebidas pendientes`
+          : "";
+        lines.push(`🕒 ${waitAll.length === 1 ? "1 pedido en espera" : `${waitAll.length} pedidos en espera`}${bebTxt}`);
+      }
       if (waitList.length) {
-        alertEl.style.display = "block";
         const nums = waitList.map((p) => `#${p.numero}`).join(", ");
-        alertEl.textContent = `⚠️ ${waitList.length === 1 ? "1 pedido ya cobrado todavía sigue" : `${waitList.length} pedidos ya cobrados todavía siguen`} en espera (${nums}).`;
+        lines.push(`⚠️ ${waitList.length === 1 ? "1 ya cobrado sigue" : `${waitList.length} ya cobrados siguen`} en espera (${nums}).`);
+      }
+      if (lines.length) {
+        alertEl.style.display = "block";
+        alertEl.innerHTML = lines.map((l) => `<div>${esc(l)}</div>`).join("");
       } else {
         alertEl.style.display = "none";
       }
