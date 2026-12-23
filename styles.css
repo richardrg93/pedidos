@@ -1833,10 +1833,13 @@ body[data-role="cliente"] .toast {
 /* Carta Cliente: grilla visual de categorías (estilo Inicio) + chips ancla para Bebidas */
 .pos-cat-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   width: 100%;
   margin-bottom: 12px;
+}
+@media (min-width: 700px) {
+  .pos-cat-tiles { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 }
 .pos-cat-tile {
   position: relative;
@@ -1873,19 +1876,25 @@ body[data-role="cliente"] .toast {
 .pos-cat-tile.active.no-img { background: #E86A17; }
 .beb-anchor-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 8px;
   margin-bottom: 12px;
-  padding: 8px 0 4px;
+  padding: 6px 2px 8px;
 }
+.beb-anchor-bar::-webkit-scrollbar { display: none; }
 .beb-anchor-chip {
+  flex: 0 0 auto;
   background: #FFFFFF;
   border: 1.5px solid #E5E7EB;
   color: #1F2937;
   border-radius: 999px;
-  padding: 6px 12px;
+  padding: 7px 14px;
   font-size: 0.8rem;
   font-weight: 800;
+  white-space: nowrap;
   cursor: pointer;
 }
 .beb-anchor-chip:hover, .beb-anchor-chip:active {

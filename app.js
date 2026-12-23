@@ -731,8 +731,13 @@
     if (cntCats) cntCats.textContent = state.categorias.length;
     const topCats = getTopCats();
     const isBebidaTopCat = (c) => (c?.nombre || "").toLowerCase().includes("bebida") || c?.destino === "barra";
+    const isPostreTopCat = (c) => {
+      const n = (c?.nombre || "").toLowerCase();
+      return n.includes("postre") || n.includes("helado");
+    };
     const drinkTopCats = topCats.filter(isBebidaTopCat);
-    const otherTopCats = topCats.filter((c) => !isBebidaTopCat(c));
+    const postreTopCats = topCats.filter((c) => !isBebidaTopCat(c) && isPostreTopCat(c));
+    const otherTopCats = topCats.filter((c) => !isBebidaTopCat(c) && !isPostreTopCat(c));
     const chipsEl = document.getElementById("pos-cat-chips");
     if (IS_GUEST_MODE) {
       const tileImgFor = (nombre) => {
@@ -743,7 +748,7 @@
         if (n.includes("hamburg")) return "/img/cat-hamburguesas.webp";
         if (n.includes("papa")) return "/img/cat-papas.jpg";
         if (n.includes("empanada")) return "/img/cat-empanadas.webp";
-        if (n.includes("helado")) return "/img/helado-kilo.jpg";
+        if (n.includes("helado") || n.includes("postre")) return "/img/helado-kilo.jpg";
         return "";
       };
       const mkTile = (val, label, img) =>
@@ -751,6 +756,7 @@
       chipsEl.className = "pos-cat-tiles";
       let tilesHtml = mkTile("", "Todas", "");
       otherTopCats.forEach((c) => { tilesHtml += mkTile(c.id, c.nombre, tileImgFor(c.nombre)); });
+      if (postreTopCats.length) tilesHtml += mkTile("__postres__", "Postres y Helados", "/img/helado-kilo.jpg");
       if (drinkTopCats.length) tilesHtml += mkTile("__bebidas__", "Bebidas", "");
       chipsEl.innerHTML = tilesHtml;
     } else {
@@ -764,9 +770,10 @@
 
     const activeIds = (() => {
       if (!activeCatFilter) return null;
-      if (activeCatFilter === "__bebidas__") {
+      if (activeCatFilter === "__bebidas__" || activeCatFilter === "__postres__") {
+        const group = activeCatFilter === "__bebidas__" ? drinkTopCats : postreTopCats;
         const ids = new Set();
-        drinkTopCats.forEach((dc) => {
+        group.forEach((dc) => {
           ids.add(dc.id);
           getSubCats(dc.id).forEach((s) => ids.add(s.id));
         });
@@ -871,13 +878,16 @@
     } else if (!q) {
       const targetCats = activeCatFilter === "__bebidas__"
         ? drinkTopCats
-        : activeCatFilter
-          ? topCats.filter((c) => c.id === activeCatFilter)
-          : topCats;
+        : activeCatFilter === "__postres__"
+          ? postreTopCats
+          : activeCatFilter
+            ? topCats.filter((c) => c.id === activeCatFilter)
+            : topCats;
       let anchorHtml = "";
-      if (IS_GUEST_MODE && activeCatFilter === "__bebidas__") {
+      if (IS_GUEST_MODE && (activeCatFilter === "__bebidas__" || activeCatFilter === "__postres__")) {
+        const group = activeCatFilter === "__bebidas__" ? drinkTopCats : postreTopCats;
         const anchors = [];
-        drinkTopCats.forEach((dc) => {
+        group.forEach((dc) => {
           const subs = getSubCats(dc.id).filter((s) => list.some((p) => p.categoria_id === s.id));
           if (subs.length) {
             subs.forEach((s) => anchors.push({ id: `sec-${s.id}`, label: s.nombre }));
@@ -885,7 +895,7 @@
             anchors.push({ id: `sec-${dc.id}`, label: dc.nombre });
           }
         });
-        if (anchors.length) {
+        if (anchors.length > 1) {
           anchorHtml = `<div class="beb-anchor-bar">${anchors.map((a) => `<button type="button" class="beb-anchor-chip" data-scroll-sec="${esc(a.id)}">${esc(a.label)}</button>`).join("")}</div>`;
         }
       }
