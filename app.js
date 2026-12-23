@@ -407,6 +407,7 @@
       `🧾 COMANDA #${p.numero}  (${tipoLbl})`,
       `Hora: ${fmtTime(p.created_at)} hs`,
       p.cliente ? `Cliente/Mesa: ${p.cliente}` : null,
+      p.tipo === "envio" && p.mesa_o_dir && p.mesa_o_dir !== p.cliente ? `Dirección: ${p.mesa_o_dir}` : null,
       p.creado_por ? `Tomó: ${p.creado_por}` : null,
       `------------------------------`,
       ...items.map((it) => `${it.cantidad}x ${it.nombre}  (${fmtARS(Number(it.precio) * Number(it.cantidad))})${it.nota ? `\n   ↳ ${it.nota}` : ""}`),
@@ -622,6 +623,7 @@
           <span class="pill ${ESTADO_PILL[t.estado] || "neutral"}">${ESTADO_LBL[t.estado] || t.estado}</span>
         </div>
         ${getHoraBannerHtml(p, t.estado === "listo" || t.estado === "entregado")}
+        ${dirBannerHtml(p)}
         <div class="comanda-items">
           ${t.items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}</span></div>`).join("")}
         </div>
@@ -669,11 +671,21 @@
   const syncCartHoraVisibility = () => {
     const wrap = document.getElementById("cart-hora-wrap");
     const txt = document.getElementById("cart-hora-txt");
-    if (!wrap) return;
-    wrap.hidden = cartTipo === "mesa";
+    const dirWrap = document.getElementById("cart-dir-wrap");
+    const cliLbl = document.getElementById("cart-cliente-lbl");
+    const cliInp = document.getElementById("cart-cliente");
+    if (wrap) wrap.hidden = cartTipo === "mesa";
     if (txt) txt.textContent = cartTipo === "envio" ? "Hora envío" : "Hora retiro";
+    if (dirWrap) dirWrap.hidden = cartTipo !== "envio";
+    const isSimpleName = IS_GUEST_MODE && cartTipo !== "mesa";
+    if (cliLbl) cliLbl.textContent = isSimpleName ? "Nombre" : "Nombre / N° mesa";
+    if (cliInp) cliInp.placeholder = isSimpleName ? "Tu nombre" : "Nombre o N° de mesa";
     ensureDefaultCartHora(false);
   };
+  const dirBannerHtml = (p) =>
+    p && p.tipo === "envio" && p.mesa_o_dir && p.mesa_o_dir !== p.cliente
+      ? `<div style="padding:6px 14px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:12.5px;font-weight:800;color:var(--navy)">📍 ${esc(p.mesa_o_dir)}</div>`
+      : "";
 
   const getHoraBannerHtml = (p, isDone = false) => {
     if (!p || p.tipo === "mesa" || !p.hora_entrega) return "";
@@ -782,6 +794,7 @@
           </div>
           ${buildTimelineHtml(items, p.pagado)}
           ${getHoraBannerHtml(p, p.pagado)}
+          ${dirBannerHtml(p)}
           <div class="comanda-items">
             ${items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${(it.destino || "cocina") === "barra" ? ` <span class="pill neutral" style="font-size:10px;padding:1px 6px">Barra</span>` : ""}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}${it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : ""}</span><span class="money comanda-item-price">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
           </div>
@@ -1181,8 +1194,10 @@
   const clearCartHoraErr = () => {
     clearFieldErr("cart-hora", "err-cart-hora");
     clearFieldErr("cart-aviso", "err-cart-aviso");
+    clearFieldErr("cart-direccion", "err-cart-dir");
   };
   document.getElementById("cart-cliente").addEventListener("input", () => clearFieldErr("cart-cliente", "err-cart-cliente"));
+  document.getElementById("cart-direccion")?.addEventListener("input", () => clearFieldErr("cart-direccion", "err-cart-dir"));
   document.getElementById("cart-hora")?.addEventListener("input", () => clearFieldErr("cart-hora", "err-cart-hora"));
   document.getElementById("cart-aviso")?.addEventListener("input", () => clearFieldErr("cart-aviso", "err-cart-aviso"));
 
@@ -1196,8 +1211,16 @@
 
       const cliInp = document.getElementById("cart-cliente");
       if (!cliInp.value.trim()) {
-        setFieldErr("cart-cliente", "err-cart-cliente", "Ingresá el nombre o N° de mesa.");
+        setFieldErr("cart-cliente", "err-cart-cliente", IS_GUEST_MODE && cartTipo !== "mesa" ? "Ingresá tu nombre." : "Ingresá el nombre o N° de mesa.");
         firstBad = firstBad || cliInp;
+      }
+
+      if (cartTipo === "envio") {
+        const dirInp = document.getElementById("cart-direccion");
+        if (!dirInp || !dirInp.value.trim()) {
+          setFieldErr("cart-direccion", "err-cart-dir", "Indicá la dirección de envío.");
+          firstBad = firstBad || dirInp;
+        }
       }
 
       if (cartTipo !== "mesa") {
@@ -1296,6 +1319,7 @@
         if (!sbClient) { toast("Sin conexión al servidor."); return; }
         const cliente = document.getElementById("cart-cliente").value.trim();
         const nota = document.getElementById("cart-nota").value.trim();
+        const direccion = cartTipo === "envio" ? (document.getElementById("cart-direccion")?.value.trim() || "") : "";
         const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
         const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad, nota: it.nota || "" }));
         const { data, error } = await sbClient.rpc("cliente_crear_pedido", {
@@ -1304,6 +1328,7 @@
           p_nota: nota,
           p_items: rpcItems,
           p_hora_entrega: hora_entrega,
+          p_direccion: direccion || null,
         });
         if (error || !data) {
           toast(error?.message || "No se pudo enviar el pedido.");
@@ -1322,6 +1347,8 @@
         } catch (_) {}
         cart = [];
         document.getElementById("cart-nota").value = "";
+        const dInp = document.getElementById("cart-direccion");
+        if (dInp) dInp.value = "";
         const hEl = document.getElementById("cart-hora");
         if (hEl) hEl.value = defaultHoraPlus45();
         closeCartDrawer();
@@ -1333,6 +1360,8 @@
       }
 
       const cliente = document.getElementById("cart-cliente").value.trim();
+      const direccion = cartTipo === "envio" ? (document.getElementById("cart-direccion")?.value.trim() || "") : "";
+      const mesa_o_dir = cartTipo === "envio" ? direccion : cliente;
       const nota = document.getElementById("cart-nota").value.trim();
       const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
       const aviso_min = Math.max(5, Math.min(180, parseInt(document.getElementById("cart-aviso")?.value || "30", 10) || 30));
@@ -1346,7 +1375,7 @@
         numero: nextNum,
         cliente,
         tipo: cartTipo,
-        mesa_o_dir: cliente,
+        mesa_o_dir,
         hora_entrega,
         aviso_min,
         estado: "pendiente",
@@ -1373,7 +1402,7 @@
       if (sbClient && sbUser) {
         const { data: pData, error: pErr } = await sbClient.from("pedidos").insert({
           user_id: sbUser.id, caja_id: openC && isUuid(openC.id) ? openC.id : null,
-          numero: nextNum, cliente, tipo: cartTipo, mesa_o_dir: cliente,
+          numero: nextNum, cliente, tipo: cartTipo, mesa_o_dir,
           hora_entrega, aviso_min, creado_por: activeStaff || "",
           estado: "pendiente", pagado: false, total, nota,
         }).select().single();
@@ -1395,6 +1424,8 @@
       cart = [];
       document.getElementById("cart-cliente").value = "";
       document.getElementById("cart-nota").value = "";
+      const dInp = document.getElementById("cart-direccion");
+      if (dInp) dInp.value = "";
       const hEl = document.getElementById("cart-hora");
       if (hEl) hEl.value = defaultHoraPlus45();
       closeCartDrawer();
@@ -2364,6 +2395,7 @@
           ${buildTimelineHtml(p.items || [], p.pagado)}
           ${changedBanner}
           ${p.tipo !== "mesa" && p.hora_entrega ? `<div class="hora-banner"><span>⏰ ${p.tipo === "envio" ? "Envío" : "Retiro"} pactado: ${esc(p.hora_entrega)} hs</span></div>` : ""}
+          ${dirBannerHtml(p)}
           <div class="comanda-items">
             ${(p.items || []).map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(it.nombre)}${Number(it.tanda || 1) > 1 ? ` <span class="pill info" style="font-size:10px;padding:1px 6px">T${it.tanda}</span>` : ""}${it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : ""}</span><span class="money">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`).join("")}
           </div>
