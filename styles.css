@@ -1105,6 +1105,9 @@ body[data-staff-rol="mesero"] #caja-status-pill { display: none !important; }
   gap: 4px;
   padding: 10px 14px 4px;
 }
+.tl.tl-4 { grid-template-columns: repeat(4, 1fr); }
+.tl.tl-5 { grid-template-columns: repeat(5, 1fr); }
+.tl.tl-5 .tl-lbl { font-size: 0.5625rem; }
 .tl-step {
   display: flex;
   flex-direction: column;

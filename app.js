@@ -1155,16 +1155,20 @@
   const buildTimelineHtml = (items, tipo = "retiro", pedEstado = "") => {
     const est = getPedidoProgressEst(items);
     const isEnvio = tipo === "envio";
+    const isRetiro = tipo === "retiro";
     let step = est === "pendiente" ? 1 : est === "en_cocina" ? 2 : 3;
-    if (isEnvio && (pedEstado === "enviando" || pedEstado === "entregado")) {
-      step = pedEstado === "entregado" ? 5 : 4;
+    if (isEnvio) {
+      if (pedEstado === "entregado") step = 6;
+      else if (pedEstado === "enviando") step = 4;
+    } else if (pedEstado === "entregado") {
+      step = 5;
     }
     const steps = isEnvio
-      ? [[1, "Pendiente"], [2, "En preparación"], [3, "Listo"], [4, "Enviando"]]
-      : [[1, "Pendiente"], [2, "En preparación"], [3, "Listo"]];
-    return `<div class="tl ${isEnvio ? "" : "tl-3"}">${steps
+      ? [[1, "Pendiente"], [2, "Preparación"], [3, "Listo"], [4, "Enviando"], [5, "Entregado"]]
+      : [[1, "Pendiente"], [2, "En preparación"], [3, "Listo"], [4, isRetiro ? "Retirado" : "Entregado"]];
+    return `<div class="tl ${isEnvio ? "tl-5" : "tl-4"}">${steps
       .map(([n, lbl]) => {
-        const stCls = n === 1 ? "warn" : (n === 2 || n === 4) ? "prep" : "ok";
+        const stCls = n === 1 ? "warn" : (n === 2 || (isEnvio && n === 4)) ? "prep" : "ok";
         const cls = n < step ? "done" : n === step ? `active ${stCls}` : "";
         return `<div class="tl-step ${cls}"><span class="tl-dot">${n < step ? "✓" : n}</span><span class="tl-lbl">${lbl}</span></div>`;
       })
@@ -1284,14 +1288,30 @@
       if (!p.pagado) return null;
       const pendCnt = items.filter((i) => (i.estado_cocina || "pendiente") === "pendiente").length;
       const prepCnt = items.filter((i) => i.estado_cocina === "en_cocina").length;
-      const envioPend = p.tipo === "envio" && p.estado !== "entregado";
-      if (!pendCnt && !prepCnt && !envioPend) return null;
+      const entregaPend = p.estado !== "entregado";
+      if (!pendCnt && !prepCnt && !entregaPend) return null;
       let msg;
-      if (pendCnt && prepCnt) msg = "Ojo: ya está cobrado, pero quedan productos en espera y en preparación.";
-      else if (pendCnt) msg = "Ojo: ya está cobrado, pero hay productos en espera (sin preparar).";
-      else if (prepCnt) msg = "Ojo: ya está cobrado, pero todavía está en preparación.";
-      else msg = "Ojo: ya está cobrado, pero falta entregar el envío.";
-      return { msg, pill: pendCnt ? "Cobrada · En espera" : prepCnt ? "Cobrada · Preparando" : "Cobrada · Falta entregar" };
+      let pill;
+      if (pendCnt && prepCnt) {
+        msg = "Ojo: ya está cobrado, pero quedan productos en espera y en preparación.";
+        pill = "Cobrada · En espera";
+      } else if (pendCnt) {
+        msg = "Ojo: ya está cobrado, pero hay productos en espera (sin preparar).";
+        pill = "Cobrada · En espera";
+      } else if (prepCnt) {
+        msg = "Ojo: ya está cobrado, pero todavía está en preparación.";
+        pill = "Cobrada · Preparando";
+      } else if (p.tipo === "retiro") {
+        msg = "Ojo: ya está cobrado y listo, falta que lo retiren.";
+        pill = "Cobrada · Falta retirar";
+      } else if (p.tipo === "envio") {
+        msg = "Ojo: ya está cobrado, pero falta entregar el envío.";
+        pill = "Cobrada · Falta entregar";
+      } else {
+        msg = "Ojo: ya está cobrado y listo, falta entregar en mesa.";
+        pill = "Cobrada · Falta entregar";
+      }
+      return { msg, pill };
     };
 
     const alertEl = document.getElementById("cta-paid-waiting-alert");
@@ -1299,7 +1319,7 @@
       const waitAll = valid.filter((p) => {
         const pItems = state.items.filter((i) => i.pedido_id === p.id);
         const hasPend = pItems.some((i) => (i.estado_cocina || "pendiente") === "pendiente" || i.estado_cocina === "en_cocina");
-        return hasPend || (p.tipo === "envio" && p.estado !== "entregado");
+        return hasPend || p.estado !== "entregado";
       });
       const waitBebidas = valid.filter((p) => {
         const pItems = state.items.filter((i) => i.pedido_id === p.id);
@@ -1353,7 +1373,7 @@
       const pItems = state.items.filter((i) => i.pedido_id === p.id);
       const hasPending = pItems.some((i) => (i.estado_cocina || "pendiente") === "pendiente" || i.estado_cocina === "en_cocina");
       if (hasPending) return false;
-      if (p.tipo === "envio" && p.estado !== "entregado") return false;
+      if (p.estado !== "entregado") return false;
       return true;
     };
     const rawList = ctaEstadoFilter === "abiertas" ? abiertas : ctaEstadoFilter === "cobradas" ? cobradas : valid;
@@ -1383,12 +1403,12 @@
           : "";
         const isAllPending = !p.pagado && items.length > 0 && items.every((i) => (i.estado_cocina || "pendiente") === "pendiente");
         const isAllReady = items.length > 0 && items.every((i) => i.estado_cocina === "listo" || i.estado_cocina === "entregado");
-        const envioBtn = p.tipo === "envio" && isAllReady
-          ? (p.estado === "enviando"
-              ? `<button type="button" class="btn btn-ok btn-sm" data-set-envio="${esc(p.id)}" data-est="entregado">✓ Entregado</button>`
-              : p.estado === "entregado"
-                ? ""
-                : `<button type="button" class="btn btn-primary btn-sm" data-set-envio="${esc(p.id)}" data-est="enviando">🚚 Enviar</button>`)
+        const envioBtn = isAllReady && p.estado !== "entregado"
+          ? (p.tipo === "envio"
+              ? (p.estado === "enviando"
+                  ? `<button type="button" class="btn btn-ok btn-sm" data-set-envio="${esc(p.id)}" data-est="entregado">✓ Entregado</button>`
+                  : `<button type="button" class="btn btn-primary btn-sm" data-set-envio="${esc(p.id)}" data-est="enviando">🚚 Enviar</button>`)
+              : `<button type="button" class="btn btn-ok btn-sm" data-set-envio="${esc(p.id)}" data-est="entregado">${p.tipo === "retiro" ? "✓ Retirado" : "✓ Entregado"}</button>`)
           : "";
         const canEditFull = isAllPending;
         const canDeletePed = isAllPending && getAssignedStaffRole() === "admin";
