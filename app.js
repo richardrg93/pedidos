@@ -135,7 +135,7 @@
       } else if (guestBrowseOnly) {
         banner.hidden = false;
         banner.className = "local-banner";
-        banner.innerHTML = `<span>🍽️ Modo <strong>Comer aquí</strong> — avisale al mesero para pedir.</span><button type="button" class="btn btn-sm btn-primary" id="btn-switch-takeaway">Pedir Retiro / Envío</button>`;
+        banner.innerHTML = `<span>🍽️ Modo <strong>Comer aquí</strong> — avisale al mesero para pedir.</span>`;
       } else {
         banner.hidden = true;
       }
