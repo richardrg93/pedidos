@@ -742,7 +742,7 @@
     if (IS_GUEST_MODE) {
       const tileImgFor = (nombre) => {
         const n = (nombre || "").toLowerCase();
-        if (n.includes("infusion")) return "";
+        if (n.includes("infusion")) return "/img/cat-infusiones.jpg";
         if (n.includes("pizza")) return "/img/cat-pizzas.webp";
         if (n.includes("milanesa")) return "/img/cat-milanesas.webp";
         if (n.includes("hamburg")) return "/img/cat-hamburguesas.webp";
@@ -757,7 +757,7 @@
       let tilesHtml = mkTile("", "Todas", "");
       otherTopCats.forEach((c) => { tilesHtml += mkTile(c.id, c.nombre, tileImgFor(c.nombre)); });
       if (postreTopCats.length) tilesHtml += mkTile("__postres__", "Postres y Helados", "/img/helado-kilo.jpg");
-      if (drinkTopCats.length) tilesHtml += mkTile("__bebidas__", "Bebidas", "");
+      if (drinkTopCats.length) tilesHtml += mkTile("__bebidas__", "Bebidas", "/img/cat-bebidas.jpg");
       chipsEl.innerHTML = tilesHtml;
     } else {
       chipsEl.className = "cat-chips";
