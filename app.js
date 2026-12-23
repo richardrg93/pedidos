@@ -1672,9 +1672,188 @@
     }).join("");
   };
 
+  const renderInicio = () => {
+    const el = document.getElementById("view-inicio");
+    if (!el) return;
+    const openNow = isLocalOpenNow();
+    const anyDelivery = localCfg.envios_activos !== false || localCfg.retiros_activos !== false;
+    const statusCls = openNow && anyDelivery ? "open" : "closed";
+    const statusTxt = !openNow
+      ? "🔴 Cerrado ahora · Podés ver la carta"
+      : !anyDelivery
+        ? "⏸ Pedidos online pausados · Podés ver la carta"
+        : "🟢 Abierto ahora · Retiro y Envío";
+
+    const avail = state.productos.filter((p) => p.disponible && Number(p.precio) > 0);
+    const findProd = (kw) => avail.find((p) => p.nombre.toLowerCase().includes(kw));
+    const daily = findProd("arte-nesa") || findProd("arte-pollo") || avail[0] || null;
+    const featNames = ["reyna", "especial", "arte-sano"];
+    const featured = [];
+    featNames.forEach((kw) => {
+      const f = avail.find((p) => p.nombre.toLowerCase().includes(kw) && !featured.includes(p) && p !== daily);
+      if (f) featured.push(f);
+    });
+    avail.forEach((p) => {
+      if (featured.length < 3 && !featured.includes(p) && p !== daily) featured.push(p);
+    });
+
+    const catImgs = [
+      { key: "pizza", label: "Pizzas", img: "/img/cat-pizzas.webp" },
+      { key: "milanesa", label: "Milanesas XXL", img: "/img/cat-milanesas.webp" },
+      { key: "hamburguesa", label: "Hamburguesas", img: "/img/cat-hamburguesas.webp" },
+      { key: "papa", label: "Papas Fritas", img: "/img/cat-papas.jpg" },
+      { key: "empanada", label: "Empanadas", img: "/img/cat-empanadas.webp" },
+      { key: "helado", label: "Helados Grido", img: "/img/helado-kilo.jpg" },
+    ];
+    const prodImgFor = (p) => {
+      if (p.imagen_url) return p.imagen_url;
+      const cat = state.categorias.find((c) => c.id === p.categoria_id);
+      const cname = ((cat?.nombre || "") + " " + (p.nombre || "")).toLowerCase();
+      if (cname.includes("reyna") || cname.includes("reina")) return "/img/reyna-burguer.jpg";
+      if (cname.includes("pizza")) return "/img/cat-pizzas.webp";
+      if (cname.includes("milanesa") || cname.includes("arte-nesa") || cname.includes("arte-pollo")) return "/img/cat-milanesas.webp";
+      if (cname.includes("hamburg")) return "/img/cat-hamburguesas.webp";
+      if (cname.includes("papa")) return "/img/cat-papas.jpg";
+      if (cname.includes("empanada")) return "/img/cat-empanadas.webp";
+      if (cname.includes("1/4") || cname.includes("cuarto")) return "/img/helado-cuarto.jpg";
+      if (cname.includes("1/2") || cname.includes("medio")) return "/img/helado-medio.jpg";
+      if (cname.includes("helado") || cname.includes("1kg") || cname.includes("kilo")) return "/img/helado-kilo.jpg";
+      return "/img/no-image.svg";
+    };
+
+    const days = [
+      ["lun", "Lun"], ["mar", "Mar"], ["mie", "Mié"], ["jue", "Jue"],
+      ["vie", "Vie"], ["sab", "Sáb"], ["dom", "Dom"],
+    ];
+    const hrs = localCfg.horarios || {};
+    const fmtDay = (k, lbl) => {
+      const d = hrs[k];
+      if (!d || d.activo === false) return `<div><strong>${lbl}:</strong> Cerrado</div>`;
+      const s1 = d.t1_ini && d.t1_fin ? `${d.t1_ini}–${d.t1_fin}` : "";
+      const s2 = d.t2_ini && d.t2_fin ? `${d.t2_ini}–${d.t2_fin}` : "";
+      const txt = [s1, s2].filter(Boolean).join(" y ") || "Cerrado";
+      return `<div><strong>${lbl}:</strong> ${esc(txt)}</div>`;
+    };
+    const logoSvg = `<svg viewBox="0 0 640 220" fill="none" role="img" aria-label="Arte-Sano Bodegón Beer & Co"><path d="M22 68 V22 H188" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><path d="M452 22 H618 V192" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><path d="M22 142 V192 H346" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><text x="320" y="122" text-anchor="middle" fill="#E86A17" font-family="'Playfair Display', Georgia, serif" font-size="108" font-weight="500" letter-spacing="1">Arte-Sano</text><text x="320" y="164" text-anchor="middle" fill="currentColor" font-family="'Space Grotesk', Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="7">BODEGÓN</text><text x="486" y="199" text-anchor="middle" fill="currentColor" font-family="'Space Grotesk', Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="4">BEER &amp; CO</text></svg>`;
+
+    const dailyHtml = daily
+      ? `<section>
+          <div class="ini-sec-head"><h2 class="ini-sec-title">Plato del día</h2></div>
+          <div class="ini-daily-card" data-ini-go="pos">
+            <img src="${esc(prodImgFor(daily))}" alt="${esc(daily.nombre)}" class="ini-daily-img" />
+            <div class="ini-daily-body">
+              <span class="ini-daily-tag">⭐ Recomendado hoy</span>
+              <div class="ini-daily-name">${esc(daily.nombre)}</div>
+              ${daily.descripcion ? `<div class="ini-daily-desc">${esc(daily.descripcion)}</div>` : ""}
+              <div class="ini-daily-foot">
+                <span class="ini-daily-price money">${fmtARS(daily.precio)}</span>
+                <span style="font-size:0.78rem;font-weight:800;color:#FFFFFF">Ver en carta ›</span>
+              </div>
+            </div>
+          </div>
+        </section>`
+      : "";
+
+    const featHtml = featured.length
+      ? `<section>
+          <div class="ini-sec-head">
+            <h2 class="ini-sec-title">Los más pedidos</h2>
+            <button type="button" class="ini-link-btn" data-ini-go="pos">Ver toda la carta ›</button>
+          </div>
+          <div class="ini-feat-grid">
+            ${featured.map((p) => `<div class="ini-feat-card" data-ini-go="pos">
+              <img src="${esc(prodImgFor(p))}" alt="${esc(p.nombre)}" class="ini-feat-img" />
+              <div class="ini-feat-body">
+                <div class="ini-feat-name">${esc(p.nombre)}</div>
+                <div class="ini-feat-price money">${fmtARS(p.precio)}</div>
+              </div>
+            </div>`).join("")}
+          </div>
+        </section>`
+      : "";
+
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("5 esquina 10 62")}`;
+    el.innerHTML = `<div class="ini-wrap">
+      <div class="ini-hero">
+        <div class="ini-hero-in">
+          <div class="ini-logo-box">${logoSvg}</div>
+          <span class="ini-status-pill ${statusCls}">${statusTxt}</span>
+          <p class="ini-hero-sub">Cocina casera y abundante. Pedí para retirar, envío a domicilio o mirá la carta en el local.</p>
+          <div class="ini-hero-btns">
+            <button type="button" class="ini-btn-main" id="btn-ini-pedir">Retiro / Envío</button>
+            <button type="button" class="ini-btn-ghost" id="btn-ini-carta">Ver carta (Comer aquí)</button>
+          </div>
+        </div>
+      </div>
+
+      ${dailyHtml}
+      ${featHtml}
+
+      <section>
+        <div class="ini-sec-head"><h2 class="ini-sec-title">Combos</h2></div>
+        <div class="ini-combos-grid">
+          <div class="ini-combo-card">
+            <span class="ini-combo-tag">Próximamente</span>
+            <div class="ini-combo-title">Hamburguesa Completa + Papas</div>
+            <div class="ini-combo-sub">Clásico del bodegón listo para compartir.</div>
+          </div>
+          <div class="ini-combo-card">
+            <span class="ini-combo-tag">Próximamente</span>
+            <div class="ini-combo-title">Milanesa XXL + 2 Latas</div>
+            <div class="ini-combo-sub">Ideal para dos personas.</div>
+          </div>
+          <div class="ini-combo-card">
+            <span class="ini-combo-tag">Próximamente</span>
+            <div class="ini-combo-title">Pizza Especial + Bebida 1,5 Lts</div>
+            <div class="ini-combo-sub">Combo para la mesa o para llevar.</div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="ini-sec-head">
+          <h2 class="ini-sec-title">Explorá la carta</h2>
+          <button type="button" class="ini-link-btn" data-ini-go="pos">Ver todo ›</button>
+        </div>
+        <div class="ini-cats-grid">
+          ${catImgs.map((c) => `<button type="button" class="ini-cat-tile" data-ini-cat="${esc(c.key)}">
+            <img src="${esc(c.img)}" alt="${esc(c.label)}" />
+            <span>${esc(c.label)}</span>
+          </button>`).join("")}
+        </div>
+      </section>
+
+      <section>
+        <div class="ini-sec-head"><h2 class="ini-sec-title">Dónde estamos</h2></div>
+        <div class="ini-info-card">
+          <div class="ini-info-row">
+            <span class="ini-info-ico">📍</span>
+            <div>
+              <div class="ini-info-lbl">Dirección</div>
+              <div class="ini-info-val">5 esquina 10 62</div>
+            </div>
+          </div>
+          <div class="ini-info-row">
+            <span class="ini-info-ico">🕒</span>
+            <div style="flex:1;min-width:0">
+              <div class="ini-info-lbl">Horarios de atención</div>
+              <div class="ini-horarios-list">${days.map(([k, l]) => fmtDay(k, l)).join("")}</div>
+            </div>
+          </div>
+          <div class="ini-info-actions">
+            <a href="https://wa.me/${LOCAL_WA}" target="_blank" rel="noopener" class="ini-social-btn wa">WhatsApp</a>
+            <a href="https://www.instagram.com/artesanobodegon" target="_blank" rel="noopener" class="ini-social-btn ig">Instagram</a>
+            <a href="${mapsUrl}" target="_blank" rel="noopener" class="ini-social-btn">Cómo llegar</a>
+          </div>
+        </div>
+      </section>
+    </div>`;
+  };
+
   const renderAll = () => {
     updateBadges();
     renderPos();
+    if (IS_GUEST_MODE && currentView === "inicio") renderInicio();
     renderComandas();
     renderCuentas();
     renderCarta();
@@ -1707,6 +1886,7 @@
 
   // Navigation
   const TITLES = {
+    inicio: ["Arte-Sano", "Bodegón · Beer & Co"],
     pos: [IS_GUEST_MODE ? "Hacer pedido" : "Nuevo pedido", IS_GUEST_MODE ? "Elegí tus platos y enviá el pedido" : "Elegí platos, mirá el total y pasá la comanda digital"],
     comandas: ["Comandas (Cocina)", "Solo comida pendiente de preparar, por tanda"],
     cuentas: ["Cuentas", "Todo lo consumido (comida + bebidas) listo para cobrar"],
@@ -1736,6 +1916,7 @@
     document.getElementById("sidebar").classList.remove("open");
     document.getElementById("sidebar-scrim").classList.remove("open");
     closeMoreMenu();
+    if (v === "inicio") renderInicio();
     if (!fromPop && document.getElementById("cart-card")?.classList.contains("mobile-open")) {
       document.getElementById("cart-card").classList.remove("mobile-open");
       document.getElementById("cart-scrim")?.classList.remove("mobile-open");
@@ -1777,7 +1958,7 @@
       goView(prev, true);
       return;
     }
-    const home = !IS_GUEST_MODE && currentRole === "encargado" ? "cuentas" : "pos";
+    const home = IS_GUEST_MODE ? "inicio" : currentRole === "encargado" ? "cuentas" : "pos";
     if (currentView !== home) {
       goView(home, true);
       return;
@@ -2464,6 +2645,36 @@
       toast(`Puesto: ${roleBtn.dataset.setRole.charAt(0).toUpperCase() + roleBtn.dataset.setRole.slice(1)}`);
       return;
     }
+    const iniPedir = e.target.closest("#btn-ini-pedir");
+    if (iniPedir) {
+      guestBrowseOnly = false;
+      try { sessionStorage.setItem("as_welcome_done", "1"); sessionStorage.removeItem("as_browse_only"); } catch (_) {}
+      syncLocalConfigUI();
+      goView("pos");
+      return;
+    }
+    const iniCarta = e.target.closest("#btn-ini-carta");
+    if (iniCarta) {
+      guestBrowseOnly = true;
+      cart = [];
+      try { sessionStorage.setItem("as_welcome_done", "1"); sessionStorage.setItem("as_browse_only", "1"); } catch (_) {}
+      syncLocalConfigUI();
+      renderPos();
+      goView("pos");
+      return;
+    }
+    const iniCat = e.target.closest("[data-ini-cat]");
+    if (iniCat) {
+      const kw = iniCat.dataset.iniCat.toLowerCase();
+      const match = getTopCats().find((c) => c.nombre.toLowerCase().includes(kw));
+      activeCatFilter = match ? match.id : "";
+      renderPos();
+      goView("pos");
+      return;
+    }
+    const iniGo = e.target.closest("[data-ini-go]");
+    if (iniGo) { goView(iniGo.dataset.iniGo); return; }
+
     const navBtn = e.target.closest("[data-view]");
     if (navBtn) { goView(navBtn.dataset.view); return; }
     const closeBtn = e.target.closest("[data-close]");
@@ -3721,11 +3932,11 @@
     document.getElementById("pwa-install-banner").hidden = true;
   });
   if (isIOS() && !isStandalone()) showInstallBanner(true);
-  let initialView = !IS_GUEST_MODE && currentRole === "encargado" ? "cuentas" : "pos";
+  let initialView = IS_GUEST_MODE ? "inicio" : currentRole === "encargado" ? "cuentas" : "pos";
   try {
     const savedV = sessionStorage.getItem(IS_GUEST_MODE ? "as_view_guest" : "as_view_staff");
     const allowedViews = IS_GUEST_MODE
-      ? ["pos", "micuenta"]
+      ? ["inicio", "pos", "micuenta"]
       : currentRole === "encargado"
         ? ["cuentas", "resumen", "carta", "usuarios"]
         : ["pos", "comandas", "cuentas"];
@@ -3789,10 +4000,6 @@
       document.getElementById("cart-cliente").value = `Mesa ${URL_MESA}`;
       document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === "mesa"));
       syncCartHoraVisibility();
-    } else {
-      let seen = false;
-      try { seen = sessionStorage.getItem("as_welcome_done") === "1"; } catch (_) {}
-      if (!seen) document.getElementById("modal-welcome-cliente").hidden = false;
     }
     loadGuestMenu();
     loadMyGuestOrders();
