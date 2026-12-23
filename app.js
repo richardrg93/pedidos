@@ -582,6 +582,14 @@
       return true;
     });
 
+    const CAT_DEFAULT_IMG = {
+      "pizzas": "/img/cat-pizzas.webp",
+      "milanesas xxl": "/img/cat-milanesas.webp",
+      "hamburguesas": "/img/cat-hamburguesas.webp",
+      "empanadas": "/img/cat-empanadas.webp",
+    };
+    const defaultImgFor = (p) => CAT_DEFAULT_IMG[catNameOf(p.categoria_id).toLowerCase()] || "/img/no-image.svg";
+
     const renderDishCard = (p) => {
       const hasPrice = Number(p.precio || 0) > 0;
       const inCartQty = hasPrice ? cart.filter((c) => c.producto_id === p.id).reduce((s, c) => s + Number(c.cantidad || 0), 0) : 0;
@@ -590,7 +598,7 @@
       const catHtml = q ? `<div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>` : "";
       const bucket = itemNotaBucket(p.id);
       const showImg = IS_GUEST_MODE && (Boolean(p.imagen_url) || bucket === "comida" || bucket === "postre");
-      const imgSrc = p.imagen_url || "/img/no-image.svg";
+      const imgSrc = p.imagen_url || defaultImgFor(p);
       const imgHtml = showImg ? `<img class="dish-img" src="${esc(imgSrc)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='/img/no-image.svg'" />` : "";
       if (!hasPrice) {
         return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} no-price" disabled aria-disabled="true">
@@ -2263,8 +2271,9 @@
       document.getElementById("pers-sub").textContent = fmtARS(p.precio);
       const pImg = document.getElementById("pers-img");
       if (pImg) {
+        const catDef = ({ "pizzas": "/img/cat-pizzas.webp", "milanesas xxl": "/img/cat-milanesas.webp", "hamburguesas": "/img/cat-hamburguesas.webp", "empanadas": "/img/cat-empanadas.webp" })[catNameOf(p.categoria_id).toLowerCase()] || "/img/no-image.svg";
         if (IS_GUEST_MODE || p.imagen_url) {
-          pImg.src = p.imagen_url || "/img/no-image.svg";
+          pImg.src = p.imagen_url || catDef;
           pImg.hidden = false;
         } else {
           pImg.hidden = true;
