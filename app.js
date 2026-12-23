@@ -730,15 +730,48 @@
     if (cntProds) cntProds.textContent = state.productos.length;
     if (cntCats) cntCats.textContent = state.categorias.length;
     const topCats = getTopCats();
+    const isBebidaTopCat = (c) => (c?.nombre || "").toLowerCase().includes("bebida") || c?.destino === "barra";
+    const drinkTopCats = topCats.filter(isBebidaTopCat);
+    const otherTopCats = topCats.filter((c) => !isBebidaTopCat(c));
     const chipsEl = document.getElementById("pos-cat-chips");
-    chipsEl.innerHTML =
-      `<button type="button" class="cat-chip ${activeCatFilter === "" ? "active" : ""}" data-cat-pick="">Todas</button>` +
-      topCats
-        .map((c) => `<button type="button" class="cat-chip ${activeCatFilter === c.id ? "active" : ""}" data-cat-pick="${esc(c.id)}">${esc(c.nombre)}</button>`)
-        .join("");
+    if (IS_GUEST_MODE) {
+      const tileImgFor = (nombre) => {
+        const n = (nombre || "").toLowerCase();
+        if (n.includes("infusion")) return "";
+        if (n.includes("pizza")) return "/img/cat-pizzas.webp";
+        if (n.includes("milanesa")) return "/img/cat-milanesas.webp";
+        if (n.includes("hamburg")) return "/img/cat-hamburguesas.webp";
+        if (n.includes("papa")) return "/img/cat-papas.jpg";
+        if (n.includes("empanada")) return "/img/cat-empanadas.webp";
+        if (n.includes("helado")) return "/img/helado-kilo.jpg";
+        return "";
+      };
+      const mkTile = (val, label, img) =>
+        `<button type="button" class="pos-cat-tile ${img ? "" : "no-img"} ${activeCatFilter === val ? "active" : ""}" data-cat-pick="${esc(val)}">${img ? `<img src="${esc(img)}" alt="${esc(label)}" loading="lazy" />` : ""}<span>${esc(label)}</span></button>`;
+      chipsEl.className = "pos-cat-tiles";
+      let tilesHtml = mkTile("", "Todas", "");
+      otherTopCats.forEach((c) => { tilesHtml += mkTile(c.id, c.nombre, tileImgFor(c.nombre)); });
+      if (drinkTopCats.length) tilesHtml += mkTile("__bebidas__", "Bebidas", "");
+      chipsEl.innerHTML = tilesHtml;
+    } else {
+      chipsEl.className = "cat-chips";
+      chipsEl.innerHTML =
+        `<button type="button" class="cat-chip ${activeCatFilter === "" ? "active" : ""}" data-cat-pick="">Todas</button>` +
+        topCats
+          .map((c) => `<button type="button" class="cat-chip ${activeCatFilter === c.id ? "active" : ""}" data-cat-pick="${esc(c.id)}">${esc(c.nombre)}</button>`)
+          .join("");
+    }
 
     const activeIds = (() => {
       if (!activeCatFilter) return null;
+      if (activeCatFilter === "__bebidas__") {
+        const ids = new Set();
+        drinkTopCats.forEach((dc) => {
+          ids.add(dc.id);
+          getSubCats(dc.id).forEach((s) => ids.add(s.id));
+        });
+        return ids;
+      }
       const subs = getSubCats(activeCatFilter).map((s) => s.id);
       return new Set([activeCatFilter, ...subs]);
     })();
@@ -817,13 +850,13 @@
         bodyHtml += `<div class="menu-grid">${directItems.map(renderDishCard).join("")}</div>`;
       }
       subBlocks.forEach((b) => {
-        bodyHtml += `<div class="menu-subcat-section">
+        bodyHtml += `<div class="menu-subcat-section" id="sec-${esc(b.sub.id)}">
           <div class="menu-subcat-head"><span>${esc(b.sub.nombre)}</span><span class="pill">${b.items.length}</span></div>
           <div class="menu-grid">${b.items.map(renderDishCard).join("")}</div>
         </div>`;
       });
 
-      return `<div class="menu-cat-section">
+      return `<div class="menu-cat-section" id="sec-${esc(c.id)}">
         <div class="menu-cat-head ${c.destino === "barra" ? "barra" : ""}">
           <span>${esc(c.nombre)}</span>
           <span class="pill">${totalItems}</span>
@@ -836,8 +869,27 @@
     if (!list.length) {
       grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">No hay platos para mostrar.</div>`;
     } else if (!q) {
-      const targetCats = activeCatFilter ? topCats.filter((c) => c.id === activeCatFilter) : topCats;
-      let html = targetCats.map(renderTopSection).filter(Boolean).join("");
+      const targetCats = activeCatFilter === "__bebidas__"
+        ? drinkTopCats
+        : activeCatFilter
+          ? topCats.filter((c) => c.id === activeCatFilter)
+          : topCats;
+      let anchorHtml = "";
+      if (IS_GUEST_MODE && activeCatFilter === "__bebidas__") {
+        const anchors = [];
+        drinkTopCats.forEach((dc) => {
+          const subs = getSubCats(dc.id).filter((s) => list.some((p) => p.categoria_id === s.id));
+          if (subs.length) {
+            subs.forEach((s) => anchors.push({ id: `sec-${s.id}`, label: s.nombre }));
+          } else if (list.some((p) => p.categoria_id === dc.id)) {
+            anchors.push({ id: `sec-${dc.id}`, label: dc.nombre });
+          }
+        });
+        if (anchors.length) {
+          anchorHtml = `<div class="beb-anchor-bar">${anchors.map((a) => `<button type="button" class="beb-anchor-chip" data-scroll-sec="${esc(a.id)}">${esc(a.label)}</button>`).join("")}</div>`;
+        }
+      }
+      let html = anchorHtml + targetCats.map(renderTopSection).filter(Boolean).join("");
       if (!activeCatFilter) {
         const uncat = list.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
         if (uncat.length) {
@@ -2672,6 +2724,12 @@
       goView("pos");
       return;
     }
+    const scrollSec = e.target.closest("[data-scroll-sec]");
+    if (scrollSec) {
+      document.getElementById(scrollSec.dataset.scrollSec)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+
     const iniGo = e.target.closest("[data-ini-go]");
     if (iniGo) { goView(iniGo.dataset.iniGo); return; }
 

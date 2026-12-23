@@ -1830,3 +1830,69 @@ body[data-role="cliente"] .toast {
 .ini-social-btn.ig { background: #111827; border-color: #111827; color: #FFFFFF; }
 .ini-horarios-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 12px; font-size: 0.8rem; color: #374151; margin-top: 4px; }
 
+/* Carta Cliente: grilla visual de categorías (estilo Inicio) + chips ancla para Bebidas */
+.pos-cat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.pos-cat-tile {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  height: 76px;
+  border: 2px solid transparent;
+  padding: 0;
+  cursor: pointer;
+  background: #1F2937;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pos-cat-tile:active { transform: scale(0.97); }
+.pos-cat-tile img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.78; }
+.pos-cat-tile.no-img { background: linear-gradient(135deg, #1F2937 0%, #374151 100%); }
+.pos-cat-tile span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 7px 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, transparent 15%, rgba(17, 24, 39, 0.86) 100%);
+  text-align: left;
+  line-height: 1.15;
+}
+.pos-cat-tile.no-img span { align-items: center; justify-content: center; text-align: center; background: none; }
+.pos-cat-tile.active {
+  border-color: #E86A17;
+  box-shadow: 0 0 0 2px rgba(232, 106, 23, 0.35), 0 4px 12px rgba(232, 106, 23, 0.25);
+}
+.pos-cat-tile.active.no-img { background: #E86A17; }
+.beb-anchor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+  padding: 8px 0 4px;
+}
+.beb-anchor-chip {
+  background: #FFFFFF;
+  border: 1.5px solid #E5E7EB;
+  color: #1F2937;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.beb-anchor-chip:hover, .beb-anchor-chip:active {
+  border-color: #E86A17;
+  color: #C2410C;
+  background: #FFF7ED;
+}
+.menu-subcat-section { scroll-margin-top: 120px; }
+.menu-cat-section { scroll-margin-top: 120px; }
+
