@@ -547,7 +547,7 @@
 
   // Render Comandas (SOLO comida — agrupada por pedido + tanda!)
   const ESTADO_LBL = { pendiente: "Pendiente", en_cocina: "En preparación", listo: "Listo", entregado: "Entregado", cancelado: "Cancelado" };
-  const PM_LBL = { efectivo: "Efectivo", transferencia: "Transferencia", mp: "Cuenta DNI", tarjeta: "Tarjeta" };
+  const PM_LBL = { efectivo: "Efectivo", transferencia: "Transferencia", mp: "BIP", tarjeta: "Tarjeta" };
   const pmLabel = (k) => PM_LBL[k] || String(k || "").toUpperCase();
   const ESTADO_PILL = { pendiente: "warn", en_cocina: "info", listo: "ok", entregado: "neutral", cancelado: "danger" };
   const TIPO_LBL = { mesa: "Mesa", retiro: "Retiro", envio: "Envío" };
@@ -926,7 +926,7 @@
     const medios = [
       ["efectivo", "Efectivo"],
       ["transferencia", "Transferencia"],
-      ["mp", "Cuenta DNI"],
+      ["mp", "BIP"],
       ["tarjeta", "Tarjeta"],
     ];
     document.getElementById("res-medios").innerHTML = medios
