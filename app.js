@@ -1851,8 +1851,10 @@
         if (!ped) { appendingPedidoId = null; syncAddingMode(); return; }
         const addedTotal = cart.reduce((s, it) => s + Number(it.precio) * Number(it.cantidad), 0);
         const newTotal = Math.round((Number(ped.total || 0) + addedTotal) * 100) / 100;
-        const maxTanda = state.items.filter((i) => i.pedido_id === ped.id).reduce((m, i) => Math.max(m, Number(i.tanda || 1)), 1);
-        const nextTanda = maxTanda + 1;
+        const pedItems = state.items.filter((i) => i.pedido_id === ped.id);
+        const maxTanda = pedItems.reduce((m, i) => Math.max(m, Number(i.tanda || 1)), 1);
+        const lastTandaStarted = pedItems.some((i) => Number(i.tanda || 1) === maxTanda && (i.estado_cocina || "pendiente") !== "pendiente");
+        const nextTanda = lastTandaStarted ? maxTanda + 1 : maxTanda;
         let newItems = cart.map((it, idx) => ({
           id: `it${Date.now()}_${idx}`,
           pedido_id: ped.id,
@@ -1886,7 +1888,13 @@
         closeCartDrawer();
         saveLocal();
         renderAll();
-        toast(sentToKitchen ? `Tanda ${nextTanda} enviada a cocina · Cuenta #${ped.numero} (${fmtARS(newTotal)})` : `Bebidas sumadas a la cuenta #${ped.numero} (${fmtARS(newTotal)})`);
+        toast(
+          sentToKitchen
+            ? (lastTandaStarted
+                ? `Tanda ${nextTanda} enviada a cocina · Cuenta #${ped.numero} (${fmtARS(newTotal)})`
+                : `Sumado al pedido #${ped.numero} (sigue en pendiente) · ${fmtARS(newTotal)}`)
+            : `Bebidas sumadas a la cuenta #${ped.numero} (${fmtARS(newTotal)})`
+        );
         goView(sentToKitchen ? "comandas" : "cuentas");
         return;
       }
