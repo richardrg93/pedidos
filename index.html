@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=75" />
+  <link rel="stylesheet" href="/styles.css?v=76" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -100,6 +100,7 @@
       </nav>
 
       <div class="side-foot">
+        <button type="button" class="btn btn-sm" id="btn-install-side" style="justify-content:center;background:rgba(255,255,255,0.14);border-color:transparent;color:#fff" hidden>📲 Instalar app</button>
         <button type="button" class="btn btn-sm cliente-only" id="btn-go-admin-side" style="justify-content:center;background:rgba(255,255,255,0.14);border-color:transparent;color:#fff" hidden>Acceso local</button>
         <button type="button" class="btn btn-sm staff-only" id="btn-copy-guest-link" style="justify-content:center;background:rgba(255,255,255,0.14);border-color:transparent;color:#fff">Copiar link cliente</button>
         <div class="pill neutral" id="caja-status-pill" style="justify-content:center;background:rgba(255,255,255,0.14);color:#fff">Sin caja abierta</div>
@@ -145,6 +146,17 @@
       </div>
 
       <main class="content">
+        <div class="pwa-install-banner" id="pwa-install-banner" hidden>
+          <img src="/icon.svg?v=75" alt="Arte-Sano" class="pwa-ib-icon" />
+          <div class="pwa-ib-text">
+            <strong>Instalá Arte-Sano Pedidos</strong>
+            <span id="pwa-ib-sub">Accedé más rápido como app desde tu celular</span>
+          </div>
+          <div class="pwa-ib-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-pwa-install">Instalar</button>
+            <button type="button" class="btn-icon" id="btn-pwa-dismiss" aria-label="Cerrar">✕</button>
+          </div>
+        </div>
         <div class="demo-banner" id="demo-banner" hidden>
           <span>Estás en <strong>modo prueba local</strong> — conectá la nube para sincronizar pedidos.</span>
           <button type="button" class="btn btn-sm btn-primary" id="btn-demo-connect">Conectar nube</button>
@@ -350,7 +362,7 @@
         <span><strong>Arte-Sano</strong> · Creado por <strong>Synaux</strong></span>
         <span style="display:inline-flex;align-items:center;gap:12px">
           <a href="/admin" class="cliente-only foot-admin-link" hidden>Acceso local</a>
-          <span>v75</span>
+          <span>v76</span>
         </span>
       </footer>
     </div>
@@ -660,6 +672,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=75"></script>
+  <script src="/app.js?v=76"></script>
 </body>
 </html>

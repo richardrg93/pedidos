@@ -3140,8 +3140,71 @@
     if (currentView === "comandas") renderComandas();
   }, 8000);
 
-  // Boot + Service Worker
+  // Boot + Service Worker + Banner instalar PWA (Cliente y Local)
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  const PWA_DISMISS_KEY = "synaux_pwa_dismiss_v1";
+  let deferredInstallPrompt = null;
+  const isStandalone = () =>
+    window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent || "") && !window.MSStream;
+  const wasDismissedRecently = () => {
+    try {
+      const ts = Number(localStorage.getItem(PWA_DISMISS_KEY) || "0");
+      return ts > 0 && Date.now() - ts < 3 * 24 * 60 * 60 * 1000;
+    } catch (_) { return false; }
+  };
+  const showInstallBanner = (iosMode = false) => {
+    if (isStandalone()) return;
+    const banner = document.getElementById("pwa-install-banner");
+    const sub = document.getElementById("pwa-ib-sub");
+    const btn = document.getElementById("btn-pwa-install");
+    const sideBtn = document.getElementById("btn-install-side");
+    if (sideBtn) sideBtn.hidden = false;
+    if (wasDismissedRecently() || !banner) return;
+    if (iosMode) {
+      if (sub) sub.textContent = "Tocá Compartir (↑) y elegí «Agregar a inicio»";
+      if (btn) btn.hidden = true;
+    } else {
+      if (sub) sub.textContent = "Accedé más rápido como app desde tu celular";
+      if (btn) btn.hidden = false;
+    }
+    banner.hidden = false;
+  };
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    showInstallBanner(false);
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    const banner = document.getElementById("pwa-install-banner");
+    const sideBtn = document.getElementById("btn-install-side");
+    if (banner) banner.hidden = true;
+    if (sideBtn) sideBtn.hidden = true;
+    toast("¡App instalada! ✓");
+  });
+  const triggerInstallPrompt = async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice.catch(() => ({ outcome: "dismissed" }));
+      if (outcome === "accepted") {
+        document.getElementById("pwa-install-banner").hidden = true;
+        document.getElementById("btn-install-side").hidden = true;
+      }
+      deferredInstallPrompt = null;
+    } else if (isIOS()) {
+      toast("Tocá Compartir (↑) → Agregar a inicio");
+    } else {
+      toast("Usá el menú del navegador → Instalar aplicación");
+    }
+  };
+  document.getElementById("btn-pwa-install")?.addEventListener("click", triggerInstallPrompt);
+  document.getElementById("btn-install-side")?.addEventListener("click", triggerInstallPrompt);
+  document.getElementById("btn-pwa-dismiss")?.addEventListener("click", () => {
+    try { localStorage.setItem(PWA_DISMISS_KEY, String(Date.now())); } catch (_) {}
+    document.getElementById("pwa-install-banner").hidden = true;
+  });
+  if (isIOS() && !isStandalone()) showInstallBanner(true);
   try { history.replaceState({ synaux: "root", view: "pos" }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
   applyRole(IS_GUEST_MODE ? "cliente" : currentRole, true);
   renderAll();
