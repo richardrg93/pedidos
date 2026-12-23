@@ -3121,13 +3121,13 @@
   if (btnEnterGuest) {
     btnEnterGuest.addEventListener("click", () => { window.location.href = "/"; });
   }
-  const btnCopyGuest = document.getElementById("btn-copy-guest-link");
-  if (btnCopyGuest) {
-    btnCopyGuest.addEventListener("click", async () => {
-      const url = `${window.location.origin}/`;
-      try { await navigator.clipboard.writeText(url); toast("Link cliente copiado ✓"); } catch (_) { toast(url); }
-    });
-  }
+  const copyGuestLinkFn = async () => {
+    closeMoreMenu();
+    const url = `${window.location.origin}/`;
+    try { await navigator.clipboard.writeText(url); toast("Link cliente copiado ✓"); } catch (_) { toast(url); }
+  };
+  document.getElementById("btn-copy-guest-link")?.addEventListener("click", copyGuestLinkFn);
+  document.getElementById("btn-copy-guest-more")?.addEventListener("click", copyGuestLinkFn);
   const btnRefMy = document.getElementById("btn-refresh-my");
   if (btnRefMy) btnRefMy.addEventListener("click", loadMyGuestOrders);
 

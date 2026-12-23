@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=78" />
+  <link rel="stylesheet" href="/styles.css?v=81" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -101,7 +101,6 @@
 
       <div class="side-foot">
         <button type="button" class="btn btn-sm" id="btn-install-side" style="justify-content:center;background:rgba(255,255,255,0.14);border-color:transparent;color:#fff" hidden>📲 Instalar app</button>
-        <button type="button" class="btn btn-sm cliente-only" id="btn-go-admin-side" style="justify-content:center;background:rgba(255,255,255,0.14);border-color:transparent;color:#fff" hidden>Acceso local</button>
         <button type="button" class="btn btn-sm staff-only" id="btn-copy-guest-link" style="justify-content:center;background:rgba(255,255,255,0.14);border-color:transparent;color:#fff">Copiar link cliente</button>
         <div class="pill neutral" id="caja-status-pill" style="justify-content:center;background:rgba(255,255,255,0.14);color:#fff">Sin caja abierta</div>
         <div class="pill neutral" id="sync-status-pill" style="justify-content:center;background:rgba(255,255,255,0.14);color:#fff">Modo demo local</div>
@@ -382,6 +381,10 @@
     <button type="button" class="more-item admin-only" data-view="usuarios" hidden>
       <svg class="ico-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
       <span>Usuarios</span>
+    </button>
+    <button type="button" class="more-item" id="btn-copy-guest-more">
+      <svg class="ico-sm" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span>Copiar link cliente</span>
     </button>
   </div>
 
@@ -668,6 +671,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=80"></script>
+  <script src="/app.js?v=81"></script>
 </body>
 </html>

@@ -1446,11 +1446,10 @@ body[data-role="cliente"] .toast {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 780px) {
-  .sidebar { transform: translateX(-100%); transition: transform 0.2s ease; z-index: 60; padding-bottom: calc(20px + env(safe-area-inset-bottom)); overflow-y: auto; }
-  .sidebar.open { transform: translateX(0); }
-  .sidebar-scrim.open { display: block; position: fixed; inset: 0; background: rgba(21, 59, 100, 0.45); z-index: 55; }
+  .sidebar { display: none !important; }
+  .sidebar-scrim { display: none !important; }
   .main-col { margin-left: 0; }
-  .menu-btn { display: inline-flex; }
+  .menu-btn { display: none !important; }
   .content { padding: 14px 12px 136px; }
   .topbar { padding: 10px 12px; gap: 8px; }
   .topbar-left { flex: 1; min-width: 0; overflow: hidden; }
