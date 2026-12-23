@@ -1875,6 +1875,9 @@ body[data-role="cliente"] .toast {
 }
 .pos-cat-tile.active.no-img { background: #E86A17; }
 .beb-anchor-bar {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-wrap: nowrap;
   overflow-x: auto;
