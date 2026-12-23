@@ -446,7 +446,8 @@ body:not([data-staff-rol="admin"]) .admin-only { display: none !important; }
 body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(4, 1fr); }
 body[data-role="encargado"] .bottom-nav { grid-template-columns: repeat(4, 1fr); }
 body[data-role="mesero"] .bn-encargado-only { display: none !important; }
-body[data-role="encargado"] .bn-mesero-only { display: none !important; }
+body[data-role="encargado"] .bn-mesero-only,
+body[data-role="encargado"] .bn-pos-or-cliente { display: none !important; }
 body[data-role="cliente"] .bn-mesero-only,
 body[data-role="cliente"] .bn-encargado-only { display: none !important; }
 /* Como Orden está fijo en la barra inferior en todos los roles, ocultamos la barra flotante */

@@ -1693,7 +1693,7 @@
       if (bnCartLbl) bnCartLbl.textContent = "Carrito";
       const bnMyLbl = document.getElementById("bn-my-lbl");
       if (bnMyLbl) bnMyLbl.textContent = "Seguimiento";
-      if (navigate) goView("pos");
+      if (navigate) goView(currentRole === "encargado" ? "cuentas" : "pos");
       return;
     }
     currentRole = ["mesero", "encargado"].includes(role) ? role : "encargado";
@@ -1702,7 +1702,7 @@
     document.querySelectorAll("[data-set-role]").forEach((b) => {
       b.classList.toggle("active", b.dataset.setRole === currentRole);
     });
-    if (navigate) goView("pos");
+    if (navigate) goView(currentRole === "encargado" ? "cuentas" : "pos");
   };
 
   // Navigation
@@ -1777,7 +1777,7 @@
       goView(prev, true);
       return;
     }
-    const home = "pos";
+    const home = !IS_GUEST_MODE && currentRole === "encargado" ? "cuentas" : "pos";
     if (currentView !== home) {
       goView(home, true);
       return;
@@ -3721,10 +3721,14 @@
     document.getElementById("pwa-install-banner").hidden = true;
   });
   if (isIOS() && !isStandalone()) showInstallBanner(true);
-  let initialView = "pos";
+  let initialView = !IS_GUEST_MODE && currentRole === "encargado" ? "cuentas" : "pos";
   try {
     const savedV = sessionStorage.getItem(IS_GUEST_MODE ? "as_view_guest" : "as_view_staff");
-    const allowedViews = IS_GUEST_MODE ? ["pos", "micuenta"] : ["pos", "comandas", "cuentas", "carta", "resumen", "usuarios"];
+    const allowedViews = IS_GUEST_MODE
+      ? ["pos", "micuenta"]
+      : currentRole === "encargado"
+        ? ["cuentas", "resumen", "carta", "usuarios"]
+        : ["pos", "comandas", "cuentas"];
     if (savedV && allowedViews.includes(savedV) && document.getElementById(`view-${savedV}`)) initialView = savedV;
   } catch (_) {}
   try { history.replaceState({ synaux: "root", view: initialView }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
