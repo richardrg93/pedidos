@@ -582,9 +582,14 @@
       : `<div class="empty-state" style="padding:20px 14px">Tocá los platos para armar la orden.</div>`;
 
     document.getElementById("cart-total").textContent = fmtARS(total);
-    document.getElementById("mob-cart-count").textContent = `${count} ${count === 1 ? "ítem" : "ítems"}`;
+    document.getElementById("mob-cart-count").textContent = String(count);
     document.getElementById("mob-cart-total").textContent = fmtARS(total);
     document.getElementById("mobile-cart-bar").classList.toggle("has-items", count > 0);
+    const bnBadge = document.getElementById("bn-cart-badge");
+    if (bnBadge) {
+      bnBadge.textContent = String(count);
+      bnBadge.hidden = count <= 0;
+    }
   };
 
   // Render Comandas (SOLO comida — agrupada por pedido + tanda!)
@@ -1103,6 +1108,8 @@
       currentRole = "cliente";
       document.body.dataset.role = "cliente";
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#E86A17");
+      const bnPos = document.getElementById("bn-pos-lbl");
+      if (bnPos) bnPos.textContent = "Carta";
       if (navigate) goView("pos");
       return;
     }
@@ -1201,11 +1208,13 @@
     document.getElementById("cart-card").classList.remove("mobile-open");
     document.getElementById("cart-scrim")?.classList.remove("mobile-open");
   };
-  document.getElementById("mobile-cart-bar").addEventListener("click", () => {
+  const openCartDrawer = () => {
     document.getElementById("cart-card").classList.add("mobile-open");
     document.getElementById("cart-scrim")?.classList.add("mobile-open");
     pushNavState("cart");
-  });
+  };
+  document.getElementById("mobile-cart-bar").addEventListener("click", openCartDrawer);
+  document.getElementById("bn-cart-cliente")?.addEventListener("click", openCartDrawer);
   document.getElementById("btn-cart-close-mob").addEventListener("click", closeCartDrawer);
   document.getElementById("cart-scrim")?.addEventListener("click", closeCartDrawer);
 
