@@ -3741,6 +3741,21 @@
     document.getElementById("modal-welcome-cliente").hidden = false;
     pushNavState("modal");
   });
+  const FONT_SCALE_KEY = "as_font_scale";
+  const applyFontScale = (lvl, notify = false) => {
+    const n = (Number(lvl) || 0) % 3;
+    const btn = document.getElementById("btn-font-scale");
+    if (n === 0) document.documentElement.removeAttribute("data-font-scale");
+    else document.documentElement.setAttribute("data-font-scale", String(n));
+    if (btn) btn.textContent = n === 0 ? "A+" : n === 1 ? "A++" : "A";
+    try { localStorage.setItem(FONT_SCALE_KEY, String(n)); } catch (_) {}
+    if (notify) toast(n === 0 ? "Texto normal" : n === 1 ? "Texto grande ✓" : "Texto muy grande ✓");
+  };
+  applyFontScale(localStorage.getItem(FONT_SCALE_KEY) || 0, false);
+  document.getElementById("btn-font-scale")?.addEventListener("click", () => {
+    const cur = Number(document.documentElement.getAttribute("data-font-scale") || 0);
+    applyFontScale((cur + 1) % 3, true);
+  });
   document.getElementById("btn-wc-take")?.addEventListener("click", () => {
     guestBrowseOnly = false;
     document.getElementById("modal-welcome-cliente").hidden = true;

@@ -123,6 +123,9 @@ body[data-role="cliente"] .comanda-card.en_cocina .comanda-head { background: #E
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: auto; text-size-adjust: auto; }
+html[data-font-scale="1"] { font-size: 118%; }
+html[data-font-scale="2"] { font-size: 132%; }
+#btn-font-scale { min-width: 38px; justify-content: center; font-weight: 800; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: "Nunito", system-ui, sans-serif; }
 body { min-height: 100vh; }
 [hidden] { display: none !important; }
