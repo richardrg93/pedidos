@@ -3169,7 +3169,7 @@
     document.querySelector('link[rel="icon"]')?.setAttribute("href", "/icon-admin.svg?v=78");
     document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", "/icon-admin.svg?v=78");
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#2496A7");
-    document.querySelectorAll(".brand-logo, .pwa-ib-icon").forEach((img) => { img.src = "/icon-admin.svg?v=78"; });
+    document.querySelectorAll(".brand-logo, .topbar-brand-logo, .pwa-ib-icon").forEach((img) => { img.src = "/icon-admin.svg?v=78"; });
     const ibTitle = document.querySelector(".pwa-ib-text strong");
     if (ibTitle) ibTitle.textContent = "Instalá Arte-Sano Local";
   }

@@ -199,6 +199,8 @@ body.privacy-on .money { filter: blur(7px); user-select: none; pointer-events: n
   box-shadow: 0 3px 14px rgba(21, 59, 100, 0.22);
 }
 .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.topbar-brand-logo { display: none; width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); }
+.topbar-brand-name { display: none; font-family: "Playfair Display", Georgia, serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.92; line-height: 1; margin-bottom: 2px; }
 .topbar-title { margin: 0; font-size: 18px; font-weight: 700; white-space: nowrap; }
 .topbar-sub { font-size: 12px; opacity: 0.88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
@@ -1470,6 +1472,8 @@ body[data-role="cliente"] .toast {
   .sidebar-scrim { display: none !important; }
   .main-col { margin-left: 0; }
   .menu-btn { display: none !important; }
+  .topbar-brand-logo { display: block; }
+  .topbar-brand-name { display: block; }
   .content { padding: 14px 12px 136px; }
   .topbar { padding: 10px 12px; gap: 8px; }
   .topbar-left { flex: 1; min-width: 0; overflow: hidden; }
