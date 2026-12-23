@@ -84,7 +84,7 @@ body[data-role="cliente"].cliente-browse-only .dish-add-icon,
 body[data-role="cliente"].cliente-browse-only .dish-quick-del,
 body[data-role="cliente"].cliente-browse-only .dish-qty-badge,
 body[data-role="cliente"].cliente-browse-only .mobile-cart-bar { display: none !important; }
-body[data-role="cliente"].cliente-browse-only .bottom-nav { grid-template-columns: repeat(2, 1fr); }
+body[data-role="cliente"].cliente-browse-only .bottom-nav { grid-template-columns: repeat(3, 1fr); }
 body[data-role="cliente"].cliente-browse-only .pos-layout { grid-template-columns: 1fr; }
 body[data-role="cliente"].cliente-browse-only .dish-card { cursor: default; }
 body[data-role="cliente"] .tipo-tabs#cart-tipo-tabs { grid-template-columns: repeat(2, 1fr); }
@@ -398,7 +398,7 @@ body[data-role="cliente"] .bn-item[data-view="cuentas"],
 body[data-role="cliente"] .bn-item[data-view="carta"],
 body[data-role="cliente"] .bn-item[data-view="resumen"] { display: none !important; }
 body[data-role="cliente"] .cliente-only { display: flex !important; }
-body[data-role="cliente"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
+body[data-role="cliente"] .bottom-nav { grid-template-columns: repeat(4, 1fr); }
 body[data-role="cliente"] .mobile-cart-bar { display: none !important; }
 body[data-role="cliente"] .hora-row { grid-template-columns: 1fr; }
 .bn-ico-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
@@ -444,7 +444,7 @@ body:not([data-staff-rol="admin"])[data-role="encargado"] .bn-item[data-view="ca
 /* Usuarios solo visible cuando el operador activo es admin (Richard) */
 body:not([data-staff-rol="admin"]) .admin-only { display: none !important; }
 body[data-role="mesero"] .bottom-nav { grid-template-columns: repeat(4, 1fr); }
-body[data-role="encargado"] .bottom-nav { grid-template-columns: repeat(4, 1fr); }
+body[data-role="encargado"] .bottom-nav { grid-template-columns: repeat(3, 1fr); }
 body[data-role="mesero"] .bn-encargado-only { display: none !important; }
 body[data-role="encargado"] .bn-mesero-only,
 body[data-role="encargado"] .bn-pos-or-cliente { display: none !important; }

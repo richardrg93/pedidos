@@ -1886,7 +1886,7 @@
 
   // Navigation
   const TITLES = {
-    inicio: ["Arte-Sano", "Bodegón · Beer & Co"],
+    inicio: ["Inicio", "Bodegón · Beer & Co"],
     pos: [IS_GUEST_MODE ? "Hacer pedido" : "Nuevo pedido", IS_GUEST_MODE ? "Elegí tus platos y enviá el pedido" : "Elegí platos, mirá el total y pasá la comanda digital"],
     comandas: ["Comandas (Cocina)", "Solo comida pendiente de preparar, por tanda"],
     cuentas: ["Cuentas", "Todo lo consumido (comida + bebidas) listo para cobrar"],
