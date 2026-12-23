@@ -119,6 +119,8 @@
     const anyDelivery = localCfg.envios_activos !== false || localCfg.retiros_activos !== false;
     const blocked = guestBrowseOnly || !openNow || !anyDelivery;
     document.body.classList.toggle("cliente-browse-only", blocked);
+    const modeLbl = document.getElementById("top-mode-lbl");
+    if (modeLbl) modeLbl.textContent = guestBrowseOnly ? "Comer aquí" : "Retiro / Envío";
 
     const banner = document.getElementById("local-status-banner");
     if (banner) {
@@ -3557,6 +3559,10 @@
   try { history.replaceState({ synaux: "root", view: "pos" }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
   applyRole(IS_GUEST_MODE ? "cliente" : currentRole, true);
   renderAll();
+  document.getElementById("btn-change-mode")?.addEventListener("click", () => {
+    document.getElementById("modal-welcome-cliente").hidden = false;
+    pushNavState("modal");
+  });
   document.getElementById("btn-wc-take")?.addEventListener("click", () => {
     guestBrowseOnly = false;
     document.getElementById("modal-welcome-cliente").hidden = true;
