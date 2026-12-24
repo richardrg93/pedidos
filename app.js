@@ -1855,7 +1855,7 @@
     const dailyHtml = daily
       ? `<section>
           <div class="ini-sec-head"><h2 class="ini-sec-title">Plato del día</h2></div>
-          <div class="ini-daily-card" data-ini-go="pos">
+          <div class="ini-daily-card" data-ini-add="${esc(daily.id)}">
             <img src="${esc(prodImgFor(daily))}" alt="${esc(daily.nombre)}" class="ini-daily-img" />
             <div class="ini-daily-body">
               <span class="ini-daily-tag">⭐ Recomendado hoy</span>
@@ -1863,7 +1863,7 @@
               ${daily.descripcion ? `<div class="ini-daily-desc">${esc(daily.descripcion)}</div>` : ""}
               <div class="ini-daily-foot">
                 <span class="ini-daily-price money">${fmtARS(daily.precio)}</span>
-                <span style="font-size:0.78rem;font-weight:800;color:#FFFFFF">Ver en carta ›</span>
+                <span style="font-size:0.78rem;font-weight:800;color:#FFFFFF">${openNow && anyDelivery && !guestBrowseOnly ? "+ Agregar al pedido" : "Ver en carta ›"}</span>
               </div>
             </div>
           </div>
@@ -1877,11 +1877,14 @@
             <button type="button" class="ini-link-btn" data-ini-go="pos">Ver toda la carta ›</button>
           </div>
           <div class="ini-feat-grid">
-            ${featured.map((p) => `<div class="ini-feat-card" data-ini-go="pos">
+            ${featured.map((p) => `<div class="ini-feat-card" data-ini-add="${esc(p.id)}">
               <img src="${esc(prodImgFor(p))}" alt="${esc(p.nombre)}" class="ini-feat-img" />
               <div class="ini-feat-body">
                 <div class="ini-feat-name">${esc(p.nombre)}</div>
-                <div class="ini-feat-price money">${fmtARS(p.precio)}</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto">
+                  <div class="ini-feat-price money">${fmtARS(p.precio)}</div>
+                  ${openNow && anyDelivery && !guestBrowseOnly ? `<span style="width:24px;height:24px;border-radius:999px;background:#E86A17;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:0.9rem">+</span>` : ""}
+                </div>
               </div>
             </div>`).join("")}
           </div>
@@ -2791,6 +2794,35 @@
     const scrollSec = e.target.closest("[data-scroll-sec]");
     if (scrollSec) {
       document.getElementById(scrollSec.dataset.scrollSec)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+
+    const iniAdd = e.target.closest("[data-ini-add]");
+    if (iniAdd) {
+      const p = state.productos.find((x) => x.id === iniAdd.dataset.iniAdd);
+      if (!p || Number(p.precio || 0) <= 0) return;
+      if (IS_GUEST_MODE && (!isLocalOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false))) {
+        toast("Por el momento no tomamos pedidos online. Podés ver la carta.");
+        goView("pos");
+        return;
+      }
+      if (IS_GUEST_MODE && guestBrowseOnly) {
+        toast("Tocá 'Retiro / Envío' arriba para hacer tu pedido.");
+        return;
+      }
+      if (catNameOf(p.categoria_id).toLowerCase().includes("helado")) {
+        openHeladoModal(p);
+        return;
+      }
+      if (catDestinoOf(p.categoria_id) === "cocina" && String(p.descripcion || "").trim()) {
+        openPersonalizarModal(p);
+        return;
+      }
+      const ex = cart.find((c) => (c.cartKey || c.producto_id) === p.id);
+      if (ex) ex.cantidad += 1;
+      else cart.push({ cartKey: p.id, producto_id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1, nota: "" });
+      renderPos();
+      toast(`${p.nombre} agregado al carrito ✓`);
       return;
     }
 
