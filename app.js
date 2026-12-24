@@ -3802,25 +3802,32 @@
     const extraNota = (document.getElementById("pers-nota")?.value || "").trim();
     const halfChk = document.getElementById("pers-half-chk");
     const halfSel = document.getElementById("pers-half-sel");
-    let itemName = persProd.nombre;
-    let itemPrice = persProd.precio;
-    let halfId = "";
+    const nota = [...quitados, extraNota].filter(Boolean).join(" · ");
     if (!IS_GUEST_MODE && halfChk?.checked && halfSel?.value) {
       const p2 = state.productos.find((x) => x.id === halfSel.value);
       if (p2) {
-        itemName = `½ ${persProd.nombre} / ½ ${p2.nombre}`;
-        itemPrice = Math.round(((Number(persProd.precio || 0) + Number(p2.precio || 0)) / 2) * 100) / 100;
-        halfId = `__half_${p2.id}`;
+        const pairTag = `½ y ½`;
+        const notaHalf = [pairTag, nota].filter(Boolean).join(" · ");
+        const price1 = Math.round((Number(persProd.precio || 0) / 2) * 100) / 100;
+        const price2 = Math.round((Number(p2.precio || 0) / 2) * 100) / 100;
+        const n1 = `½ ${persProd.nombre}`;
+        const n2 = `½ ${p2.nombre}`;
+        const stamp = Date.now();
+        cart.push({ cartKey: `${persProd.id}__half1_${stamp}`, producto_id: persProd.id, nombre: n1, precio: price1, cantidad: 1, nota: notaHalf });
+        cart.push({ cartKey: `${p2.id}__half2_${stamp}`, producto_id: p2.id, nombre: n2, precio: price2, cantidad: 1, nota: notaHalf });
+        document.getElementById("modal-personalizar").hidden = true;
+        renderPos();
+        toast(`${n1} + ${n2} agregadas (${fmtARS(price1 + price2)}) ✓`);
+        return;
       }
     }
-    const nota = [...quitados, extraNota].filter(Boolean).join(" · ");
-    const cartKey = `${persProd.id}${halfId}${nota ? `__${nota}` : ""}`;
+    const cartKey = `${persProd.id}${nota ? `__${nota}` : ""}`;
     const ex = cart.find((c) => c.cartKey === cartKey);
     if (ex) ex.cantidad += 1;
-    else cart.push({ cartKey, producto_id: persProd.id, nombre: itemName, precio: itemPrice, cantidad: 1, nota });
+    else cart.push({ cartKey, producto_id: persProd.id, nombre: persProd.nombre, precio: persProd.precio, cantidad: 1, nota });
     document.getElementById("modal-personalizar").hidden = true;
     renderPos();
-    toast(`${itemName} agregado ✓`);
+    toast(`${persProd.nombre} agregado ✓`);
   });
 
   // Ítem libre / fuera de carta (solo Local)
