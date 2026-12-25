@@ -352,6 +352,7 @@
             </div>
             <div class="split-grid" id="res-medios"></div>
           </div>
+          <div class="card" id="res-helados-card"></div>
           <div class="card">
             <div class="card-head">
               <div>
@@ -379,6 +380,16 @@
                 <button type="button" class="tipo-tab active" data-cfg-modo="auto">Automático</button>
                 <button type="button" class="tipo-tab" data-cfg-modo="abierto">Abierto ahora</button>
                 <button type="button" class="tipo-tab" data-cfg-modo="cerrado">Cerrado ahora</button>
+              </div>
+              <div style="display:flex;gap:16px;flex-wrap:wrap">
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                  <input type="checkbox" id="cfg-bodegon" checked style="width:18px;height:18px;accent-color:var(--teal)" />
+                  <span>Bodegón abierto (Comidas y Bebidas)</span>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                  <input type="checkbox" id="cfg-helados" checked style="width:18px;height:18px;accent-color:var(--teal)" />
+                  <span>Helados abierto</span>
+                </label>
               </div>
               <div style="display:flex;gap:16px;flex-wrap:wrap">
                 <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
@@ -840,6 +851,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=170"></script>
+  <script src="/app.js?v=171"></script>
 </body>
 </html>

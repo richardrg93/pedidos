@@ -41,7 +41,7 @@
     return h;
   };
   const DIAS_ORDER = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
-  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, loaded: !IS_GUEST_MODE };
+  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, loaded: !IS_GUEST_MODE };
   let guestBrowseOnly = false;
 
   const getArNowParts = () => {
@@ -101,26 +101,51 @@
       </div>`;
     }).join("");
   };
+  const isHeladoProd = (p) => {
+    if (!p) return false;
+    const cat = state.categorias.find((c) => c.id === p.categoria_id);
+    return /helado/i.test(cat?.nombre || "") || /pote de helado|helado/i.test(p.nombre || "");
+  };
+  const isBodegonOpenNow = () => isLocalOpenNow() && localCfg.bodegon_abierto !== false;
+  const isHeladosOpenNow = () => isLocalOpenNow() && localCfg.helados_abierto !== false;
+  const isAnySectorOpenNow = () => isBodegonOpenNow() || isHeladosOpenNow();
+  const canGuestOrderProd = (p) => (isHeladoProd(p) ? isHeladosOpenNow() : isBodegonOpenNow());
+  const fmtOpenStatusLabel = () => {
+    const b = isBodegonOpenNow();
+    const h = isHeladosOpenNow();
+    if (b && h) return "🟢 Abierto ahora · Retiro y Envío";
+    if (!b && h) return "🟢 Helados abierto · Bodegón cerrado";
+    if (b && !h) return "🟢 Bodegón abierto · Helados cerrado";
+    return "🔴 Cerrado ahora · Podés ver la carta";
+  };
+
   const syncLocalConfigUI = () => {
     const openNow = isLocalOpenNow();
+    const bodOpen = isBodegonOpenNow();
+    const helOpen = isHeladosOpenNow();
+    const anyOpen = bodOpen || helOpen;
     const pill = document.getElementById("cfg-open-pill");
     if (pill) {
-      pill.textContent = openNow ? "Abierto ahora" : "Cerrado ahora";
-      pill.className = `pill ${openNow ? "ok" : "danger"}`;
+      pill.textContent = bodOpen && helOpen ? "Abierto ahora" : helOpen ? "Solo Helados" : bodOpen ? "Solo Bodegón" : "Cerrado ahora";
+      pill.className = `pill ${anyOpen ? "ok" : "danger"}`;
     }
     document.querySelectorAll("#cfg-modo-tabs [data-cfg-modo]").forEach((b) => {
       b.classList.toggle("active", b.dataset.cfgModo === localCfg.modo_horario);
     });
     const envEl = document.getElementById("cfg-envios");
     const retEl = document.getElementById("cfg-retiros");
+    const bodEl = document.getElementById("cfg-bodegon");
+    const helEl = document.getElementById("cfg-helados");
     if (envEl) envEl.checked = localCfg.envios_activos !== false;
     if (retEl) retEl.checked = localCfg.retiros_activos !== false;
+    if (bodEl) bodEl.checked = localCfg.bodegon_abierto !== false;
+    if (helEl) helEl.checked = localCfg.helados_abierto !== false;
     renderHorariosEditor();
 
     if (!IS_GUEST_MODE) return;
     const isLoadingCfg = IS_GUEST_MODE && !localCfg.loaded;
     const anyDelivery = localCfg.envios_activos !== false || localCfg.retiros_activos !== false;
-    const blocked = guestBrowseOnly || isLoadingCfg || !openNow || !anyDelivery;
+    const blocked = guestBrowseOnly || isLoadingCfg || !anyOpen || !anyDelivery;
     document.body.classList.toggle("cliente-browse-only", blocked);
     const modeLbl = document.getElementById("top-mode-lbl");
     if (modeLbl) modeLbl.textContent = guestBrowseOnly ? "Comer aquí" : "Retiro / Envío";
@@ -133,10 +158,18 @@
         banner.innerHTML = `<span>🔒 <strong>Caja cerrada</strong> — abrí la caja en Resumen para habilitar la carga de pedidos.</span>`;
       } else if (isLoadingCfg) {
         banner.hidden = true;
-      } else if (!openNow) {
+      } else if (!anyOpen) {
         banner.hidden = false;
         banner.className = "local-banner closed";
         banner.innerHTML = `<span>🔴 Local cerrado · ${esc(fmtTodayScheduleText())}</span>`;
+      } else if (!bodOpen && helOpen) {
+        banner.hidden = false;
+        banner.className = "local-banner";
+        banner.innerHTML = `<span>🍦 <strong>Helados abierto</strong> · Bodegón cerrado por el momento.</span>`;
+      } else if (bodOpen && !helOpen) {
+        banner.hidden = false;
+        banner.className = "local-banner";
+        banner.innerHTML = `<span>🍽️ <strong>Bodegón abierto</strong> · Helados cerrado por el momento.</span>`;
       } else if (!anyDelivery) {
         banner.hidden = false;
         banner.className = "local-banner closed";
@@ -634,6 +667,9 @@
           retiros_activos: cfgRes.data.retiros_activos !== false,
           modo_horario: cfgRes.data.modo_horario || "auto",
           horarios: cfgRes.data.horarios && Object.keys(cfgRes.data.horarios).length ? cfgRes.data.horarios : makeDefaultHorarios(),
+          bodegon_abierto: cfgRes.data.bodegon_abierto !== false,
+          helados_abierto: cfgRes.data.helados_abierto !== false,
+          loaded: true,
         };
       }
     } else {
@@ -932,16 +968,19 @@
       const stockTag = stkSrc && stkSrc.stock_ilimitado === false && Number(stkSrc.stock || 0) > 0 && Number(stkSrc.stock || 0) <= 5
         ? `<span class="dish-stock-tag">Quedan ${Number(stkSrc.stock)}</span>`
         : "";
-      return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
+      const sectorClosed = IS_GUEST_MODE && localCfg.loaded && isAnySectorOpenNow() && !canGuestOrderProd(p);
+      return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${sectorClosed ? "no-price" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
         ${imgHtml}
         <div class="dish-name">${esc(p.nombre)}</div>
         ${descHtml}
         ${stockTag}
         <div class="dish-foot">
           <span class="dish-price money">${fmtARS(p.precio)}</span>
-          ${inCartQty > 0
-            ? `<span class="dish-foot-acts">${IS_GUEST_MODE ? `<span class="dish-quick-del" data-quick-del="${esc(p.id)}" title="Quitar del carrito">✕</span>` : ""}<span class="dish-qty-badge">${inCartQty}</span></span>`
-            : `<span class="dish-add-icon" aria-hidden="true">+</span>`}
+          ${sectorClosed
+            ? `<span class="dish-no-price">Cerrado</span>`
+            : inCartQty > 0
+              ? `<span class="dish-foot-acts">${IS_GUEST_MODE ? `<span class="dish-quick-del" data-quick-del="${esc(p.id)}" title="Quitar del carrito">✕</span>` : ""}<span class="dish-qty-badge">${inCartQty}</span></span>`
+              : `<span class="dish-add-icon" aria-hidden="true">+</span>`}
         </div>
         ${catHtml}
       </button>`;
@@ -1863,6 +1902,86 @@
   };
 
   // Render Resumen por Turno / Caja (soporta turnos nocturnos que cruzan medianoche)
+  const computeSectorBalance = (peds) => {
+    const isReh = (it) => /\[URGENTE|REHACER\]/i.test(it.nota || "");
+    const res = {
+      helVendido: 0, helCobrado: 0, helPend: 0, helQty: 0,
+      bodVendido: 0, bodCobrado: 0, bodPend: 0,
+      helMedios: { efectivo: 0, transferencia: 0, mp: 0, tarjeta: 0 },
+      bySize: new Map(),
+    };
+    const pedMap = new Map(peds.map((p) => [p.id, p]));
+    state.items.forEach((it) => {
+      const p = pedMap.get(it.pedido_id);
+      if (!p || isReh(it)) return;
+      const lineTotal = Number(it.precio || 0) * Number(it.cantidad || 0);
+      if (lineTotal <= 0) return;
+      const prodObj = state.productos.find((x) => x.id === it.producto_id);
+      const isHel = prodObj ? isHeladoProd(prodObj) : /helado/i.test(it.nombre || "");
+      if (isHel) {
+        res.helVendido += lineTotal;
+        res.helQty += Number(it.cantidad || 0);
+        if (p.pagado) {
+          res.helCobrado += lineTotal;
+          if (res.helMedios[p.medio_pago] !== undefined) res.helMedios[p.medio_pago] += lineTotal;
+        } else {
+          res.helPend += lineTotal;
+        }
+        const lbl = fullItemName(it);
+        const cur = res.bySize.get(lbl) || { nombre: lbl, qty: 0, total: 0 };
+        cur.qty += Number(it.cantidad || 0);
+        cur.total += lineTotal;
+        res.bySize.set(lbl, cur);
+      } else {
+        res.bodVendido += lineTotal;
+        if (p.pagado) res.bodCobrado += lineTotal;
+        else res.bodPend += lineTotal;
+      }
+    });
+    return res;
+  };
+
+  const renderHeladosBalanceHtml = (peds, showToggles = false) => {
+    const b = computeSectorBalance(peds);
+    const bodOpen = localCfg.bodegon_abierto !== false;
+    const helOpen = localCfg.helados_abierto !== false;
+    const toggleHtml = showToggles && isAdminUser()
+      ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-sm ${bodOpen ? "btn-primary" : "btn-ghost"}" data-toggle-sector="bodegon" style="font-size:0.78rem">${bodOpen ? "🍽 Bodegón: Abierto" : "🍽 Bodegón: Cerrado"}</button>
+          <button type="button" class="btn btn-sm ${helOpen ? "btn-primary" : "btn-ghost"}" data-toggle-sector="helados" style="font-size:0.78rem">${helOpen ? "🍦 Helados: Abierto" : "🍦 Helados: Cerrado"}</button>
+        </div>`
+      : "";
+    const sizesArr = [...b.bySize.values()].sort((a, x) => x.qty - a.qty || x.total - a.total);
+    const mediosLbls = [["efectivo", "Efectivo"], ["transferencia", "Transferencia"], ["mp", "Cta Dni"], ["tarjeta", "Tarjeta"]];
+    const mediosHtml = mediosLbls
+      .filter(([k]) => b.helMedios[k] > 0)
+      .map(([k, lbl]) => `<div class="cjd-row"><span>${lbl}</span><strong class="money">${fmtARS(b.helMedios[k])}</strong></div>`)
+      .join("");
+    return `<div class="card-head" style="flex-wrap:wrap;gap:8px">
+        <div>
+          <h2>Balance por sector · Helados vs Bodegón</h2>
+          <span class="card-desc">Separado automático dentro de la misma caja</span>
+        </div>
+        ${toggleHtml}
+      </div>
+      <div style="padding:12px 16px;display:flex;flex-direction:column;gap:12px">
+        <div class="split-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+          <div class="split-box">
+            <div class="split-box-lbl">🍦 Helados (${b.helQty} u.)</div>
+            <div class="split-box-val money">${fmtARS(b.helVendido)}</div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:4px">Cobrado: <strong class="money">${fmtARS(b.helCobrado)}</strong>${b.helPend > 0 ? ` · Debe: <strong class="money" style="color:var(--amber)">${fmtARS(b.helPend)}</strong>` : ""}</div>
+          </div>
+          <div class="split-box">
+            <div class="split-box-lbl">🍽 Bodegón (Comida + Bebida)</div>
+            <div class="split-box-val money">${fmtARS(b.bodVendido)}</div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:4px">Cobrado: <strong class="money">${fmtARS(b.bodCobrado)}</strong>${b.bodPend > 0 ? ` · Debe: <strong class="money" style="color:var(--amber)">${fmtARS(b.bodPend)}</strong>` : ""}</div>
+          </div>
+        </div>
+        ${mediosHtml ? `<div class="cjd-box"><div style="font-size:0.76rem;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Cobrado de Helados por medio</div>${mediosHtml}</div>` : ""}
+        ${sizesArr.length ? `<div class="cjd-box"><div style="font-size:0.76rem;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Detalle Helados vendidos</div>${sizesArr.map((x) => `<div class="cjd-row"><span><strong>${x.qty}x</strong> ${esc(x.nombre)}</span><strong class="money">${fmtARS(x.total)}</strong></div>`).join("")}</div>` : `<div style="font-size:0.84rem;color:var(--muted)">Sin ventas de helados en este turno todavía.</div>`}
+      </div>`;
+  };
+
   const renderResumen = () => {
     if (!state.cajas) state.cajas = [];
     const openC = getOpenCaja();
@@ -1914,6 +2033,8 @@
         return `<div class="split-box"><div class="split-box-lbl">${lbl}</div><div class="split-box-val money">${fmtARS(sum)}</div></div>`;
       })
       .join("");
+    const helCard = document.getElementById("res-helados-card");
+    if (helCard) helCard.innerHTML = renderHeladosBalanceHtml(turnoPeds, true);
 
     const cerradas = state.cajas.filter((c) => c.estado === "cerrada").sort((a, b) => String(b.abierta_at || "").localeCompare(String(a.abierta_at || "")));
     document.getElementById("cajas-hist-list").innerHTML = cerradas.length
@@ -2004,6 +2125,9 @@
             ? mediosActive.map((m) => `<div class="cjd-row"><span>${m.lbl}</span><strong class="money">${fmtARS(m.sum)}</strong></div>`).join("")
             : `<div style="font-size:0.84rem;color:var(--muted)">Sin cobros registrados.</div>`}
         </div>
+      </div>
+      <div class="card" style="margin-top:12px;border:1px solid var(--border)">
+        ${renderHeladosBalanceHtml(peds, false)}
       </div>
       ${pendPeds.length ? `<div style="margin-top:12px">
         <div class="cjd-sec-title">Deudas / Sin cobrar (${pendPeds.length})</div>
@@ -2117,16 +2241,16 @@
     const el = document.getElementById("view-inicio");
     if (!el) return;
     const isLoadingCfg = IS_GUEST_MODE && !localCfg.loaded;
-    const openNow = isLocalOpenNow();
+    const anyOpenNow = isAnySectorOpenNow();
     const anyDelivery = localCfg.envios_activos !== false || localCfg.retiros_activos !== false;
-    const statusCls = isLoadingCfg ? "" : openNow && anyDelivery ? "open" : "closed";
+    const statusCls = isLoadingCfg ? "" : anyOpenNow && anyDelivery ? "open" : "closed";
     const statusTxt = isLoadingCfg
       ? "⏳ Verificando horario…"
-      : !openNow
+      : !anyOpenNow
         ? "🔴 Cerrado ahora · Podés ver la carta"
         : !anyDelivery
           ? "⏸ Pedidos online pausados · Podés ver la carta"
-          : "🟢 Abierto ahora · Retiro y Envío";
+          : fmtOpenStatusLabel();
 
     const avail = state.productos.filter((p) => p.disponible && Number(p.precio) > 0);
     const findProd = (kw) => avail.find((p) => p.nombre.toLowerCase().includes(kw));
@@ -3181,6 +3305,13 @@
       toast("Modo Retiro / Envío activado ✓");
       return;
     }
+    const toggleSec = e.target.closest("[data-toggle-sector]");
+    if (toggleSec) {
+      const sec = toggleSec.dataset.toggleSector;
+      if (sec === "bodegon") saveLocalCfg({ bodegon_abierto: localCfg.bodegon_abierto === false });
+      else if (sec === "helados") saveLocalCfg({ helados_abierto: localCfg.helados_abierto === false });
+      return;
+    }
     const iniPedir = e.target.closest("#btn-ini-pedir");
     if (iniPedir) {
       guestBrowseOnly = false;
@@ -3717,7 +3848,13 @@
         toast("Caja cerrada — abrí la caja en Resumen para cargar pedidos.");
         return;
       }
-      if (IS_GUEST_MODE && (guestBrowseOnly || !isLocalOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false))) return;
+      if (IS_GUEST_MODE && (guestBrowseOnly || !isAnySectorOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false))) return;
+      const pidCheck = addProd.dataset.addProd;
+      const prodCheck = state.productos.find((x) => x.id === pidCheck);
+      if (IS_GUEST_MODE && prodCheck && !canGuestOrderProd(prodCheck)) {
+        toast(isHeladoProd(prodCheck) ? "Helados cerrado por el momento." : "Bodegón cerrado — solo Helados disponible.");
+        return;
+      }
       const p = state.productos.find((x) => x.id === addProd.dataset.addProd);
       if (!p || Number(p.precio || 0) <= 0) return;
       const stkErr = checkStockForAdd(p, 1);
@@ -4780,11 +4917,14 @@
       owner_id: sbUser.id,
       envios_activos: localCfg.envios_activos,
       retiros_activos: localCfg.retiros_activos,
+      bodegon_abierto: localCfg.bodegon_abierto !== false,
+      helados_abierto: localCfg.helados_abierto !== false,
       modo_horario: localCfg.modo_horario,
       horarios: localCfg.horarios || makeDefaultHorarios(),
       updated_at: new Date().toISOString(),
     });
     if (error) { toast(`Error: ${error.message}`); return; }
+    renderResumen();
     toast("Estado del local actualizado ✓");
   };
   document.getElementById("btn-save-horarios")?.addEventListener("click", () => {
@@ -4813,6 +4953,8 @@
   });
   document.getElementById("cfg-envios")?.addEventListener("change", (e) => saveLocalCfg({ envios_activos: e.target.checked }));
   document.getElementById("cfg-retiros")?.addEventListener("change", (e) => saveLocalCfg({ retiros_activos: e.target.checked }));
+  document.getElementById("cfg-bodegon")?.addEventListener("change", (e) => saveLocalCfg({ bodegon_abierto: e.target.checked }));
+  document.getElementById("cfg-helados")?.addEventListener("change", (e) => saveLocalCfg({ helados_abierto: e.target.checked }));
 
   // Funciones seguras para Cliente (visitante sin login)
   const loadGuestMenu = async () => {
@@ -4823,6 +4965,8 @@
       localCfg = {
         envios_activos: data.config_local.envios_activos !== false,
         retiros_activos: data.config_local.retiros_activos !== false,
+        bodegon_abierto: data.config_local.bodegon_abierto !== false,
+        helados_abierto: data.config_local.helados_abierto !== false,
         modo_horario: data.config_local.modo_horario || "auto",
         horarios: data.config_local.horarios && Object.keys(data.config_local.horarios).length ? data.config_local.horarios : makeDefaultHorarios(),
         caja_abierta: data.config_local.caja_abierta === true,
@@ -4835,6 +4979,9 @@
     state.productos = data.productos || [];
     state.stockGrupos = data.stock_grupos || [];
     state.heladoSabores = data.helado_sabores || [];
+    if (IS_GUEST_MODE && !isBodegonOpenNow() && isHeladosOpenNow()) {
+      activeCatFilter = "__postres__";
+    }
     syncLocalConfigUI();
     renderPos();
     if (IS_GUEST_MODE) renderInicio();
