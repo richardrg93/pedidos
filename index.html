@@ -289,6 +289,11 @@
                 <button type="button" class="btn btn-primary btn-sm" id="btn-new-prod">+ Producto</button>
               </div>
             </div>
+            <div class="com-tabs" id="prods-filter-tabs" style="padding:10px 14px 4px">
+              <button type="button" class="com-tab active" data-prods-filter="activos"><span>Activos</span><span class="tab-cnt ok" id="pf-cnt-act">0</span></button>
+              <button type="button" class="com-tab" data-prods-filter="inactivos"><span>Inactivos</span><span class="tab-cnt" id="pf-cnt-inact">0</span></button>
+              <button type="button" class="com-tab" data-prods-filter="todos"><span>Todos</span><span class="tab-cnt" id="pf-cnt-all">0</span></button>
+            </div>
             <div id="carta-prods-list"></div>
           </div>
 
@@ -832,6 +837,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=155"></script>
+  <script src="/app.js?v=156"></script>
 </body>
 </html>

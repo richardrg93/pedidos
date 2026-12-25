@@ -277,6 +277,7 @@
   let comEstadoFilter = "pendiente";
   let ctaEstadoFilter = "todas";
   let stockFilter = "todos";
+  let prodsFilter = "activos";
   const isStockOut = (p) => Boolean(p && p.stock_ilimitado === false && Number(p.stock || 0) <= 0);
   const checkStockForAdd = (p, extra = 1) => {
     if (!p || p.stock_ilimitado !== false) return "";
@@ -1624,8 +1625,17 @@
       : `<div class="empty-state">No hay categorías cargadas.</div>`;
 
     const prodsEl = document.getElementById("carta-prods-list");
-    if (!state.productos.length) {
-      prodsEl.innerHTML = `<div class="empty-state">No hay productos cargados.</div>`;
+    const actProds = state.productos.filter((p) => p.disponible);
+    const inactProds = state.productos.filter((p) => !p.disponible);
+    const pfAct = document.getElementById("pf-cnt-act");
+    const pfInact = document.getElementById("pf-cnt-inact");
+    const pfAll = document.getElementById("pf-cnt-all");
+    if (pfAct) pfAct.textContent = actProds.length;
+    if (pfInact) pfInact.textContent = inactProds.length;
+    if (pfAll) pfAll.textContent = state.productos.length;
+    const filteredProds = prodsFilter === "activos" ? actProds : prodsFilter === "inactivos" ? inactProds : state.productos;
+    if (!filteredProds.length) {
+      prodsEl.innerHTML = `<div class="empty-state">${prodsFilter === "inactivos" ? "No hay productos inactivos." : prodsFilter === "activos" ? "No hay productos activos." : "No hay productos cargados."}</div>`;
     } else {
       const eyeOpenSvg = `<svg class="ico-sm" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
       const eyeOffSvg = `<svg class="ico-sm" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
@@ -1646,8 +1656,8 @@
 
       const blocks = [];
       topCats.forEach((c, idx) => {
-        const direct = state.productos.filter((p) => p.categoria_id === c.id);
-        const subs = getSubCats(c.id).map((s) => ({ sub: s, items: state.productos.filter((p) => p.categoria_id === s.id) })).filter((x) => x.items.length);
+        const direct = filteredProds.filter((p) => p.categoria_id === c.id);
+        const subs = getSubCats(c.id).map((s) => ({ sub: s, items: filteredProds.filter((p) => p.categoria_id === s.id) })).filter((x) => x.items.length);
         const total = direct.length + subs.reduce((s, x) => s + x.items.length, 0);
         if (!total) return;
         let inner = direct.map(renderProdRow).join("");
@@ -1662,7 +1672,7 @@
         </details>`);
       });
 
-      const uncat = state.productos.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
+      const uncat = filteredProds.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
       if (uncat.length) {
         blocks.push(`<details class="grp-block">
           <summary class="grp-head">
@@ -3086,6 +3096,13 @@
       const sp = document.getElementById("carta-panel-stock");
       if (sp) sp.hidden = tab !== "stock";
       if (tab === "stock") renderStockPanel();
+      return;
+    }
+    const prodsFiltBtn = e.target.closest("[data-prods-filter]");
+    if (prodsFiltBtn) {
+      prodsFilter = prodsFiltBtn.dataset.prodsFilter;
+      document.querySelectorAll("#prods-filter-tabs button").forEach((x) => x.classList.toggle("active", x === prodsFiltBtn));
+      renderCarta();
       return;
     }
     const stockFiltBtn = e.target.closest("[data-stock-filter]");
