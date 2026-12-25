@@ -1255,12 +1255,8 @@
       const postres = gAll.filter((i) => isPostreItem(i));
       const bebidas = gAll.filter((i) => !isPostreItem(i) && (i.destino || "cocina") === "barra");
       const cocina = gAll.filter((i) => !isPostreItem(i) && (i.destino || "cocina") !== "barra");
-      const activeGroups = [cocina.length, bebidas.length, postres.length].filter(Boolean).length;
-      if (isGuest || activeGroups <= 1) {
-        const onlyBarra = bebidas.length > 0 || postres.length > 0;
-        const est = getPedidoProgressEst(gAll);
-        const btn = !isGuest && onlyBarra && cocina.length === 0 ? renderBarBtn(tn, est, gAll) : "";
-        return `<div class="comanda-items">${gAll.map(renderLine).join("")}</div>${btn ? `<div class="tanda-actions">${btn}</div>` : ""}`;
+      if (isGuest) {
+        return `<div class="comanda-items">${gAll.map(renderLine).join("")}</div>`;
       }
       return [
         cocina.length ? renderCompactSector(tn, `${pfx}Cocina`, cocina, false) : "",
