@@ -1202,6 +1202,8 @@ body[data-staff-rol="mesero"] #caja-status-pill { display: none !important; }
 .comanda-card.cta-collapsible.is-collapsed .cta-chev { transform: rotate(-90deg); }
 .comanda-card.cta-collapsible .cta-card-body { display: flex; flex-direction: column; flex: 1; }
 .comanda-card.cta-collapsible.is-collapsed .cta-card-body { display: none; }
+.cta-quick-bar { display: none; padding: 8px 12px; background: #FFFFFF; border-top: 1px solid #EEF2F6; justify-content: flex-end; align-items: center; gap: 8px; }
+.comanda-card.cta-collapsible.is-collapsed .cta-quick-bar { display: flex; }
 .comanda-items { padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .comanda-item-line { display: flex; justify-content: space-between; gap: 8px; font-size: 0.875rem; font-weight: 700; color: var(--text); }
 .comanda-item-line .qty { color: var(--teal-dark); font-family: "Space Grotesk", sans-serif; margin-right: 6px; }

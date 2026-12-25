@@ -1212,8 +1212,9 @@
     const renderBarBtn = (tn, est, gItems) => {
       if (isGuest) return "";
       const ids = gItems.map((i) => i.id).filter(Boolean).join(",");
-      if (est === "pendiente") return `<button type="button" class="btn btn-primary btn-sm" data-set-items-est="${esc(ids)}" data-est="en_cocina">Preparar</button>`;
-      if (est === "en_cocina") return `<button type="button" class="btn btn-ok btn-sm" data-set-items-est="${esc(ids)}" data-est="listo">Listo ✓</button>`;
+      if (est === "pendiente" || est === "en_cocina") {
+        return `<button type="button" class="btn btn-ok btn-sm" data-set-items-est="${esc(ids)}" data-est="listo">✓ Listo</button>`;
+      }
       return "";
     };
     const isPostreItem = (it) => {
@@ -1402,11 +1403,9 @@
         const onlyBarra = items.length > 0 && items.every((i) => (i.destino || "cocina") === "barra");
         const barEst = onlyBarra ? getPedidoProgressEst(items) : null;
         const barActionBtn = onlyBarra && new Set(items.map((i) => Number(i.tanda || 1))).size <= 1
-          ? (barEst === "pendiente"
-              ? `<button type="button" class="btn btn-primary btn-sm" data-set-barra-est="${esc(p.id)}" data-est="en_cocina">Preparar</button>`
-              : barEst === "en_cocina"
-                ? `<button type="button" class="btn btn-ok btn-sm" data-set-barra-est="${esc(p.id)}" data-est="listo">Listo ✓</button>`
-                : "")
+          ? ((barEst === "pendiente" || barEst === "en_cocina")
+              ? `<button type="button" class="btn btn-ok btn-sm" data-set-barra-est="${esc(p.id)}" data-est="listo">✓ Listo</button>`
+              : "")
           : "";
         const isAllPending = !p.pagado && items.length > 0 && items.every((i) => (i.estado_cocina || "pendiente") === "pendiente");
         const isAllReady = items.length > 0 && items.every((i) => i.estado_cocina === "listo" || i.estado_cocina === "entregado");
@@ -1422,6 +1421,15 @@
         const paidWait = getPaidWaitingInfo(p, items);
         const isOpen = expandedCuentas.has(p.id);
         const chevSvg = `<svg class="cta-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+        const quickBtns = [];
+        if (onlyBarra && (barEst === "pendiente" || barEst === "en_cocina")) {
+          quickBtns.push(`<button type="button" class="btn btn-ok btn-sm" data-set-barra-est="${esc(p.id)}" data-est="listo">✓ Listo</button>`);
+        } else if (isAllReady && p.estado !== "entregado") {
+          quickBtns.push(envioBtn);
+        }
+        if (!p.pagado) {
+          quickBtns.push(`<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>`);
+        }
         return `<div class="comanda-card cta-collapsible ${isOpen ? "" : "is-collapsed"} ${paidWait ? "pendiente" : p.pagado ? "entregado" : (barEst || "en_cocina")}">
           <div class="comanda-head" data-toggle-cta="${esc(p.id)}" role="button" tabindex="0" aria-expanded="${isOpen ? "true" : "false"}">
             <div style="min-width:0;flex:1">
@@ -1436,6 +1444,7 @@
               <span class="cta-head-total money">${fmtARS(p.total)}</span>
             </div>
           </div>
+          ${quickBtns.length ? `<div class="cta-quick-bar">${quickBtns.join("")}</div>` : ""}
           <div class="cta-card-body">
           ${paidWait ? `<div class="comanda-note" style="background:#FEF3C7;color:#92400E;border-left:4px solid #F59E0B;font-weight:700">⚠️ ${paidWait.msg}</div>` : ""}
           ${getHoraBannerHtml(p, p.pagado || p.estado === "entregado")}
@@ -2566,16 +2575,22 @@
     if (!p) return;
     const btn = document.getElementById("btn-cob-confirm");
     await runLocked("cobrar", btn, "Cobrando…", async () => {
+      const cobEntWrap = document.getElementById("cob-entregado-wrap");
+      const cobEntChk = document.getElementById("cob-entregado-chk");
+      const markDelivered = Boolean(cobEntWrap && !cobEntWrap.hidden && cobEntChk?.checked);
+      const patch = { pagado: true, medio_pago: chosenPayMethod };
+      if (markDelivered) patch.estado = "entregado";
       if (sbClient && sbUser && isUuid(p.id)) {
-        const { error } = await sbClient.from("pedidos").update({ pagado: true, medio_pago: chosenPayMethod }).eq("id", p.id);
+        const { error } = await sbClient.from("pedidos").update(patch).eq("id", p.id);
         if (error) { toast(`Error al cobrar: ${error.message}`); return; }
       }
       p.pagado = true;
       p.medio_pago = chosenPayMethod;
+      if (markDelivered) p.estado = "entregado";
       saveLocal();
       document.getElementById("modal-cobrar").hidden = true;
       renderAll();
-      toast(`Pedido #${p.numero} cobrado (${pmLabel(chosenPayMethod)})`);
+      toast(`Pedido #${p.numero} cobrado${markDelivered ? " y entregado" : ""} (${pmLabel(chosenPayMethod)})`);
     });
   });
 
@@ -3242,6 +3257,17 @@
       chargingPedidoId = p.id;
       document.getElementById("cob-title").textContent = `Cobrar pedido #${p.numero}`;
       document.getElementById("cob-total").textContent = fmtARS(p.total);
+      const pItems = state.items.filter((i) => i.pedido_id === p.id);
+      const allReady = pItems.length > 0 && pItems.every((i) => i.estado_cocina === "listo" || i.estado_cocina === "entregado");
+      const cobEntWrap = document.getElementById("cob-entregado-wrap");
+      const cobEntChk = document.getElementById("cob-entregado-chk");
+      const cobEntLbl = document.getElementById("cob-entregado-lbl");
+      if (cobEntWrap && cobEntChk && cobEntLbl) {
+        const showCheck = allReady && p.estado !== "entregado";
+        cobEntWrap.hidden = !showCheck;
+        cobEntChk.checked = showCheck;
+        cobEntLbl.textContent = p.tipo === "retiro" ? "Marcar también como retirado" : "Marcar también como entregado";
+      }
       document.getElementById("modal-cobrar").hidden = false;
       return;
     }

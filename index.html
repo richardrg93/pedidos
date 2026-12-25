@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=126" />
+  <link rel="stylesheet" href="/styles.css?v=132" />
   <!-- 🎄 COMPLEMENTO NAVIDEÑO (borrar esta línea y navidad.css después de las fiestas) -->
   <link rel="stylesheet" href="/navidad.css?v=2" />
 </head>
@@ -477,6 +477,10 @@
         <button type="button" class="pay-method-btn" data-pm="mp">📱 BIP</button>
         <button type="button" class="pay-method-btn" data-pm="tarjeta">💳 Tarjeta</button>
       </div>
+      <label id="cob-entregado-wrap" class="pers-opt-row" style="margin-top:10px;font-weight:800;border:1px solid var(--border);border-radius:10px;padding:9px 12px;background:#F0FDF4;color:#166534" hidden>
+        <span id="cob-entregado-lbl">Marcar también como entregado</span>
+        <input type="checkbox" id="cob-entregado-chk" checked />
+      </label>
       <div class="modal-actions">
         <button type="button" class="btn" data-close="modal-cobrar">Cancelar</button>
         <button type="button" class="btn btn-ok" id="btn-cob-confirm">Confirmar cobro</button>
@@ -798,6 +802,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=131"></script>
+  <script src="/app.js?v=132"></script>
 </body>
 </html>
