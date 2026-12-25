@@ -1686,96 +1686,139 @@
       : `<div class="empty-state">Todavía no hay cajas cerradas.</div>`;
   };
 
-  const openCajaDetalle = (cajaId) => {
-    const c = (state.cajas || []).find((x) => x.id === cajaId);
-    if (!c) return;
-    document.getElementById("cjd-title").textContent = `Caja ${fmtDmy(c.fecha_caja)}`;
-    document.getElementById("cjd-sub").textContent = `${fmtTime(c.abierta_at)} → ${fmtTime(c.cerrada_at)} hs`;
+  let currentCajaId = null;
+  let cajaDetTab = "resumen";
+  const expandedCajaPeds = new Set();
+
+  const renderCajaDetalle = () => {
+    const viewEl = document.getElementById("view-caja-detalle");
+    const c = (state.cajas || []).find((x) => x.id === currentCajaId);
+    if (!viewEl || !c) return;
 
     const peds = state.pedidos.filter((p) =>
       p.estado !== "cancelado" && (
         p.caja_id === c.id ||
         (!p.caja_id && p.created_at >= c.abierta_at && (!c.cerrada_at || p.created_at <= c.cerrada_at))
       )
-    );
+    ).slice().sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0));
     const pedIds = new Set(peds.map((p) => p.id));
-    const items = state.items.filter((i) => pedIds.has(i.pedido_id));
+    const allItems = state.items.filter((i) => pedIds.has(i.pedido_id));
+    const isRehacerFn = (it) => /\[URGENTE|REHACER\]/i.test(it.nota || "");
+    const soldItems = allItems.filter((i) => !isRehacerFn(i));
+    const rehacerItems = allItems.filter(isRehacerFn);
     const pendPeds = peds.filter((p) => !p.pagado);
     const openC = getOpenCaja();
+    const deudaTotal = pendPeds.reduce((s, p) => s + Number(p.total || 0), 0);
 
-    // Agrupar consumo por producto
+    // Ranking de productos vendidos (sin Rehacer $0 y con nombre completo)
     const byProd = new Map();
-    items.forEach((it) => {
-      const k = it.nombre;
+    soldItems.forEach((it) => {
+      const k = fullItemName(it);
       const cur = byProd.get(k) || { nombre: k, qty: 0, total: 0 };
       cur.qty += Number(it.cantidad || 0);
       cur.total += Number(it.precio || 0) * Number(it.cantidad || 0);
       byProd.set(k, cur);
     });
     const prodList = [...byProd.values()].sort((a, b) => b.qty - a.qty || b.total - a.total);
+    const totalSoldUnits = prodList.reduce((s, x) => s + x.qty, 0);
 
-    const mediosHtml = [
-      ["efectivo", "Efectivo"], ["transferencia", "Transferencia"], ["mp", "BIP"], ["tarjeta", "Tarjeta"]
-    ].map(([k, lbl]) => {
-      const sum = peds.filter((p) => p.pagado && p.medio_pago === k).reduce((s, p) => s + Number(p.total || 0), 0);
-      return `<div class="cjd-row"><span>${lbl}</span><strong class="money">${fmtARS(sum)}</strong></div>`;
-    }).join("");
+    // Solo medios de pago con valor > 0
+    const mediosActive = [
+      ["efectivo", "Efectivo"], ["transferencia", "Transferencia"], ["mp", "BIP"], ["tarjeta", "Tarjeta"],
+    ].map(([k, lbl]) => ({
+      lbl,
+      sum: peds.filter((p) => p.pagado && p.medio_pago === k).reduce((s, p) => s + Number(p.total || 0), 0),
+    })).filter((m) => m.sum > 0);
 
-    const consumoHtml = prodList.length
-      ? prodList.map((pr) => `<div class="cjd-row"><span><strong>${pr.qty}x</strong> ${esc(pr.nombre)}</span><strong class="money">${fmtARS(pr.total)}</strong></div>`).join("")
-      : `<div style="font-size:12.5px;color:var(--muted)">Sin productos registrados en esta caja.</div>`;
+    const resumenPanel = `
+      <div class="cjd-kpis">
+        <div class="cjd-kpi"><span>Vendido (${peds.length})</span><strong class="money">${fmtARS(c.total_vendido)}</strong></div>
+        <div class="cjd-kpi ok"><span>Cobrado</span><strong class="money">${fmtARS(c.total_cobrado)}</strong></div>
+        <div class="cjd-kpi warn"><span>Debe (${pendPeds.length})</span><strong class="money">${fmtARS(deudaTotal)}</strong></div>
+      </div>
+      <div>
+        <div class="cjd-sec-title">Medios de pago</div>
+        <div class="cjd-box">
+          ${mediosActive.length
+            ? mediosActive.map((m) => `<div class="cjd-row"><span>${m.lbl}</span><strong class="money">${fmtARS(m.sum)}</strong></div>`).join("")
+            : `<div style="font-size:0.84rem;color:var(--muted)">Sin cobros registrados.</div>`}
+        </div>
+      </div>
+      ${pendPeds.length ? `<div style="margin-top:12px">
+        <div class="cjd-sec-title">Deudas / Sin cobrar (${pendPeds.length})</div>
+        <div class="cjd-box">
+          ${pendPeds.map((p) => `<div class="cjd-row">
+            <span><strong>#${p.numero}</strong> · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")} (<span class="money">${fmtARS(p.total)}</span>)</span>
+            ${openC ? `<button type="button" class="btn btn-sm btn-primary" data-move-caja="${esc(p.id)}">Pasar a hoy</button>` : `<span class="pill warn">Debe</span>`}
+          </div>`).join("")}
+        </div>
+      </div>` : ""}
+    `;
 
-    const detallePedidosHtml = peds.length
-      ? peds
-          .slice()
-          .sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0))
-          .map((p) => {
-            const pIts = items.filter((i) => i.pedido_id === p.id);
-            const itLine = pIts.map((i) => `${i.cantidad}x ${esc(fullItemName(i))}`).join(", ");
-            const pBadge = p.pagado
-              ? `<span class="pill ok" style="font-size:10px;padding:1px 6px">${pmLabel(p.medio_pago)}</span>`
-              : `<span class="pill warn" style="font-size:10px;padding:1px 6px">Falta cobrar</span>`;
-            return `<div class="cjd-row" style="flex-direction:column;align-items:stretch;gap:3px;padding:8px 0">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                <span style="font-weight:800;color:var(--navy)">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")} ${pBadge}</span>
-                <strong class="money">${fmtARS(p.total)}</strong>
-              </div>
-              <div style="font-size:11.5px;color:var(--muted)">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}</div>
-              ${itLine ? `<div style="font-size:11.5px;color:var(--text)">${itLine}</div>` : ""}
-            </div>`;
-          })
-          .join("")
-      : `<div style="font-size:12.5px;color:var(--muted)">Sin pedidos en esta caja.</div>`;
-
-    const pendHtml = pendPeds.length
-      ? pendPeds.map((p) => `<div class="cjd-row">
-          <span><strong>#${p.numero}</strong> · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")} (<span class="money">${fmtARS(p.total)}</span>)</span>
-          ${openC ? `<button type="button" class="btn btn-sm btn-primary" data-move-caja="${esc(p.id)}">Pasar a caja hoy</button>` : `<span class="pill warn">Sin cobrar</span>`}
-        </div>`).join("")
-      : "";
-
-    const bodyEl = document.getElementById("cjd-body");
-    bodyEl.innerHTML = `
+    const productosPanel = `
       <div class="cjd-box">
-        <div class="cjd-row"><span>Total vendido (${peds.length} pedidos)</span><strong class="money">${fmtARS(c.total_vendido)}</strong></div>
-        <div class="cjd-row"><span>Total cobrado</span><strong class="money" style="color:#16A34A">${fmtARS(c.total_cobrado)}</strong></div>
-        ${pendPeds.length ? `<div class="cjd-row"><span>Falta cobrar (${pendPeds.length})</span><strong class="money" style="color:#B45309">${fmtARS(pendPeds.reduce((s, p) => s + Number(p.total || 0), 0))}</strong></div>` : ""}
+        ${prodList.length
+          ? prodList.map((pr) => `<div class="cjd-row"><span><strong>${pr.qty}x</strong> ${esc(pr.nombre)}</span><strong class="money">${fmtARS(pr.total)}</strong></div>`).join("")
+          : `<div style="font-size:0.84rem;color:var(--muted)">Sin productos vendidos.</div>`}
       </div>
-      <div>
-        <div class="cjd-sec-title">Por medio de pago</div>
-        <div class="cjd-box">${mediosHtml}</div>
-      </div>
-      ${pendPeds.length ? `<div><div class="cjd-sec-title">Pendientes de cobro</div><div class="cjd-box">${pendHtml}</div></div>` : ""}
-      <div>
-        <div class="cjd-sec-title">Qué se consumió (${prodList.reduce((s, x) => s + x.qty, 0)} ítems)</div>
-        <div class="cjd-box">${consumoHtml}</div>
-      </div>
-      <div>
-        <div class="cjd-sec-title">Detalle por pedido / cliente (${peds.length})</div>
-        <div class="cjd-box">${detallePedidosHtml}</div>
+      ${rehacerItems.length ? `<div style="margin-top:12px">
+        <div class="cjd-sec-title">Rehacer sin cargo (${rehacerItems.length})</div>
+        <div class="cjd-box">
+          ${rehacerItems.map((it) => `<div class="cjd-row"><span>1x ${esc(fullItemName(it))}</span><span class="pill danger">Sin cargo</span></div>`).join("")}
+        </div>
+      </div>` : ""}
+    `;
+
+    const pedidosPanel = `
+      <div class="cjd-ped-list">
+        ${peds.length ? peds.map((p) => {
+          const pIts = allItems.filter((i) => i.pedido_id === p.id && !isRehacerFn(i));
+          const isOpen = expandedCajaPeds.has(p.id);
+          const pBadge = p.pagado
+            ? `<span class="pill ok" style="font-size:0.68rem;padding:2px 7px">${pmLabel(p.medio_pago)}</span>`
+            : `<span class="pill warn" style="font-size:0.68rem;padding:2px 7px">Debe</span>`;
+          return `<div class="cjd-ped-card">
+            <div class="cjd-ped-head" data-cjd-ped-toggle="${esc(p.id)}">
+              <div style="min-width:0;flex:1">
+                <div style="font-weight:800;color:var(--navy);font-size:0.92rem">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")} ${pBadge}</div>
+                <div style="font-size:0.75rem;color:var(--muted);margin-top:2px">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+                <strong class="money" style="font-size:0.92rem">${fmtARS(p.total)}</strong>
+                <span style="font-size:0.8rem;color:var(--muted)">${isOpen ? "▾" : "▸"}</span>
+              </div>
+            </div>
+            <div class="cjd-ped-body" ${isOpen ? "" : "hidden"}>
+              ${pIts.map((i) => `<div class="cjd-ped-item"><span><strong>${i.cantidad}x</strong> ${esc(fullItemName(i))}${i.nota ? `<div style="font-size:0.72rem;color:var(--muted)">${esc(i.nota)}</div>` : ""}</span><span class="money">${fmtARS(Number(i.precio) * Number(i.cantidad))}</span></div>`).join("")}
+            </div>
+          </div>`;
+        }).join("") : `<div class="empty-state">Sin pedidos en esta caja.</div>`}
       </div>
     `;
-    document.getElementById("modal-caja-detalle").hidden = false;
+
+    viewEl.innerHTML = `
+      <div class="cjd-head-bar">
+        <button type="button" class="btn btn-sm" data-cjd-back="1">← Volver a Resumen</button>
+        <div style="text-align:right">
+          <div style="font-weight:800;color:var(--navy);font-size:0.98rem">Caja ${fmtDmy(c.fecha_caja)}</div>
+          <div style="font-size:0.76rem;color:var(--muted)">${fmtTime(c.abierta_at)} → ${fmtTime(c.cerrada_at)} hs</div>
+        </div>
+      </div>
+      <div class="com-tabs" style="margin-bottom:12px">
+        <button type="button" class="com-tab ${cajaDetTab === "resumen" ? "active" : ""}" data-cjd-tab="resumen"><span>Resumen</span></button>
+        <button type="button" class="com-tab ${cajaDetTab === "productos" ? "active" : ""}" data-cjd-tab="productos"><span>Productos</span><span class="tab-cnt">${totalSoldUnits}</span></button>
+        <button type="button" class="com-tab ${cajaDetTab === "pedidos" ? "active" : ""}" data-cjd-tab="pedidos"><span>Pedidos</span><span class="tab-cnt">${peds.length}</span></button>
+      </div>
+      ${cajaDetTab === "resumen" ? resumenPanel : cajaDetTab === "productos" ? productosPanel : pedidosPanel}
+    `;
+  };
+
+  const openCajaDetalle = (cajaId) => {
+    currentCajaId = cajaId;
+    cajaDetTab = "resumen";
+    expandedCajaPeds.clear();
+    renderCajaDetalle();
+    goView("caja-detalle");
   };
 
   const renderUsuarios = () => {
@@ -2045,6 +2088,7 @@
     micuenta: ["Seguimiento", "Seguimiento en vivo de tus pedidos"],
     carta: ["Carta (ABM)", "Categorías, destino (Cocina/Barra), productos y precios"],
     resumen: ["Resumen de turno", "Total vendido y cobrado por medio de pago"],
+    "caja-detalle": ["Detalle de caja", "Historial completo del turno"],
     usuarios: ["Usuarios", "Cuentas del local (solo administrador)"],
   };
   let currentView = "pos";
@@ -2883,6 +2927,23 @@
     const openCajaBtn = e.target.closest("[data-open-caja]");
     if (openCajaBtn) { openCajaDetalle(openCajaBtn.dataset.openCaja); return; }
 
+    const cjdBack = e.target.closest("[data-cjd-back]");
+    if (cjdBack) { goView("resumen"); return; }
+    const cjdTab = e.target.closest("[data-cjd-tab]");
+    if (cjdTab) {
+      cajaDetTab = cjdTab.dataset.cjdTab;
+      renderCajaDetalle();
+      return;
+    }
+    const cjdPedToggle = e.target.closest("[data-cjd-ped-toggle]");
+    if (cjdPedToggle) {
+      const pid = cjdPedToggle.dataset.cjdPedToggle;
+      if (expandedCajaPeds.has(pid)) expandedCajaPeds.delete(pid);
+      else expandedCajaPeds.add(pid);
+      renderCajaDetalle();
+      return;
+    }
+
     const moveCajaBtn = e.target.closest("[data-move-caja]");
     if (moveCajaBtn) {
       const openC = getOpenCaja();
@@ -2896,6 +2957,7 @@
       p.caja_id = openC.id;
       saveLocal();
       renderAll();
+      if (currentView === "caja-detalle") renderCajaDetalle();
       document.getElementById("modal-caja-detalle").hidden = true;
       toast(`Pedido #${p.numero} pasado a la caja de hoy ✓`);
       return;
