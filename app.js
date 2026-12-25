@@ -340,7 +340,7 @@
 
   const buildGuestWaUrl = ({ id, token, numero, cliente, tipo, hora_entrega, mesa_o_dir, items, total, pago }) => {
     const tipoLbl = tipo === "mesa" ? "Comer aquí" : tipo === "envio" ? "Envío" : "Retiro en local";
-    const pagoTxt = pago === "transferencia" ? "Transferencia (envío comprobante)" : pago === "mp" ? "BIP (envío comprobante)" : pago === "efectivo" ? "Efectivo" : "";
+    const pagoTxt = pago === "transferencia" ? "Transferencia (envío comprobante)" : pago === "mp" ? "Cta Dni (envío comprobante)" : pago === "efectivo" ? "Efectivo" : "";
     const followUrl = id && token
       ? `${window.location.origin}/?seguir=${encodeURIComponent(id)}&t=${encodeURIComponent(token)}`
       : "";
@@ -989,7 +989,7 @@
 
   // Render Comandas (SOLO comida — agrupada por pedido + tanda!)
   const ESTADO_LBL = { pendiente: "Pendiente", en_cocina: "En preparación", listo: "Listo", enviando: "Enviando", entregado: "Entregado", cancelado: "Cancelado" };
-  const PM_LBL = { efectivo: "Efectivo", transferencia: "Transferencia", mp: "BIP", tarjeta: "Tarjeta" };
+  const PM_LBL = { efectivo: "Efectivo", transferencia: "Transferencia", mp: "Cta Dni", tarjeta: "Tarjeta" };
   const pmLabel = (k) => PM_LBL[k] || String(k || "").toUpperCase();
   const ESTADO_PILL = { pendiente: "warn", en_cocina: "info", listo: "ok", entregado: "neutral", cancelado: "danger" };
   const TIPO_LBL = { mesa: "Comer aquí", retiro: "Retiro en local", envio: "Envío" };
@@ -1656,7 +1656,7 @@
     const medios = [
       ["efectivo", "Efectivo"],
       ["transferencia", "Transferencia"],
-      ["mp", "BIP"],
+      ["mp", "Cta Dni"],
       ["tarjeta", "Tarjeta"],
     ];
     document.getElementById("res-medios").innerHTML = medios
@@ -1733,7 +1733,7 @@
 
     // Solo medios de pago con valor > 0
     const mediosActive = [
-      ["efectivo", "Efectivo"], ["transferencia", "Transferencia"], ["mp", "BIP"], ["tarjeta", "Tarjeta"],
+      ["efectivo", "Efectivo"], ["transferencia", "Transferencia"], ["mp", "Cta Dni"], ["tarjeta", "Tarjeta"],
     ].map(([k, lbl]) => ({
       lbl,
       sum: peds.filter((p) => p.pagado && p.medio_pago === k).reduce((s, p) => s + Number(p.total || 0), 0),
@@ -2510,7 +2510,7 @@
         if (!sbClient) { toast("Sin conexión al servidor."); return; }
         const cliente = document.getElementById("cart-cliente").value.trim();
         const pagoNota = cartTipo === "envio"
-          ? (cartPago === "transferencia" ? "Pago: Transferencia (esperando comprobante)" : cartPago === "mp" ? "Pago: BIP (esperando comprobante)" : "Pago: Efectivo")
+          ? (cartPago === "transferencia" ? "Pago: Transferencia (esperando comprobante)" : cartPago === "mp" ? "Pago: Cta Dni (esperando comprobante)" : "Pago: Efectivo")
           : "";
         const nota = [collectCartNotas(), pagoNota].filter(Boolean).join(" | ");
         const direccion = cartTipo === "envio" ? (document.getElementById("cart-direccion")?.value.trim() || "") : "";
