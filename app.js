@@ -668,6 +668,7 @@
       if ((it.destino || "cocina") !== "cocina") return;
       const ped = state.pedidos.find((p) => p.id === it.pedido_id);
       if (!ped || ped.estado === "cancelado") return;
+      if (ped.pagado && !isPedidoInCurrentTurno(ped)) return;
       const tanda = Number(it.tanda || 1);
       const key = `${ped.id}__${tanda}`;
       if (!map.has(key)) map.set(key, { key, pedido: ped, tanda, items: [] });
