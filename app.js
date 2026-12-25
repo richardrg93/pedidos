@@ -315,7 +315,8 @@
       const p = state.productos.find((x) => x.id === it.producto_id);
       if (!p) return;
       if (p.stock_grupo_id) {
-        qtyByGrp.set(p.stock_grupo_id, (qtyByGrp.get(p.stock_grupo_id) || 0) + Number(it.cantidad || 0) * Math.max(1, Number(p.stock_consumo || 1)));
+        const mult = /^½\s/.test(it.nombre || "") ? 0.5 : Math.max(1, Number(p.stock_consumo || 1));
+        qtyByGrp.set(p.stock_grupo_id, (qtyByGrp.get(p.stock_grupo_id) || 0) + Number(it.cantidad || 0) * mult);
       } else {
         qtyByProd.set(it.producto_id, (qtyByProd.get(it.producto_id) || 0) + Number(it.cantidad || 0));
       }
@@ -334,13 +335,14 @@
     }
     return "";
   };
-  const adjustProductStock = async (prodId, delta) => {
+  const adjustProductStock = async (prodId, delta, itemNombre = "") => {
     const p = state.productos.find((x) => x.id === prodId);
     if (!p) return;
     if (p.stock_grupo_id) {
       const g = getStockGrupo(p.stock_grupo_id);
       if (!g || g.stock_ilimitado !== false) return;
-      const next = Math.max(0, Number(g.stock || 0) + Number(delta || 0) * Math.max(1, Number(p.stock_consumo || 1)));
+      const mult = /^½\s/.test(itemNombre || "") ? 0.5 : Math.max(1, Number(p.stock_consumo || 1));
+      const next = Math.max(0, Math.round((Number(g.stock || 0) + Number(delta || 0) * mult) * 10) / 10);
       g.stock = next;
       if (sbClient && sbUser && isUuid(g.id)) {
         await sbClient.from("stock_grupos").update({ stock: next }).eq("id", g.id);
@@ -1614,7 +1616,7 @@
     let grpList = stockFilter === "limitados" ? grpsLim : stockFilter === "agotados" ? grpsOut : grpsAll;
     const grpHtml = grpList.length ? `<div class="grp-block" style="border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#FFFFFF;margin-bottom:12px">
       <div class="grp-head" style="background:#111827;color:#FFFFFF;padding:10px 14px;font-weight:800;display:flex;justify-content:space-between;align-items:center">
-        <span>Insumos compartidos (Hamburguesas y Milanesas)</span>
+        <span>Insumos compartidos (Pizzas, Hamb. y Milas)</span>
         <span class="pill" style="background:rgba(255,255,255,0.2);color:#FFFFFF">${grpList.length}</span>
       </div>
       <div class="stock-list" style="padding:10px">${grpList.map((g) => {
@@ -2879,7 +2881,7 @@
       state.pedidos.unshift(ped);
       state.items.push(...newItems);
       for (const it of newItems) {
-        if (it.producto_id) await adjustProductStock(it.producto_id, -Number(it.cantidad || 1));
+        if (it.producto_id) await adjustProductStock(it.producto_id, -Number(it.cantidad || 1), it.nombre);
       }
       cart = [];
       document.getElementById("cart-cliente").value = "";
@@ -3839,7 +3841,7 @@
         if (!(await sbDelete("pedidos", id))) return;
         for (const it of curItems) {
           if (it.producto_id && !/\[URGENTE|REHACER\]/i.test(it.nota || "")) {
-            await adjustProductStock(it.producto_id, Number(it.cantidad || 1));
+            await adjustProductStock(it.producto_id, Number(it.cantidad || 1), it.nombre);
           }
         }
         state.pedidos = state.pedidos.filter((x) => x.id !== id);
@@ -4489,7 +4491,7 @@
         }
       }
       state.items.push(newRow);
-      if (newRow.producto_id) await adjustProductStock(newRow.producto_id, -1);
+      if (newRow.producto_id) await adjustProductStock(newRow.producto_id, -1, newRow.nombre);
       rehacerModeCuentas.delete(ped.id);
       if (ped.estado === "entregado" || ped.estado === "enviando") ped.estado = "pendiente";
       rehacerSourceItem = null;
