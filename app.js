@@ -2136,12 +2136,9 @@
     });
 
     const catImgs = [
-      { key: "pizza", label: "Pizzas", img: "/img/cat-pizzas.webp" },
-      { key: "milanesa", label: "Milanesas XXL", img: "/img/cat-milanesas.webp" },
-      { key: "hamburguesa", label: "Hamburguesas", img: "/img/cat-hamburguesas.webp" },
-      { key: "papa", label: "Papas Fritas", img: "/img/cat-papas.jpg" },
-      { key: "empanada", label: "Empanadas", img: "/img/cat-empanadas.webp" },
-      { key: "helado", label: "Helados Grido", img: "/img/helado-kilo.jpg" },
+      { key: "comida", label: "Comidas", img: "/img/cat-pizzas.webp" },
+      { key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" },
+      { key: "bebida", label: "Bebidas", img: "/img/cat-bebidas.jpg" },
     ];
     const prodImgFor = (p) => {
       if (p.imagen_url) return p.imagen_url;
@@ -2205,7 +2202,7 @@
                 <div class="ini-feat-name">${esc(p.nombre)}</div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto">
                   <div class="ini-feat-price money">${fmtARS(p.precio)}</div>
-                  ${openNow && anyDelivery && !guestBrowseOnly ? `<span style="width:24px;height:24px;border-radius:999px;background:#E86A17;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:0.9rem">+</span>` : ""}
+                  ${openNow && anyDelivery && !guestBrowseOnly ? `<span aria-label="Agregar al pedido" style="width:30px;height:30px;border-radius:999px;background:#E86A17;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem">+</span>` : ""}
                 </div>
               </div>
             </div>`).join("")}
@@ -2226,6 +2223,19 @@
           </div>
         </div>
       </div>
+
+      <section>
+        <div class="ini-sec-head">
+          <h2 class="ini-sec-title">Explorá la carta</h2>
+          <button type="button" class="ini-link-btn" data-ini-go="pos">Ver todo ›</button>
+        </div>
+        <div class="ini-cats-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          ${catImgs.map((c) => `<button type="button" class="ini-cat-tile" data-ini-cat="${esc(c.key)}" aria-label="Ver ${esc(c.label)}">
+            <img src="${esc(c.img)}" alt="${esc(c.label)}" />
+            <span>${esc(c.label)}</span>
+          </button>`).join("")}
+        </div>
+      </section>
 
       ${dailyHtml}
       ${featHtml}
@@ -2248,19 +2258,6 @@
             <div class="ini-combo-title">Pizza Especial + Bebida 1,5 Lts</div>
             <div class="ini-combo-sub">Combo para la mesa o para llevar.</div>
           </div>
-        </div>
-      </section>
-
-      <section>
-        <div class="ini-sec-head">
-          <h2 class="ini-sec-title">Explorá la carta</h2>
-          <button type="button" class="ini-link-btn" data-ini-go="pos">Ver todo ›</button>
-        </div>
-        <div class="ini-cats-grid">
-          ${catImgs.map((c) => `<button type="button" class="ini-cat-tile" data-ini-cat="${esc(c.key)}">
-            <img src="${esc(c.img)}" alt="${esc(c.label)}" />
-            <span>${esc(c.label)}</span>
-          </button>`).join("")}
         </div>
       </section>
 
