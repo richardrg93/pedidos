@@ -278,9 +278,30 @@
   let ctaEstadoFilter = "todas";
   let stockFilter = "todos";
   let prodsFilter = "activos";
-  const isStockOut = (p) => Boolean(p && p.stock_ilimitado === false && Number(p.stock || 0) <= 0);
+  const getStockGrupo = (gid) => (state.stockGrupos || []).find((g) => g.id === gid) || null;
+  const isStockOut = (p) => {
+    if (!p) return false;
+    if (p.stock_grupo_id) {
+      const g = getStockGrupo(p.stock_grupo_id);
+      if (g && g.stock_ilimitado === false && Number(g.stock || 0) < Math.max(1, Number(p.stock_consumo || 1))) return true;
+      return false;
+    }
+    return Boolean(p.stock_ilimitado === false && Number(p.stock || 0) <= 0);
+  };
   const checkStockForAdd = (p, extra = 1) => {
-    if (!p || p.stock_ilimitado !== false) return "";
+    if (!p) return "";
+    if (p.stock_grupo_id) {
+      const g = getStockGrupo(p.stock_grupo_id);
+      if (!g || g.stock_ilimitado !== false) return "";
+      const need = cart.reduce((s, c) => {
+        const cp = state.productos.find((x) => x.id === c.producto_id);
+        return cp && cp.stock_grupo_id === g.id ? s + Number(c.cantidad || 0) * Math.max(1, Number(cp.stock_consumo || 1)) : s;
+      }, 0) + Number(extra || 1) * Math.max(1, Number(p.stock_consumo || 1));
+      const avail = Number(g.stock || 0);
+      if (need > avail) return `Solo quedan ${Math.max(0, avail)} unidad(es) de ${g.nombre}.`;
+      return "";
+    }
+    if (p.stock_ilimitado !== false) return "";
     const inCart = cart.filter((c) => c.producto_id === p.id).reduce((s, c) => s + Number(c.cantidad || 0), 0);
     const avail = Number(p.stock || 0);
     if (inCart + extra > avail) return `Solo quedan ${Math.max(0, avail)} unidad(es) de ${p.nombre}.`;
@@ -288,10 +309,23 @@
   };
   const checkCartStockAll = () => {
     const qtyByProd = new Map();
+    const qtyByGrp = new Map();
     cart.forEach((it) => {
       if (it.isCustom) return;
-      qtyByProd.set(it.producto_id, (qtyByProd.get(it.producto_id) || 0) + Number(it.cantidad || 0));
+      const p = state.productos.find((x) => x.id === it.producto_id);
+      if (!p) return;
+      if (p.stock_grupo_id) {
+        qtyByGrp.set(p.stock_grupo_id, (qtyByGrp.get(p.stock_grupo_id) || 0) + Number(it.cantidad || 0) * Math.max(1, Number(p.stock_consumo || 1)));
+      } else {
+        qtyByProd.set(it.producto_id, (qtyByProd.get(it.producto_id) || 0) + Number(it.cantidad || 0));
+      }
     });
+    for (const [gid, need] of qtyByGrp.entries()) {
+      const g = getStockGrupo(gid);
+      if (g && g.stock_ilimitado === false && Number(g.stock || 0) < need) {
+        return `Solo quedan ${Math.max(0, Number(g.stock || 0))} unidad(es) de ${g.nombre}.`;
+      }
+    }
     for (const [pid, qty] of qtyByProd.entries()) {
       const p = state.productos.find((x) => x.id === pid);
       if (p && p.stock_ilimitado === false && Number(p.stock || 0) < qty) {
@@ -302,7 +336,18 @@
   };
   const adjustProductStock = async (prodId, delta) => {
     const p = state.productos.find((x) => x.id === prodId);
-    if (!p || p.stock_ilimitado !== false) return;
+    if (!p) return;
+    if (p.stock_grupo_id) {
+      const g = getStockGrupo(p.stock_grupo_id);
+      if (!g || g.stock_ilimitado !== false) return;
+      const next = Math.max(0, Number(g.stock || 0) + Number(delta || 0) * Math.max(1, Number(p.stock_consumo || 1)));
+      g.stock = next;
+      if (sbClient && sbUser && isUuid(g.id)) {
+        await sbClient.from("stock_grupos").update({ stock: next }).eq("id", g.id);
+      }
+      return;
+    }
+    if (p.stock_ilimitado !== false) return;
     const next = Math.max(0, Number(p.stock || 0) + Number(delta || 0));
     p.stock = next;
     if (sbClient && sbUser && isUuid(p.id)) {
@@ -555,18 +600,20 @@
   const getOpenCaja = () => (state.cajas || []).find((c) => c.estado === "abierta") || null;
   const loadFromCloud = async () => {
     if (!sbClient || !sbUser) return;
-    const [cats, prods, peds, items, cajas] = await Promise.all([
+    const [cats, prods, peds, items, cajas, sgrps] = await Promise.all([
       sbClient.from("categorias").select("*").order("orden").order("nombre"),
       sbClient.from("productos").select("*").order("nombre"),
       sbClient.from("pedidos").select("*").order("created_at", { ascending: false }).limit(200),
       sbClient.from("pedido_items").select("*"),
       sbClient.from("cajas").select("*").order("abierta_at", { ascending: false }).limit(60),
+      sbClient.from("stock_grupos").select("*").order("nombre"),
     ]);
     if (!cats.error) state.categorias = cats.data || [];
     if (!prods.error) state.productos = prods.data || [];
     if (!peds.error) state.pedidos = peds.data || [];
     if (!items.error) state.items = items.data || [];
     if (!cajas.error) state.cajas = cajas.data || [];
+    if (!sgrps.error) state.stockGrupos = sgrps.data || [];
     if (isAdminUser()) {
       const [usrsRes, cfgRes] = await Promise.all([
         sbClient.from("staff_usuarios").select("*").order("created_at"),
@@ -1552,14 +1599,46 @@
   const renderStockPanel = () => {
     const stockEl = document.getElementById("carta-stock-list");
     const cntEl = document.getElementById("carta-cnt-stock");
-    const activeProds = state.productos.filter((p) => p.disponible && Number(p.precio || 0) > 0);
+    const grpsAll = state.stockGrupos || [];
+    const grpsLim = grpsAll.filter((g) => g.stock_ilimitado === false);
+    const grpsOut = grpsLim.filter((g) => Number(g.stock || 0) <= 0);
+    const activeProds = state.productos.filter((p) => p.disponible && Number(p.precio || 0) > 0 && !p.stock_grupo_id);
     const limitedProds = activeProds.filter((p) => p.stock_ilimitado === false);
     const agotadosProds = limitedProds.filter((p) => Number(p.stock || 0) <= 0);
+    const totalOut = agotadosProds.length + grpsOut.length;
     if (cntEl) {
-      cntEl.textContent = String(agotadosProds.length);
-      cntEl.hidden = agotadosProds.length === 0;
+      cntEl.textContent = String(totalOut);
+      cntEl.hidden = totalOut === 0;
     }
     if (!stockEl) return;
+    let grpList = stockFilter === "limitados" ? grpsLim : stockFilter === "agotados" ? grpsOut : grpsAll;
+    const grpHtml = grpList.length ? `<div class="grp-block" style="border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#FFFFFF;margin-bottom:12px">
+      <div class="grp-head" style="background:#111827;color:#FFFFFF;padding:10px 14px;font-weight:800;display:flex;justify-content:space-between;align-items:center">
+        <span>Insumos compartidos (Hamburguesas y Milanesas)</span>
+        <span class="pill" style="background:rgba(255,255,255,0.2);color:#FFFFFF">${grpList.length}</span>
+      </div>
+      <div class="stock-list" style="padding:10px">${grpList.map((g) => {
+        const isLim = g.stock_ilimitado === false;
+        const stk = Number(g.stock || 0);
+        const isOut = isLim && stk <= 0;
+        const linked = state.productos.filter((p) => p.stock_grupo_id === g.id && p.disponible).map((p) => p.nombre).join(", ");
+        const badge = isOut ? `<span class="pill danger">Agotado</span>` : isLim && stk <= 5 ? `<span class="pill warn">Quedan ${stk}</span>` : "";
+        return `<div class="stock-row ${isOut ? "is-empty" : ""}">
+          <div class="stock-row-info">
+            <div class="stock-row-name">${esc(g.nombre)}</div>
+            <div class="stock-row-meta"><span>${esc(linked || "Sin productos")}</span>${badge}</div>
+          </div>
+          <div class="stock-row-acts">
+            <button type="button" class="stock-mode-btn ${isLim ? "limited" : ""}" data-sgrp-toggle="${esc(g.id)}">${isLim ? "Limitado" : "Libre"}</button>
+            ${isLim ? `<div class="stock-qty-ctrl">
+              <button type="button" data-sgrp-dec="${esc(g.id)}">−</button>
+              <input type="number" min="0" class="stock-qty-inp" data-sgrp-inp="${esc(g.id)}" value="${stk}" inputmode="numeric" />
+              <button type="button" data-sgrp-inc="${esc(g.id)}">+</button>
+            </div>` : ""}
+          </div>
+        </div>`;
+      }).join("")}</div>
+    </div>` : "";
     let list = stockFilter === "limitados" ? limitedProds : stockFilter === "agotados" ? agotadosProds : activeProds;
     list = list.slice().sort((a, b) => {
       const aOut = isStockOut(a) ? 0 : a.stock_ilimitado === false ? 1 : 2;
@@ -1567,7 +1646,7 @@
       if (aOut !== bOut) return aOut - bOut;
       return String(a.nombre || "").localeCompare(String(b.nombre || ""));
     });
-    if (!list.length) {
+    if (!list.length && !grpList.length) {
       stockEl.innerHTML = `<div class="empty-state">${stockFilter === "agotados" ? "No hay productos agotados ✓" : stockFilter === "limitados" ? "No hay productos con stock limitado." : "No hay productos activos."}</div>`;
       return;
     }
@@ -1617,7 +1696,7 @@
         <div class="stock-list" style="padding:10px">${cItems.map(renderStockRow).join("")}</div>
       </details>`);
     });
-    stockEl.innerHTML = `<div class="carta-cats-spaced">${blocks.join("")}</div>`;
+    stockEl.innerHTML = grpHtml + (blocks.length ? `<div class="carta-cats-spaced">${blocks.join("")}</div>` : "");
   };
 
   const renderCarta = () => {
@@ -3170,6 +3249,38 @@
       renderStockPanel();
       return;
     }
+    const sgrpToggle = e.target.closest("[data-sgrp-toggle]");
+    if (sgrpToggle) {
+      const g = getStockGrupo(sgrpToggle.dataset.sgrpToggle);
+      if (!g) return;
+      const nextIlim = !(g.stock_ilimitado !== false);
+      const nextStk = !nextIlim && Number(g.stock || 0) <= 0 ? 10 : Number(g.stock || 0);
+      g.stock_ilimitado = nextIlim;
+      g.stock = nextStk;
+      if (sbClient && sbUser && isUuid(g.id)) {
+        const { error } = await sbClient.from("stock_grupos").update({ stock_ilimitado: nextIlim, stock: nextStk }).eq("id", g.id);
+        if (error) { toast(`Error: ${error.message}`); return; }
+      }
+      saveLocal(); renderAll();
+      toast(`${g.nombre}: ${nextIlim ? "Stock libre" : `Stock limitado (${nextStk})`}`);
+      return;
+    }
+    const sgrpInc = e.target.closest("[data-sgrp-inc]");
+    if (sgrpInc) {
+      const g = getStockGrupo(sgrpInc.dataset.sgrpInc);
+      if (!g) return;
+      g.stock = Math.max(0, Number(g.stock || 0) + 1);
+      if (sbClient && sbUser && isUuid(g.id)) await sbClient.from("stock_grupos").update({ stock: g.stock }).eq("id", g.id);
+      saveLocal(); renderAll(); return;
+    }
+    const sgrpDec = e.target.closest("[data-sgrp-dec]");
+    if (sgrpDec) {
+      const g = getStockGrupo(sgrpDec.dataset.sgrpDec);
+      if (!g) return;
+      g.stock = Math.max(0, Number(g.stock || 0) - 1);
+      if (sbClient && sbUser && isUuid(g.id)) await sbClient.from("stock_grupos").update({ stock: g.stock }).eq("id", g.id);
+      saveLocal(); renderAll(); return;
+    }
     const stockToggle = e.target.closest("[data-stock-toggle]");
     if (stockToggle) {
       const p = state.productos.find((x) => x.id === stockToggle.dataset.stockToggle);
@@ -4255,6 +4366,21 @@
   });
 
   document.addEventListener("change", async (e) => {
+    const ginp = e.target.closest("[data-sgrp-inp]");
+    if (ginp) {
+      const g = getStockGrupo(ginp.dataset.sgrpInp);
+      if (!g) return;
+      const next = Math.max(0, Math.floor(Number(ginp.value || 0)));
+      g.stock = next;
+      ginp.value = String(next);
+      if (sbClient && sbUser && isUuid(g.id)) {
+        const { error } = await sbClient.from("stock_grupos").update({ stock: next }).eq("id", g.id);
+        if (error) { toast(`Error: ${error.message}`); return; }
+      }
+      saveLocal(); renderAll();
+      toast(`${g.nombre}: stock ${next} ✓`);
+      return;
+    }
     const inp = e.target.closest("[data-stock-inp]");
     if (!inp) return;
     const p = state.productos.find((x) => x.id === inp.dataset.stockInp);
@@ -4498,6 +4624,7 @@
     }
     state.categorias = data.categorias || [];
     state.productos = data.productos || [];
+    state.stockGrupos = data.stock_grupos || [];
     syncLocalConfigUI();
     renderPos();
   };
