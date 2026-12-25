@@ -62,6 +62,8 @@
   };
   const getDayHorario = (dow) => ({ ...DEFAULT_DAY_HORARIO, ...(localCfg.horarios?.[String(dow)] || {}) });
   const isLocalOpenNow = () => {
+    if (IS_GUEST_MODE && localCfg.caja_abierta === false) return false;
+    if (!IS_GUEST_MODE && typeof getOpenCaja === "function" && !getOpenCaja()) return false;
     if (localCfg.modo_horario === "abierto") return true;
     if (localCfg.modo_horario === "cerrado") return false;
     const { dow, hhmm } = getArNowParts();
@@ -124,7 +126,11 @@
 
     const banner = document.getElementById("local-status-banner");
     if (banner) {
-      if (!openNow) {
+      if (!IS_GUEST_MODE && typeof getOpenCaja === "function" && !getOpenCaja()) {
+        banner.hidden = false;
+        banner.className = "local-banner closed";
+        banner.innerHTML = `<span>🔒 <strong>Caja cerrada</strong> — abrí la caja en Resumen para habilitar la carga de pedidos.</span>`;
+      } else if (!openNow) {
         banner.hidden = false;
         banner.className = "local-banner closed";
         banner.innerHTML = `<span>🔴 Local cerrado · ${esc(fmtTodayScheduleText())}</span>`;
@@ -2199,6 +2205,10 @@
   // Confirmar pedido (o sumar ítems a un pedido abierto sin cobrar)
   document.getElementById("btn-confirm-order").addEventListener("click", async () => {
     if (!cart.length) { toast("Agregá al menos un plato."); return; }
+    if (!IS_GUEST_MODE && !appendingPedidoId && !editingPedidoId && !getOpenCaja()) {
+      toast("Abrí la caja primero en Resumen para cargar pedidos.");
+      return;
+    }
     if (!appendingPedidoId) {
       clearFieldErr("cart-cliente", "err-cart-cliente");
       clearCartHoraErr();
@@ -3963,6 +3973,7 @@
         retiros_activos: data.config_local.retiros_activos !== false,
         modo_horario: data.config_local.modo_horario || "auto",
         horarios: data.config_local.horarios && Object.keys(data.config_local.horarios).length ? data.config_local.horarios : makeDefaultHorarios(),
+        caja_abierta: data.config_local.caja_abierta !== false,
       };
     }
     state.categorias = data.categorias || [];
