@@ -41,7 +41,7 @@
     return h;
   };
   const DIAS_ORDER = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
-  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios() };
+  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, loaded: !IS_GUEST_MODE };
   let guestBrowseOnly = false;
 
   const getArNowParts = () => {
@@ -118,8 +118,9 @@
     renderHorariosEditor();
 
     if (!IS_GUEST_MODE) return;
+    const isLoadingCfg = IS_GUEST_MODE && !localCfg.loaded;
     const anyDelivery = localCfg.envios_activos !== false || localCfg.retiros_activos !== false;
-    const blocked = guestBrowseOnly || !openNow || !anyDelivery;
+    const blocked = guestBrowseOnly || isLoadingCfg || !openNow || !anyDelivery;
     document.body.classList.toggle("cliente-browse-only", blocked);
     const modeLbl = document.getElementById("top-mode-lbl");
     if (modeLbl) modeLbl.textContent = guestBrowseOnly ? "Comer aquí" : "Retiro / Envío";
@@ -130,6 +131,8 @@
         banner.hidden = false;
         banner.className = "local-banner closed";
         banner.innerHTML = `<span>🔒 <strong>Caja cerrada</strong> — abrí la caja en Resumen para habilitar la carga de pedidos.</span>`;
+      } else if (isLoadingCfg) {
+        banner.hidden = true;
       } else if (!openNow) {
         banner.hidden = false;
         banner.className = "local-banner closed";
@@ -141,7 +144,7 @@
       } else if (guestBrowseOnly) {
         banner.hidden = false;
         banner.className = "local-banner";
-        banner.innerHTML = `<span>🍽️ Modo <strong>Comer aquí</strong> — avisale al mesero para pedir.</span>`;
+        banner.innerHTML = `<span>🍽️ Modo <strong>Comer aquí</strong> — solo lectura.</span> <button type="button" class="btn btn-primary btn-sm" id="btn-banner-pedir" style="margin-left:auto;padding:4px 10px;font-size:0.78rem">Pedir online</button>`;
       } else {
         banner.hidden = true;
       }
@@ -2113,14 +2116,17 @@
   const renderInicio = () => {
     const el = document.getElementById("view-inicio");
     if (!el) return;
+    const isLoadingCfg = IS_GUEST_MODE && !localCfg.loaded;
     const openNow = isLocalOpenNow();
     const anyDelivery = localCfg.envios_activos !== false || localCfg.retiros_activos !== false;
-    const statusCls = openNow && anyDelivery ? "open" : "closed";
-    const statusTxt = !openNow
-      ? "🔴 Cerrado ahora · Podés ver la carta"
-      : !anyDelivery
-        ? "⏸ Pedidos online pausados · Podés ver la carta"
-        : "🟢 Abierto ahora · Retiro y Envío";
+    const statusCls = isLoadingCfg ? "" : openNow && anyDelivery ? "open" : "closed";
+    const statusTxt = isLoadingCfg
+      ? "⏳ Verificando horario…"
+      : !openNow
+        ? "🔴 Cerrado ahora · Podés ver la carta"
+        : !anyDelivery
+          ? "⏸ Pedidos online pausados · Podés ver la carta"
+          : "🟢 Abierto ahora · Retiro y Envío";
 
     const avail = state.productos.filter((p) => p.disponible && Number(p.precio) > 0);
     const findProd = (kw) => avail.find((p) => p.nombre.toLowerCase().includes(kw));
@@ -3163,6 +3169,16 @@
       document.getElementById("sidebar").classList.remove("open");
       document.getElementById("sidebar-scrim").classList.remove("open");
       toast(`Puesto: ${roleBtn.dataset.setRole.charAt(0).toUpperCase() + roleBtn.dataset.setRole.slice(1)}`);
+      return;
+    }
+    const bannerPedir = e.target.closest("#btn-banner-pedir");
+    if (bannerPedir) {
+      guestBrowseOnly = false;
+      try { sessionStorage.setItem("as_welcome_done", "1"); sessionStorage.removeItem("as_browse_only"); } catch (_) {}
+      syncLocalConfigUI();
+      renderPos();
+      renderInicio();
+      toast("Modo Retiro / Envío activado ✓");
       return;
     }
     const iniPedir = e.target.closest("#btn-ini-pedir");
@@ -4809,8 +4825,11 @@
         retiros_activos: data.config_local.retiros_activos !== false,
         modo_horario: data.config_local.modo_horario || "auto",
         horarios: data.config_local.horarios && Object.keys(data.config_local.horarios).length ? data.config_local.horarios : makeDefaultHorarios(),
-        caja_abierta: data.config_local.caja_abierta !== false,
+        caja_abierta: data.config_local.caja_abierta === true,
+        loaded: true,
       };
+    } else {
+      localCfg.loaded = true;
     }
     state.categorias = data.categorias || [];
     state.productos = data.productos || [];
@@ -4818,6 +4837,7 @@
     state.heladoSabores = data.helado_sabores || [];
     syncLocalConfigUI();
     renderPos();
+    if (IS_GUEST_MODE) renderInicio();
   };
 
   const loadMyGuestOrders = async () => {
@@ -5098,6 +5118,9 @@
     }
     loadGuestMenu();
     loadMyGuestOrders();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") loadGuestMenu();
+    });
   } else if (sbClient) {
     sbClient.auth.getSession().then(({ data }) => {
       if (data?.session?.user) {
