@@ -2312,7 +2312,7 @@
               ${daily.descripcion ? `<div class="ini-daily-desc">${esc(daily.descripcion)}</div>` : ""}
               <div class="ini-daily-foot">
                 <span class="ini-daily-price money">${fmtARS(daily.precio)}</span>
-                <span style="font-size:0.78rem;font-weight:800;color:#FFFFFF">${openNow && anyDelivery && !guestBrowseOnly ? "+ Agregar al pedido" : "Ver en carta ›"}</span>
+                <span style="font-size:0.78rem;font-weight:800;color:#FFFFFF">${anyOpenNow && anyDelivery && !guestBrowseOnly && canGuestOrderProd(daily) ? "+ Agregar al pedido" : "Ver en carta ›"}</span>
               </div>
             </div>
           </div>
@@ -2332,7 +2332,7 @@
                 <div class="ini-feat-name">${esc(p.nombre)}</div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto">
                   <div class="ini-feat-price money">${fmtARS(p.precio)}</div>
-                  ${openNow && anyDelivery && !guestBrowseOnly ? `<span aria-label="Agregar al pedido" style="width:30px;height:30px;border-radius:999px;background:#E86A17;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem">+</span>` : ""}
+                  ${anyOpenNow && anyDelivery && !guestBrowseOnly && canGuestOrderProd(p) ? `<span aria-label="Agregar al pedido" style="width:30px;height:30px;border-radius:999px;background:#E86A17;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem">+</span>` : ""}
                 </div>
               </div>
             </div>`).join("")}
