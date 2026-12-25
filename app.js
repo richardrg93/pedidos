@@ -884,14 +884,14 @@
       if (activeCatFilter !== "__comidas__" && activeCatFilter !== "__postres__" && activeCatFilter !== "__bebidas__") {
         activeCatFilter = "__comidas__";
       }
-      const mkTile = (val, label, img) =>
-        `<button type="button" class="pos-cat-tile ${img ? "" : "no-img"} ${activeCatFilter === val ? "active" : ""}" data-cat-pick="${esc(val)}">${img ? `<img src="${esc(img)}" alt="${esc(label)}" loading="lazy" />` : ""}<span>${esc(label)}</span></button>`;
-      chipsEl.className = "pos-cat-tiles";
-      let tilesHtml = "";
-      if (otherTopCats.length) tilesHtml += mkTile("__comidas__", "Comidas", "/img/cat-pizzas.webp");
-      if (postreTopCats.length) tilesHtml += mkTile("__postres__", "Helados y Postres", "/img/helado-kilo.jpg");
-      if (drinkTopCats.length) tilesHtml += mkTile("__bebidas__", "Bebidas", "/img/cat-bebidas.jpg");
-      chipsEl.innerHTML = tilesHtml;
+      const mkTab = (val, label) =>
+        `<button type="button" class="py-tab ${activeCatFilter === val ? "active" : ""}" data-cat-pick="${esc(val)}">${esc(label)}</button>`;
+      chipsEl.className = "py-tabs";
+      let tabsHtml = "";
+      if (otherTopCats.length) tabsHtml += mkTab("__comidas__", "Comidas");
+      if (postreTopCats.length) tabsHtml += mkTab("__postres__", "Helados y Postres");
+      if (drinkTopCats.length) tabsHtml += mkTab("__bebidas__", "Bebidas");
+      chipsEl.innerHTML = tabsHtml;
     } else {
       chipsEl.className = "cat-chips";
       chipsEl.innerHTML =
@@ -969,6 +969,54 @@
         ? `<span class="dish-stock-tag">Quedan ${Number(stkSrc.stock)}</span>`
         : "";
       const sectorClosed = IS_GUEST_MODE && localCfg.loaded && isAnySectorOpenNow() && !canGuestOrderProd(p);
+      if (IS_GUEST_MODE) {
+        const fabHtml = sectorClosed
+          ? `<span class="py-closed-pill">Cerrado</span>`
+          : inCartQty > 0
+            ? `<span class="py-fab-qty"><span class="dish-quick-del" data-quick-del="${esc(p.id)}" title="Quitar del carrito">✕</span><strong>${inCartQty}</strong></span>`
+            : `<span class="py-fab-add" aria-hidden="true">+</span>`;
+        if (bucket === "postre") {
+          return `<button type="button" class="dish-card py-grid ${sectorClosed ? "no-price" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
+            <div class="py-grid-media">
+              <img src="${esc(imgSrc)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='/img/no-image.svg'" />
+              ${fabHtml}
+            </div>
+            <div class="py-grid-body">
+              <div class="py-dish-name">${esc(p.nombre)}</div>
+              ${stockTag}
+              <div class="py-dish-price money">${fmtARS(p.precio)}</div>
+              ${catHtml}
+            </div>
+          </button>`;
+        }
+        if (bucket === "comida") {
+          return `<button type="button" class="dish-card py-row ${sectorClosed ? "no-price" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
+            <div class="py-row-info">
+              <div class="py-dish-name">${esc(p.nombre)}</div>
+              ${descHtml}
+              ${stockTag}
+              <div class="py-dish-price money">${fmtARS(p.precio)}</div>
+              ${catHtml}
+            </div>
+            <div class="py-row-media">
+              <img src="${esc(imgSrc)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='/img/no-image.svg'" />
+              ${fabHtml}
+            </div>
+          </button>`;
+        }
+        return `<button type="button" class="dish-card py-compact barra ${sectorClosed ? "no-price" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
+          <div class="py-compact-info">
+            <div class="py-dish-name">${esc(p.nombre)}</div>
+            ${descHtml}
+            ${stockTag}
+            ${catHtml}
+          </div>
+          <div class="py-compact-right">
+            <span class="py-dish-price money">${fmtARS(p.precio)}</span>
+            ${fabHtml}
+          </div>
+        </button>`;
+      }
       return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${sectorClosed ? "no-price" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
         ${imgHtml}
         <div class="dish-name">${esc(p.nombre)}</div>
@@ -994,15 +1042,18 @@
         .filter((b) => b.items.length > 0);
       const totalItems = directItems.length + subBlocks.reduce((sum, b) => sum + b.items.length, 0);
       if (!totalItems) return "";
+      const isPostreSec = /helado|postre/i.test(c.nombre || "");
+      const gridCls = IS_GUEST_MODE ? (isPostreSec ? "menu-grid py-cards" : "menu-grid py-list") : "menu-grid";
 
       let bodyHtml = "";
       if (directItems.length) {
-        bodyHtml += `<div class="menu-grid">${directItems.map(renderDishCard).join("")}</div>`;
+        bodyHtml += `<div class="${gridCls}">${directItems.map(renderDishCard).join("")}</div>`;
       }
       subBlocks.forEach((b) => {
+        const subCls = IS_GUEST_MODE ? (/helado|postre/i.test(b.sub.nombre || "") ? "menu-grid py-cards" : "menu-grid py-list") : "menu-grid";
         bodyHtml += `<div class="menu-subcat-section" id="sec-${esc(b.sub.id)}">
           <div class="menu-subcat-head"><span>${esc(b.sub.nombre)}</span><span class="pill">${b.items.length}</span></div>
-          <div class="menu-grid">${b.items.map(renderDishCard).join("")}</div>
+          <div class="${subCls}">${b.items.map(renderDishCard).join("")}</div>
         </div>`;
       });
 

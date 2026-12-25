@@ -1979,3 +1979,245 @@ body[data-role="cliente"] .toast {
 .menu-subcat-section { scroll-margin-top: 120px; }
 .menu-cat-section { scroll-margin-top: 120px; }
 
+
+/* =====================================================================
+   PRUEBA ESTILO PEDIDOSYA (solo Cliente) — v174
+   ===================================================================== */
+body[data-role="cliente"] .py-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 2px 4px 0;
+  margin-bottom: 10px;
+  background: var(--bg, #F6F7F9);
+  border-bottom: 1px solid var(--border, #E5E7EB);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+body[data-role="cliente"] .py-tabs::-webkit-scrollbar { display: none; }
+body[data-role="cliente"] .py-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 10px 2px 9px;
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--muted, #6B7280);
+  white-space: nowrap;
+  cursor: pointer;
+  border-bottom: 2.5px solid transparent;
+  transition: color .15s, border-color .15s;
+}
+body[data-role="cliente"] .py-tab.active {
+  color: #111827;
+  font-weight: 800;
+  border-bottom-color: #E86A17;
+}
+
+body[data-role="cliente"] .menu-grid.py-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: #FFFFFF;
+  border: 1px solid var(--border, #E5E7EB);
+  border-radius: 14px;
+  overflow: hidden;
+}
+body[data-role="cliente"] .menu-grid.py-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body[data-role="cliente"] .dish-card.py-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid #F1F5F9;
+  border-radius: 0;
+  background: #FFFFFF;
+  box-shadow: none;
+  text-align: left;
+}
+body[data-role="cliente"] .dish-card.py-row:last-child { border-bottom: 0; }
+body[data-role="cliente"] .dish-card.py-row.in-cart { background: #FFF7F2; }
+body[data-role="cliente"] .py-row-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+body[data-role="cliente"] .py-row-info .dish-desc {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: 0.8rem;
+  color: #6B7280;
+  line-height: 1.32;
+}
+body[data-role="cliente"] .py-row-media {
+  position: relative;
+  flex: 0 0 96px;
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #F3F4F6;
+}
+body[data-role="cliente"] .py-row-media img,
+body[data-role="cliente"] .py-grid-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+body[data-role="cliente"] .dish-card.py-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--border, #E5E7EB);
+  background: #FFFFFF;
+  overflow: hidden;
+  text-align: left;
+}
+body[data-role="cliente"] .dish-card.py-grid.in-cart {
+  border-color: #E86A17;
+  box-shadow: 0 0 0 2px rgba(232, 106, 23, 0.14);
+}
+body[data-role="cliente"] .py-grid-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #F3F4F6;
+  overflow: hidden;
+}
+body[data-role="cliente"] .py-grid-body {
+  padding: 9px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+body[data-role="cliente"] .dish-card.py-compact {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  padding: 11px 14px;
+  border: 0;
+  border-bottom: 1px solid #F1F5F9;
+  border-radius: 0;
+  background: #FFFFFF;
+  box-shadow: none;
+  text-align: left;
+}
+body[data-role="cliente"] .dish-card.py-compact:last-child { border-bottom: 0; }
+body[data-role="cliente"] .dish-card.py-compact.in-cart { background: #FFF7F2; }
+body[data-role="cliente"] .py-compact-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+body[data-role="cliente"] .py-compact-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+body[data-role="cliente"] .py-compact-right .py-fab-add,
+body[data-role="cliente"] .py-compact-right .py-fab-qty {
+  position: static;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.14);
+}
+
+body[data-role="cliente"] .py-dish-name {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.25;
+}
+body[data-role="cliente"] .py-dish-price {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #111827;
+  margin-top: 2px;
+}
+
+body[data-role="cliente"] .py-fab-add {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: #111827;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+}
+body[data-role="cliente"] .py-fab-qty {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #E86A17;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(232, 106, 23, 0.35);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+body[data-role="cliente"] .py-fab-qty .dish-quick-del {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+}
+body[data-role="cliente"] .py-closed-pill {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+body[data-role="cliente"] .py-compact-right .py-closed-pill { position: static; }
+body[data-role="cliente"].cliente-browse-only .py-fab-add,
+body[data-role="cliente"].cliente-browse-only .py-fab-qty { display: none !important; }
