@@ -87,6 +87,9 @@ body[data-role="cliente"].cliente-browse-only .mobile-cart-bar { display: none !
 body[data-role="cliente"].cliente-browse-only .bottom-nav { grid-template-columns: repeat(3, 1fr); }
 body[data-role="cliente"].cliente-browse-only .pos-layout { grid-template-columns: 1fr; }
 body[data-role="cliente"].cliente-browse-only .dish-card { cursor: default; }
+body.caja-cerrada #pos-menu-grid .dish-card { opacity: 0.62; cursor: not-allowed; }
+body.caja-cerrada #btn-open-item-libre,
+body.caja-cerrada #btn-confirm-order { opacity: 0.5; }
 body[data-role="cliente"] .tipo-tabs#cart-tipo-tabs { grid-template-columns: repeat(2, 1fr); }
 body[data-role="cliente"] .tipo-tabs#cart-pago-tabs { grid-template-columns: repeat(3, 1fr); }
 .dish-quick-del {

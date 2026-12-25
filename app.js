@@ -1958,6 +1958,18 @@
   };
 
   const renderAll = () => {
+    const cajaClosedLocal = !IS_GUEST_MODE && !getOpenCaja();
+    document.body.classList.toggle("caja-cerrada", cajaClosedLocal);
+    const localBanner = document.getElementById("local-status-banner");
+    if (localBanner && !IS_GUEST_MODE) {
+      if (cajaClosedLocal) {
+        localBanner.hidden = false;
+        localBanner.className = "local-banner closed";
+        localBanner.innerHTML = `<span>🔒 <strong>Caja cerrada</strong> — no se pueden cargar pedidos hasta abrir la caja en Resumen.</span>`;
+      } else if (localBanner.textContent.includes("Caja cerrada")) {
+        localBanner.hidden = true;
+      }
+    }
     updateBadges();
     renderPos();
     if (IS_GUEST_MODE && currentView === "inicio") renderInicio();
@@ -3136,6 +3148,10 @@
 
     const addProd = e.target.closest("[data-add-prod]");
     if (addProd) {
+      if (!IS_GUEST_MODE && !getOpenCaja()) {
+        toast("Caja cerrada — abrí la caja en Resumen para cargar pedidos.");
+        return;
+      }
       if (IS_GUEST_MODE && (guestBrowseOnly || !isLocalOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false))) return;
       const p = state.productos.find((x) => x.id === addProd.dataset.addProd);
       if (!p || Number(p.precio || 0) <= 0) return;
@@ -3861,6 +3877,10 @@
 
   // Ítem libre / fuera de carta (solo Local)
   document.getElementById("btn-open-item-libre")?.addEventListener("click", () => {
+    if (!IS_GUEST_MODE && !getOpenCaja()) {
+      toast("Caja cerrada — abrí la caja en Resumen para cargar pedidos.");
+      return;
+    }
     document.getElementById("libre-nombre").value = "";
     document.getElementById("libre-precio").value = "";
     document.getElementById("libre-destino").value = "cocina";
