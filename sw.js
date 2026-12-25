@@ -1,4 +1,4 @@
-const CACHE_NAME = "synaux-pedidos-v143";
+const CACHE_NAME = "synaux-pedidos-v144";
 const ASSETS = ["./index.html", "./styles.css", "./app.js", "./supabase-config.js", "./manifest.json", "./manifest-admin.json", "./icon.svg", "./icon-admin.svg"];
 
 self.addEventListener("install", (e) => {

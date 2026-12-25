@@ -277,6 +277,7 @@
   let comEstadoFilter = "pendiente";
   let ctaEstadoFilter = "todas";
   const expandedCuentas = new Set();
+  const rehacerModeCuentas = new Set();
   let currentRole = localStorage.getItem(ROLE_KEY) || "encargado";
   let soundOn = localStorage.getItem(SOUND_KEY) === "1";
   let lastPendCount = null;
@@ -1227,7 +1228,8 @@
       const isRehacer = /\[URGENTE|REHACER\]/i.test(it.nota || "");
       const tagBarra = !isGuest && (it.destino || "cocina") === "barra" ? ` <span class="pill neutral" style="font-size:10px;padding:1px 6px">Barra</span>` : "";
       const tagUrg = isRehacer ? ` <span class="pill danger" style="font-size:10px;padding:1px 6px">Rehacer</span>` : "";
-      const canRehacer = !isGuest && (it.destino || "cocina") === "cocina" && Number(it.precio || 0) > 0 && !isRehacer && (it.estado_cocina || "pendiente") !== "pendiente";
+      const rehacerMode = rehacerModeCuentas.has(pedId);
+      const canRehacer = !isGuest && rehacerMode && (it.destino || "cocina") === "cocina" && Number(it.precio || 0) > 0 && !isRehacer && (it.estado_cocina || "pendiente") !== "pendiente";
       const rehacerBtn = canRehacer ? `<button type="button" class="btn-rehacer" data-rehacer-item="${esc(it.id)}" title="Volver a cocina con Prioridad 1">↩ Rehacer</button>` : "";
       const nota = it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : "";
       const priceCls = isGuest ? "money" : "money comanda-item-price";
@@ -1437,6 +1439,11 @@
                   : `<button type="button" class="btn btn-primary btn-sm" data-set-envio="${esc(p.id)}" data-est="enviando">🚚 Enviar</button>`)
               : `<button type="button" class="btn btn-ok btn-sm" data-set-envio="${esc(p.id)}" data-est="entregado">${p.tipo === "retiro" ? "✓ Retirado" : "✓ Entregado"}</button>`)
           : "";
+        const hasRehacerable = items.some((i) => (i.destino || "cocina") === "cocina" && Number(i.precio || 0) > 0 && !/\[URGENTE|REHACER\]/i.test(i.nota || "") && (i.estado_cocina || "pendiente") !== "pendiente");
+        const isRehacerMode = rehacerModeCuentas.has(p.id);
+        const rehacerToggleBtn = hasRehacerable
+          ? `<button type="button" class="btn btn-sm" data-toggle-rehacer="${esc(p.id)}" style="${isRehacerMode ? "background:#DC2626;color:#FFFFFF;border-color:#DC2626" : "color:#B91C1C;border-color:#FCA5A5"}">${isRehacerMode ? "Cancelar rehacer" : "↩ Rehacer"}</button>`
+          : "";
         const canEditFull = isAllPending;
         const canDeletePed = isAllPending && getAssignedStaffRole() === "admin";
         const paidWait = getPaidWaitingInfo(p, items);
@@ -1493,6 +1500,7 @@
             ${!p.pagado && p.tipo !== "mesa" ? `<button type="button" class="btn btn-sm" data-edit-hora="${esc(p.id)}">✎ Hora</button>` : ""}
             ${!p.pagado && !canEditFull ? `<button type="button" class="btn btn-sm" data-add-to-ped="${esc(p.id)}">+ Agregar</button>` : ""}
             ${!p.pagado ? `<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>` : ""}
+            ${rehacerToggleBtn}
             <button type="button" class="btn btn-sm" data-ver-comanda="${esc(p.id)}">Ticket</button>
             ${canDeletePed ? `<button type="button" class="act-btn danger" data-del-ped="${esc(p.id)}" title="Eliminar pedido pendiente">✕</button>` : ""}
           </div>
@@ -3326,6 +3334,15 @@
       return;
     }
 
+    const toggleRehacer = e.target.closest("[data-toggle-rehacer]");
+    if (toggleRehacer) {
+      const pid = toggleRehacer.dataset.toggleRehacer;
+      if (rehacerModeCuentas.has(pid)) rehacerModeCuentas.delete(pid);
+      else rehacerModeCuentas.add(pid);
+      renderCuentas();
+      return;
+    }
+
     const rehacerBtn = e.target.closest("[data-rehacer-item]");
     if (rehacerBtn) {
       const it = state.items.find((x) => x.id === rehacerBtn.dataset.rehacerItem);
@@ -3992,6 +4009,7 @@
         }
       }
       state.items.push(newRow);
+      rehacerModeCuentas.delete(ped.id);
       if (ped.estado === "entregado" || ped.estado === "enviando") ped.estado = "pendiente";
       rehacerSourceItem = null;
       document.getElementById("modal-rehacer").hidden = true;
