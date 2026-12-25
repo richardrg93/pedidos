@@ -217,6 +217,7 @@
   let heladoMax = 3;
   let heladoPicked = [];
   let persProd = null;
+  let persChosenSize = null;
   let persPicked = [];
 
   const makeDemoState = () => {
@@ -3050,6 +3051,15 @@
     const precio = parseFloat(document.getElementById("prod-precio").value);
     const descripcion = (document.getElementById("prod-desc")?.value || "").trim();
     const opciones_quitar = (document.getElementById("prod-quitar")?.value || "").trim();
+    const parseOptPrice = (id) => {
+      const v = (document.getElementById(id)?.value || "").trim();
+      if (!v) return null;
+      const n = Number(v);
+      return Number.isNaN(n) || n <= 0 ? null : n;
+    };
+    const precio_p1 = parseOptPrice("prod-p1");
+    const precio_p2 = parseOptPrice("prod-p2");
+    const precio_p4 = parseOptPrice("prod-p4");
     const imagen_url = (document.getElementById("prod-img")?.value || "").trim();
     const disponible = document.getElementById("prod-disp").checked;
     if (!nombre || Number.isNaN(precio) || precio < 0) { toast("Completá nombre y precio válido."); return; }
@@ -3059,16 +3069,16 @@
         const p = state.productos.find((x) => x.id === editingProdId);
         if (p) {
           if (sbClient && sbUser && isUuid(p.id)) {
-            const { error } = await sbClient.from("productos").update({ nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible }).eq("id", p.id);
+            const { error } = await sbClient.from("productos").update({ nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible, precio_p1, precio_p2, precio_p4 }).eq("id", p.id);
             if (error) { toast(`Error: ${error.message}`); return; }
           }
-          Object.assign(p, { nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible });
+          Object.assign(p, { nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible, precio_p1, precio_p2, precio_p4 });
         }
         toast("Producto actualizado");
       } else {
-        const entry = { id: `pr${Date.now()}`, nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible };
+        const entry = { id: `pr${Date.now()}`, nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible, precio_p1, precio_p2, precio_p4 };
         if (sbClient && sbUser) {
-          const { data, error } = await sbClient.from("productos").insert({ user_id: sbUser.id, nombre, categoria_id: isUuid(categoria_id) ? categoria_id : null, precio, descripcion, opciones_quitar, imagen_url, disponible }).select().single();
+          const { data, error } = await sbClient.from("productos").insert({ user_id: sbUser.id, nombre, categoria_id: isUuid(categoria_id) ? categoria_id : null, precio, descripcion, opciones_quitar, imagen_url, disponible, precio_p1, precio_p2, precio_p4 }).select().single();
           if (error) { toast(`Error: ${error.message}`); return; }
           if (data) entry.id = data.id;
         }
@@ -3548,6 +3558,34 @@
         titleEl.hidden = true;
         listEl.innerHTML = "";
       }
+      const sizeWrap = document.getElementById("pers-size-wrap");
+      const sizeTabs = document.getElementById("pers-size-tabs");
+      persChosenSize = null;
+      const sizeOpts = [
+        { k: "1", lbl: "Para 1", price: Number(p.precio_p1 || 0) },
+        { k: "2", lbl: "Para 2", price: Number(p.precio_p2 || 0) },
+        { k: "4", lbl: "Para 4", price: Number(p.precio_p4 || 0) },
+      ].filter((o) => o.price > 0);
+      if (sizeWrap && sizeTabs && sizeOpts.length) {
+        sizeWrap.hidden = false;
+        const def = sizeOpts.find((o) => o.k === "2") || sizeOpts[0];
+        persChosenSize = def;
+        sizeTabs.innerHTML = sizeOpts.map((o) =>
+          `<button type="button" class="tipo-tab ${o.k === def.k ? "active" : ""}" data-pers-sz="${o.k}" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px"><span>${o.lbl}</span><strong style="font-size:0.78rem">${fmtARS(o.price)}</strong></button>`
+        ).join("");
+        document.getElementById("pers-sub").textContent = `${def.lbl} · ${fmtARS(def.price)}`;
+        sizeTabs.querySelectorAll("[data-pers-sz]").forEach((btn) => {
+          btn.onclick = () => {
+            const pick = sizeOpts.find((o) => o.k === btn.dataset.persSz);
+            if (!pick) return;
+            persChosenSize = pick;
+            sizeTabs.querySelectorAll("[data-pers-sz]").forEach((x) => x.classList.toggle("active", x === btn));
+            document.getElementById("pers-sub").textContent = `${pick.lbl} · ${fmtARS(pick.price)}`;
+          };
+        });
+      } else if (sizeWrap) {
+        sizeWrap.hidden = true;
+      }
       const halfWrap = document.getElementById("pers-half-wrap");
       const halfChk = document.getElementById("pers-half-chk");
       const halfPick = document.getElementById("pers-half-pick");
@@ -3608,7 +3646,7 @@
         openHeladoModal(p);
         return;
       }
-      if (catDestinoOf(p.categoria_id) === "cocina" && (String(p.descripcion || "").trim() || (!IS_GUEST_MODE && catNameOf(p.categoria_id).toLowerCase().includes("pizza")))) {
+      if (catDestinoOf(p.categoria_id) === "cocina" && (String(p.descripcion || "").trim() || Number(p.precio_p1 || 0) > 0 || Number(p.precio_p2 || 0) > 0 || Number(p.precio_p4 || 0) > 0 || (!IS_GUEST_MODE && catNameOf(p.categoria_id).toLowerCase().includes("pizza")))) {
         openPersonalizarModal(p);
         return;
       }
@@ -3914,6 +3952,12 @@
       if (dEl) dEl.value = p.descripcion || "";
       const qEl = document.getElementById("prod-quitar");
       if (qEl) qEl.value = p.opciones_quitar || "";
+      const p1El = document.getElementById("prod-p1");
+      const p2El = document.getElementById("prod-p2");
+      const p4El = document.getElementById("prod-p4");
+      if (p1El) p1El.value = p.precio_p1 || "";
+      if (p2El) p2El.value = p.precio_p2 || "";
+      if (p4El) p4El.value = p.precio_p4 || "";
       const imgEl = document.getElementById("prod-img");
       if (imgEl) imgEl.value = p.imagen_url || "";
       const prevEl = document.getElementById("prod-img-preview");
@@ -4447,13 +4491,16 @@
         return;
       }
     }
-    const cartKey = `${persProd.id}${nota ? `__${nota}` : ""}`;
+    const finalName = persChosenSize ? `${persProd.nombre} (${persChosenSize.lbl})` : persProd.nombre;
+    const finalPrice = persChosenSize ? persChosenSize.price : persProd.precio;
+    const sizeKey = persChosenSize ? `__p${persChosenSize.k}` : "";
+    const cartKey = `${persProd.id}${sizeKey}${nota ? `__${nota}` : ""}`;
     const ex = cart.find((c) => c.cartKey === cartKey);
     if (ex) ex.cantidad += 1;
-    else cart.push({ cartKey, producto_id: persProd.id, nombre: persProd.nombre, precio: persProd.precio, cantidad: 1, nota });
+    else cart.push({ cartKey, producto_id: persProd.id, nombre: finalName, precio: finalPrice, cantidad: 1, nota });
     document.getElementById("modal-personalizar").hidden = true;
     renderPos();
-    toast(`${persProd.nombre} agregado ✓`);
+    toast(`${finalName} agregado ✓`);
   });
 
   let rehacerSourceItem = null;
