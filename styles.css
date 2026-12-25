@@ -1023,6 +1023,19 @@ body[data-staff-rol="mesero"] #caja-status-pill { display: none !important; }
 .cjd-ped-body { padding: 10px 14px; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px; }
 .cjd-ped-body[hidden] { display: none; }
 .cjd-ped-item { display: flex; justify-content: space-between; gap: 8px; font-size: 0.84rem; color: var(--text); }
+.stock-list { display: flex; flex-direction: column; gap: 8px; }
+.stock-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: #FFFFFF; }
+.stock-row.is-empty { border-color: #FCA5A5; background: #FEF2F2; }
+.stock-row-info { min-width: 0; flex: 1 1 140px; }
+.stock-row-name { font-weight: 800; color: var(--navy); font-size: 0.9rem; line-height: 1.2; }
+.stock-row-meta { font-size: 0.74rem; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.stock-row-acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+.stock-mode-btn { padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--border); background: #F8FAFC; color: var(--navy); font-size: 0.76rem; font-weight: 800; cursor: pointer; }
+.stock-mode-btn.limited { background: #FEF3C7; border-color: #F59E0B; color: #92400E; }
+.stock-qty-ctrl { display: inline-flex; align-items: center; gap: 4px; }
+.stock-qty-ctrl button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: #FFFFFF; font-weight: 800; font-size: 1rem; color: var(--navy); cursor: pointer; }
+.stock-qty-inp { width: 54px; text-align: center; padding: 5px 4px; border: 1.5px solid var(--border); border-radius: 8px; font-weight: 800; font-size: 0.88rem; }
+.dish-stock-tag { display: inline-block; font-size: 0.66rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #FEF3C7; color: #92400E; margin-top: 3px; }
 .cjd-box { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
 .cjd-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 0.8125rem; }
 .cjd-row:last-child { border-bottom: 0; }

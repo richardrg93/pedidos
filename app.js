@@ -276,6 +276,38 @@
   let activeCatFilter = "";
   let comEstadoFilter = "pendiente";
   let ctaEstadoFilter = "todas";
+  let stockFilter = "todos";
+  const isStockOut = (p) => Boolean(p && p.stock_ilimitado === false && Number(p.stock || 0) <= 0);
+  const checkStockForAdd = (p, extra = 1) => {
+    if (!p || p.stock_ilimitado !== false) return "";
+    const inCart = cart.filter((c) => c.producto_id === p.id).reduce((s, c) => s + Number(c.cantidad || 0), 0);
+    const avail = Number(p.stock || 0);
+    if (inCart + extra > avail) return `Solo quedan ${Math.max(0, avail)} unidad(es) de ${p.nombre}.`;
+    return "";
+  };
+  const checkCartStockAll = () => {
+    const qtyByProd = new Map();
+    cart.forEach((it) => {
+      if (it.isCustom) return;
+      qtyByProd.set(it.producto_id, (qtyByProd.get(it.producto_id) || 0) + Number(it.cantidad || 0));
+    });
+    for (const [pid, qty] of qtyByProd.entries()) {
+      const p = state.productos.find((x) => x.id === pid);
+      if (p && p.stock_ilimitado === false && Number(p.stock || 0) < qty) {
+        return `Solo quedan ${Math.max(0, Number(p.stock || 0))} unidad(es) de ${p.nombre}.`;
+      }
+    }
+    return "";
+  };
+  const adjustProductStock = async (prodId, delta) => {
+    const p = state.productos.find((x) => x.id === prodId);
+    if (!p || p.stock_ilimitado !== false) return;
+    const next = Math.max(0, Number(p.stock || 0) + Number(delta || 0));
+    p.stock = next;
+    if (sbClient && sbUser && isUuid(p.id)) {
+      await sbClient.from("productos").update({ stock: next }).eq("id", p.id);
+    }
+  };
   const expandedCuentas = new Set();
   const rehacerModeCuentas = new Set();
   let currentRole = localStorage.getItem(ROLE_KEY) || "encargado";
@@ -802,6 +834,7 @@
 
     const list = state.productos.filter((p) => {
       if (!p.disponible) return false;
+      if (isStockOut(p)) return false;
       if (activeIds && !activeIds.has(p.categoria_id)) return false;
       if (q) {
         const catObj = state.categorias.find((c) => c.id === p.categoria_id);
@@ -846,10 +879,14 @@
           ${catHtml}
         </button>`;
       }
+      const stockTag = p.stock_ilimitado === false && Number(p.stock || 0) > 0 && Number(p.stock || 0) <= 5
+        ? `<span class="dish-stock-tag">Quedan ${Number(p.stock)}</span>`
+        : "";
       return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
         ${imgHtml}
         <div class="dish-name">${esc(p.nombre)}</div>
         ${descHtml}
+        ${stockTag}
         <div class="dish-foot">
           <span class="dish-price money">${fmtARS(p.precio)}</span>
           ${inCartQty > 0
@@ -1511,11 +1548,57 @@
   };
 
   // Render Carta (ABM) — con soporte de Categoría -> Subcategoría
+  const renderStockPanel = () => {
+    const stockEl = document.getElementById("carta-stock-list");
+    const cntEl = document.getElementById("carta-cnt-stock");
+    const activeProds = state.productos.filter((p) => p.disponible && Number(p.precio || 0) > 0);
+    const limitedProds = activeProds.filter((p) => p.stock_ilimitado === false);
+    const agotadosProds = limitedProds.filter((p) => Number(p.stock || 0) <= 0);
+    if (cntEl) cntEl.textContent = agotadosProds.length || limitedProds.length;
+    if (!stockEl) return;
+    let list = stockFilter === "limitados" ? limitedProds : stockFilter === "agotados" ? agotadosProds : activeProds;
+    list = list.slice().sort((a, b) => {
+      const aOut = isStockOut(a) ? 0 : a.stock_ilimitado === false ? 1 : 2;
+      const bOut = isStockOut(b) ? 0 : b.stock_ilimitado === false ? 1 : 2;
+      if (aOut !== bOut) return aOut - bOut;
+      return String(a.nombre || "").localeCompare(String(b.nombre || ""));
+    });
+    if (!list.length) {
+      stockEl.innerHTML = `<div class="empty-state">${stockFilter === "agotados" ? "No hay productos agotados ✓" : stockFilter === "limitados" ? "No hay productos con stock limitado." : "No hay productos activos."}</div>`;
+      return;
+    }
+    stockEl.innerHTML = `<div class="stock-list">${list.map((p) => {
+      const isLim = p.stock_ilimitado === false;
+      const stk = Number(p.stock || 0);
+      const isOut = isLim && stk <= 0;
+      const badge = isOut
+        ? `<span class="pill danger">Agotado</span>`
+        : isLim && stk <= 5
+          ? `<span class="pill warn">Quedan ${stk}</span>`
+          : "";
+      return `<div class="stock-row ${isOut ? "is-empty" : ""}">
+        <div class="stock-row-info">
+          <div class="stock-row-name">${esc(p.nombre)}</div>
+          <div class="stock-row-meta"><span>${esc(catNameOf(p.categoria_id))}</span>${badge}</div>
+        </div>
+        <div class="stock-row-acts">
+          <button type="button" class="stock-mode-btn ${isLim ? "limited" : ""}" data-stock-toggle="${esc(p.id)}">${isLim ? "Limitado" : "Libre"}</button>
+          ${isLim ? `<div class="stock-qty-ctrl">
+            <button type="button" data-stock-dec="${esc(p.id)}">−</button>
+            <input type="number" min="0" class="stock-qty-inp" data-stock-inp="${esc(p.id)}" value="${stk}" inputmode="numeric" />
+            <button type="button" data-stock-inc="${esc(p.id)}">+</button>
+          </div>` : ""}
+        </div>
+      </div>`;
+    }).join("")}</div>`;
+  };
+
   const renderCarta = () => {
     const cntProds = document.getElementById("carta-cnt-prods");
     const cntCats = document.getElementById("carta-cnt-cats");
     if (cntProds) cntProds.textContent = state.productos.length;
     if (cntCats) cntCats.textContent = state.categorias.length;
+    renderStockPanel();
     const topCats = getTopCats();
     const catsEl = document.getElementById("carta-cats-list");
     const renderCatRow = (c, isSub = false) => {
@@ -2306,6 +2389,10 @@
   // Confirmar pedido (o sumar ítems a un pedido abierto sin cobrar)
   document.getElementById("btn-confirm-order").addEventListener("click", async () => {
     if (!cart.length) { toast("Agregá al menos un plato."); return; }
+    if (!editingPedidoId) {
+      const stkErrAll = checkCartStockAll();
+      if (stkErrAll) { toast(stkErrAll); return; }
+    }
     if (!IS_GUEST_MODE && !appendingPedidoId && !editingPedidoId && !getOpenCaja()) {
       toast("Abrí la caja primero en Resumen para cargar pedidos.");
       return;
@@ -2653,6 +2740,9 @@
 
       state.pedidos.unshift(ped);
       state.items.push(...newItems);
+      for (const it of newItems) {
+        if (it.producto_id) await adjustProductStock(it.producto_id, -Number(it.cantidad || 1));
+      }
       cart = [];
       document.getElementById("cart-cliente").value = "";
       clearCartNotas();
@@ -2993,6 +3083,51 @@
       document.querySelectorAll("#carta-tabs button").forEach((x) => x.classList.toggle("active", x === cartaTabBtn));
       document.getElementById("carta-panel-prods").hidden = tab !== "productos";
       document.getElementById("carta-panel-cats").hidden = tab !== "categorias";
+      const sp = document.getElementById("carta-panel-stock");
+      if (sp) sp.hidden = tab !== "stock";
+      if (tab === "stock") renderStockPanel();
+      return;
+    }
+    const stockFiltBtn = e.target.closest("[data-stock-filter]");
+    if (stockFiltBtn) {
+      stockFilter = stockFiltBtn.dataset.stockFilter;
+      document.querySelectorAll("#stock-filter-tabs button").forEach((x) => x.classList.toggle("active", x === stockFiltBtn));
+      renderStockPanel();
+      return;
+    }
+    const stockToggle = e.target.closest("[data-stock-toggle]");
+    if (stockToggle) {
+      const p = state.productos.find((x) => x.id === stockToggle.dataset.stockToggle);
+      if (!p) return;
+      const nextIlim = !(p.stock_ilimitado !== false);
+      const nextStk = !nextIlim && Number(p.stock || 0) <= 0 ? 10 : Number(p.stock || 0);
+      p.stock_ilimitado = nextIlim;
+      p.stock = nextStk;
+      if (sbClient && sbUser && isUuid(p.id)) {
+        const { error } = await sbClient.from("productos").update({ stock_ilimitado: nextIlim, stock: nextStk }).eq("id", p.id);
+        if (error) { toast(`Error: ${error.message}`); return; }
+      }
+      saveLocal();
+      renderAll();
+      toast(`${p.nombre}: ${nextIlim ? "Stock libre" : `Stock limitado (${nextStk})`}`);
+      return;
+    }
+    const stockInc = e.target.closest("[data-stock-inc]");
+    if (stockInc) {
+      const p = state.productos.find((x) => x.id === stockInc.dataset.stockInc);
+      if (!p) return;
+      await adjustProductStock(p.id, 1);
+      saveLocal();
+      renderAll();
+      return;
+    }
+    const stockDec = e.target.closest("[data-stock-dec]");
+    if (stockDec) {
+      const p = state.productos.find((x) => x.id === stockDec.dataset.stockDec);
+      if (!p) return;
+      await adjustProductStock(p.id, -1);
+      saveLocal();
+      renderAll();
       return;
     }
 
@@ -3277,6 +3412,8 @@
       if (IS_GUEST_MODE && (guestBrowseOnly || !isLocalOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false))) return;
       const p = state.productos.find((x) => x.id === addProd.dataset.addProd);
       if (!p || Number(p.precio || 0) <= 0) return;
+      const stkErr = checkStockForAdd(p, 1);
+      if (stkErr) { toast(stkErr); return; }
       if (catNameOf(p.categoria_id).toLowerCase().includes("helado")) {
         openHeladoModal(p);
         return;
@@ -3294,7 +3431,13 @@
     const inc = e.target.closest("[data-qty-inc]");
     if (inc) {
       const ex = cart.find((c) => (c.cartKey || c.producto_id) === inc.dataset.qtyInc);
-      if (ex) { ex.cantidad += 1; renderPos(); }
+      if (ex) {
+        const p = state.productos.find((x) => x.id === ex.producto_id);
+        const stkErr = !ex.isCustom ? checkStockForAdd(p, 1) : "";
+        if (stkErr) { toast(stkErr); return; }
+        ex.cantidad += 1;
+        renderPos();
+      }
       return;
     }
     const dec = e.target.closest("[data-qty-dec]");
@@ -3508,6 +3651,11 @@
       }
       openConfirm("Eliminar pedido", `¿Querés eliminar el pedido #${p.numero} (${fmtARS(p.total)})?`, async () => {
         if (!(await sbDelete("pedidos", id))) return;
+        for (const it of curItems) {
+          if (it.producto_id && !/\[URGENTE|REHACER\]/i.test(it.nota || "")) {
+            await adjustProductStock(it.producto_id, Number(it.cantidad || 1));
+          }
+        }
         state.pedidos = state.pedidos.filter((x) => x.id !== id);
         state.items = state.items.filter((x) => x.pedido_id !== id);
         saveLocal(); renderAll(); toast("Pedido eliminado");
@@ -4029,6 +4177,23 @@
     );
   });
 
+  document.addEventListener("change", async (e) => {
+    const inp = e.target.closest("[data-stock-inp]");
+    if (!inp) return;
+    const p = state.productos.find((x) => x.id === inp.dataset.stockInp);
+    if (!p) return;
+    const next = Math.max(0, Math.floor(Number(inp.value || 0)));
+    p.stock = next;
+    inp.value = String(next);
+    if (sbClient && sbUser && isUuid(p.id)) {
+      const { error } = await sbClient.from("productos").update({ stock: next }).eq("id", p.id);
+      if (error) { toast(`Error: ${error.message}`); return; }
+    }
+    saveLocal();
+    renderAll();
+    toast(`${p.nombre}: stock ${next} ✓`);
+  });
+
   document.getElementById("btn-wac-send")?.addEventListener("click", () => {
     if (!lastGuestWaUrl) return;
     window.open(lastGuestWaUrl, "_blank", "noopener");
@@ -4107,6 +4272,7 @@
         }
       }
       state.items.push(newRow);
+      if (newRow.producto_id) await adjustProductStock(newRow.producto_id, -1);
       rehacerModeCuentas.delete(ped.id);
       if (ped.estado === "entregado" || ped.estado === "enviando") ped.estado = "pendiente";
       rehacerSourceItem = null;

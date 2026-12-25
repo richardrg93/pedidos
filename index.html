@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=154" />
+  <link rel="stylesheet" href="/styles.css?v=155" />
   <!-- 🎄 COMPLEMENTO NAVIDEÑO (borrar esta línea y navidad.css después de las fiestas) -->
   <link rel="stylesheet" href="/navidad.css?v=2" />
 </head>
@@ -275,6 +275,7 @@
           <div class="com-tabs" id="carta-tabs">
             <button type="button" class="com-tab active" data-carta-tab="productos"><span>Productos</span><span class="tab-cnt" id="carta-cnt-prods">0</span></button>
             <button type="button" class="com-tab" data-carta-tab="categorias"><span>Categorías</span><span class="tab-cnt" id="carta-cnt-cats">0</span></button>
+            <button type="button" class="com-tab" data-carta-tab="stock"><span>Stock</span><span class="tab-cnt warn" id="carta-cnt-stock">0</span></button>
           </div>
 
           <div class="card" id="carta-panel-prods">
@@ -300,6 +301,21 @@
               <button type="button" class="btn btn-primary btn-sm" id="btn-new-cat">+ Categoría</button>
             </div>
             <div id="carta-cats-list"></div>
+          </div>
+
+          <div class="card" id="carta-panel-stock" hidden>
+            <div class="card-head">
+              <div>
+                <h2>Stock</h2>
+                <span class="card-desc">Solo productos con el ojo activo. Al llegar a 0 se ocultan sin apagar el ojo.</span>
+              </div>
+            </div>
+            <div class="com-tabs" id="stock-filter-tabs" style="padding:10px 14px 0">
+              <button type="button" class="com-tab active" data-stock-filter="todos"><span>Todos</span></button>
+              <button type="button" class="com-tab" data-stock-filter="limitados"><span>Limitados</span></button>
+              <button type="button" class="com-tab" data-stock-filter="agotados"><span>Agotados</span></button>
+            </div>
+            <div id="carta-stock-list" style="padding:10px 14px 14px"></div>
           </div>
         </section>
 
@@ -816,6 +832,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=154"></script>
+  <script src="/app.js?v=155"></script>
 </body>
 </html>
