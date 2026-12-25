@@ -1705,32 +1705,39 @@
     stockEl.innerHTML = grpHtml + (blocks.length ? `<div class="carta-cats-spaced">${blocks.join("")}</div>` : "");
   };
 
-  const renderSaboresPanel = () => {
-    const el = document.getElementById("carta-sabores-list");
-    if (!el) return;
-    const list = state.heladoSabores || [];
-    if (!list.length) {
-      el.innerHTML = `<div class="empty-state">No hay sabores de helado cargados.</div>`;
-      return;
-    }
+  const buildSaboresBlockHtml = (cartaQ = "", filterMode = "todos") => {
+    const allSabores = state.heladoSabores || [];
+    const filteredSabores = allSabores.filter((s) => {
+      const disp = s.disponible !== false;
+      if (filterMode === "activos" && !disp) return false;
+      if (filterMode === "inactivos" && disp) return false;
+      if (cartaQ && !String(s.nombre || "").toLowerCase().includes(cartaQ)) return false;
+      return true;
+    });
     const eyeOpenSvg = `<svg class="ico-sm" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
     const eyeOffSvg = `<svg class="ico-sm" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
-    el.innerHTML = list.map((s) => {
-      const disp = s.disponible !== false;
-      return `<div class="grp-row ${disp ? "" : "unavailable"}">
-        <div class="grp-row-main">
-          <div class="grp-row-title">
-            <span>${esc(s.nombre)}</span>
-            ${disp ? "" : `<span class="pill danger">No disponible</span>`}
+    const rows = filteredSabores.length
+      ? filteredSabores.map((s) => {
+        const disp = s.disponible !== false;
+        return `<div class="grp-row ${disp ? "" : "unavailable"}">
+          <div class="grp-row-main">
+            <div class="grp-row-title">
+              <span>${esc(s.nombre)}</span>
+              ${disp ? "" : `<span class="pill danger">No disponible</span>`}
+            </div>
           </div>
-        </div>
-        <div class="grp-row-right">
-          <button type="button" class="act-btn ${disp ? "eye-on" : "eye-off"}" data-sabor-toggle="${esc(s.id)}" title="${disp ? "Marcar no disponible" : "Marcar disponible"}" aria-label="${disp ? "Marcar no disponible" : "Marcar disponible"}">${disp ? eyeOpenSvg : eyeOffSvg}</button>
-          <button type="button" class="act-btn" data-sabor-edit="${esc(s.id)}" title="Editar">✎</button>
-          <button type="button" class="act-btn danger" data-sabor-del="${esc(s.id)}" title="Eliminar">✕</button>
-        </div>
-      </div>`;
-    }).join("");
+          <div class="grp-row-right">
+            <button type="button" class="act-btn ${disp ? "eye-on" : "eye-off"}" data-sabor-toggle="${esc(s.id)}" title="${disp ? "Marcar no disponible" : "Marcar disponible"}" aria-label="${disp ? "Marcar no disponible" : "Marcar disponible"}">${disp ? eyeOpenSvg : eyeOffSvg}</button>
+            <button type="button" class="act-btn" data-sabor-edit="${esc(s.id)}" title="Editar">✎</button>
+            <button type="button" class="act-btn danger" data-sabor-del="${esc(s.id)}" title="Eliminar">✕</button>
+          </div>
+        </div>`;
+      }).join("")
+      : `<div class="empty-state" style="padding:10px 12px;font-size:0.85rem">Sin sabores en esta vista.</div>`;
+    return `<div class="grp-subhead" style="justify-content:space-between;align-items:center">
+      <span style="display:flex;align-items:center;gap:6px"><span>Sabores</span><span class="pill neutral">${filteredSabores.length}</span></span>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-new-sabor" style="padding:4px 10px;font-size:0.78rem">+ Sabor</button>
+    </div>${rows}`;
   };
 
   const renderCarta = () => {
@@ -1740,7 +1747,6 @@
     if (cntProds) cntProds.textContent = actCountAll;
     if (cntCats) cntCats.textContent = state.categorias.length;
     renderStockPanel();
-    renderSaboresPanel();
     const topCats = getTopCats();
     const catsEl = document.getElementById("carta-cats-list");
     const renderCatRow = (c, isSub = false) => {
@@ -1805,12 +1811,16 @@
       const blocks = [];
       topCats.forEach((c, idx) => {
         const direct = filteredProds.filter((p) => p.categoria_id === c.id);
-        const subs = getSubCats(c.id).map((s) => ({ sub: s, items: filteredProds.filter((p) => p.categoria_id === s.id) })).filter((x) => x.items.length);
+        const subsAll = getSubCats(c.id);
+        const subs = subsAll.map((s) => ({ sub: s, items: filteredProds.filter((p) => p.categoria_id === s.id) })).filter((x) => x.items.length);
         const total = direct.length + subs.reduce((s, x) => s + x.items.length, 0);
-        if (!total) return;
+        const isHeladoCat = /helado/i.test(c.nombre);
+        if (!total && !isHeladoCat) return;
         let inner = direct.map(renderProdRow).join("");
+        if (isHeladoCat) inner += buildSaboresBlockHtml(cartaQ, prodsFilter);
         subs.forEach((x) => {
           inner += `<div class="grp-subhead"><span>${esc(x.sub.nombre)}</span><span class="pill neutral">${x.items.length}</span></div>` + x.items.map(renderProdRow).join("");
+          if (/helado/i.test(x.sub.nombre)) inner += buildSaboresBlockHtml(cartaQ, prodsFilter);
         });
         blocks.push(`<details class="grp-block" ${cartaQ || idx < 2 ? "open" : ""}>
           <summary class="grp-head">
@@ -2368,8 +2378,6 @@
     if (v === "carta" && !IS_GUEST_MODE && currentRole === "mesero") {
       document.getElementById("carta-panel-prods").hidden = true;
       document.getElementById("carta-panel-cats").hidden = true;
-      const sbPanel = document.getElementById("carta-panel-sabores");
-      if (sbPanel) sbPanel.hidden = true;
       const sp = document.getElementById("carta-panel-stock");
       if (sp) sp.hidden = false;
       renderStockPanel();
@@ -2379,8 +2387,6 @@
       const actTab = document.querySelector("#carta-tabs .com-tab.active")?.dataset.cartaTab || "productos";
       document.getElementById("carta-panel-prods").hidden = actTab !== "productos";
       document.getElementById("carta-panel-cats").hidden = actTab !== "categorias";
-      const sbPanel = document.getElementById("carta-panel-sabores");
-      if (sbPanel) sbPanel.hidden = actTab !== "categorias";
       const sp = document.getElementById("carta-panel-stock");
       if (sp) sp.hidden = actTab !== "stock";
     }
@@ -3014,29 +3020,6 @@
     });
   });
 
-  // Sabores de helado ABM
-  document.getElementById("btn-new-sabor")?.addEventListener("click", async () => {
-    const raw = window.prompt("Nombre del nuevo sabor de helado:");
-    const nombre = (raw || "").trim();
-    if (!nombre) return;
-    if (!state.heladoSabores) state.heladoSabores = [];
-    const orden = state.heladoSabores.reduce((m, s) => Math.max(m, Number(s.orden || 0)), 0) + 1;
-    if (sbClient && sbUser) {
-      const { data, error } = await sbClient
-        .from("helado_sabores")
-        .insert({ nombre, disponible: true, orden, owner_id: sbUser.id })
-        .select()
-        .single();
-      if (error || !data) { toast(error?.message || "No se pudo agregar el sabor."); return; }
-      state.heladoSabores.push(data);
-    } else {
-      state.heladoSabores.push({ id: `sab_${Date.now()}`, nombre, disponible: true, orden });
-    }
-    saveLocal();
-    renderSaboresPanel();
-    toast(`Sabor "${nombre}" agregado ✓`);
-  });
-
   // Categoría ABM
   document.getElementById("btn-new-cat").addEventListener("click", () => {
     editingCatId = null;
@@ -3312,12 +3295,9 @@
       document.querySelectorAll("#carta-tabs button").forEach((x) => x.classList.toggle("active", x === cartaTabBtn));
       document.getElementById("carta-panel-prods").hidden = tab !== "productos";
       document.getElementById("carta-panel-cats").hidden = tab !== "categorias";
-      const sbPanel = document.getElementById("carta-panel-sabores");
-      if (sbPanel) sbPanel.hidden = tab !== "categorias";
       const sp = document.getElementById("carta-panel-stock");
       if (sp) sp.hidden = tab !== "stock";
       if (tab === "stock") renderStockPanel();
-      if (tab === "categorias") renderSaboresPanel();
       return;
     }
     const prodsFiltBtn = e.target.closest("[data-prods-filter]");
@@ -3994,6 +3974,29 @@
       return;
     }
 
+    const newSaborBtn = e.target.closest("#btn-new-sabor");
+    if (newSaborBtn) {
+      const raw = window.prompt("Nombre del nuevo sabor de helado:");
+      const nombre = (raw || "").trim();
+      if (!nombre) return;
+      if (!state.heladoSabores) state.heladoSabores = [];
+      const orden = state.heladoSabores.reduce((m, s) => Math.max(m, Number(s.orden || 0)), 0) + 1;
+      if (sbClient && sbUser) {
+        const { data, error } = await sbClient
+          .from("helado_sabores")
+          .insert({ nombre, disponible: true, orden, owner_id: sbUser.id })
+          .select()
+          .single();
+        if (error || !data) { toast(error?.message || "No se pudo agregar el sabor."); return; }
+        state.heladoSabores.push(data);
+      } else {
+        state.heladoSabores.push({ id: `sab_${Date.now()}`, nombre, disponible: true, orden });
+      }
+      saveLocal();
+      renderCarta();
+      toast(`Sabor "${nombre}" agregado ✓`);
+      return;
+    }
     const saborToggle = e.target.closest("[data-sabor-toggle]");
     if (saborToggle) {
       const id = saborToggle.dataset.saborToggle;
@@ -4007,7 +4010,7 @@
         }
         s.disponible = nextVal;
         saveLocal();
-        renderSaboresPanel();
+        renderCarta();
         toast(nextVal ? `${s.nombre} disponible nuevamente ✓` : `${s.nombre} oculto (no disponible)`);
       });
       return;
@@ -4026,7 +4029,7 @@
       }
       s.nombre = nombre;
       saveLocal();
-      renderSaboresPanel();
+      renderCarta();
       toast("Sabor actualizado ✓");
       return;
     }
@@ -4039,7 +4042,7 @@
         if (!(await sbDelete("helado_sabores", id))) return;
         state.heladoSabores = (state.heladoSabores || []).filter((x) => String(x.id) !== String(id));
         saveLocal();
-        renderSaboresPanel();
+        renderCarta();
         toast("Sabor eliminado");
       });
       return;
