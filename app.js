@@ -3911,12 +3911,13 @@
     };
 
     if (sinCobrar.length > 0) {
-      const nums = sinCobrar.map((p) => `#${p.numero}${p.cliente ? ` ${p.cliente}` : ""}`).join(", ");
+      const nums = sinCobrar.map((p) => `• #${p.numero}${p.cliente ? ` ${p.cliente}` : ""}`).join("\n");
+      const label = sinCobrar.length === 1 ? "1 pedido sin cobrar" : `${sinCobrar.length} pedidos sin cobrar`;
       openConfirm(
         "⚠️ Hay pedidos sin cobrar",
-        `¿Estás seguro? Quedan ${sinCobrar.length} pedido(s) sin cobrar (${fmtARS(deudaTotal)}): ${nums}. ¿Deseás pasarlos a deudas (que deben) y cerrar la caja igual? Seguirán visibles en Cuentas → Sin cobrar.`,
+        `${label} · ${fmtARS(deudaTotal)}\n\n${nums}\n\n¿Pasarlos a deudas y cerrar la caja?\nQuedan en Cuentas → Sin cobrar.`,
         () => doCloseCaja(true),
-        "Pasar a deudas y cerrar",
+        "Pasar a deudas",
         true
       );
       return;

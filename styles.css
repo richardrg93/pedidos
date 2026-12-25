@@ -1390,6 +1390,7 @@ details[open] > summary.grp-head .grp-head-left::before { transform: rotate(45de
 .ico-sm { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
 /* Modals */
+#confirm-msg { white-space: pre-line; line-height: 1.5; }
 .modal-backdrop {
   position: fixed;
   inset: 0;
