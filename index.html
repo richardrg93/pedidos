@@ -303,6 +303,17 @@
             <div id="carta-cats-list"></div>
           </div>
 
+          <div class="card" id="carta-panel-sabores" hidden style="margin-top:12px">
+            <div class="card-head">
+              <div>
+                <h2>Sabores de helado</h2>
+                <span class="card-desc">Agregá, editá, quitá o marcá no disponible</span>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-new-sabor">+ Sabor</button>
+            </div>
+            <div id="carta-sabores-list"></div>
+          </div>
+
           <div class="card" id="carta-panel-stock" hidden>
             <div class="card-head">
               <div>
@@ -553,7 +564,7 @@
           <span>Opciones para quitar (separadas por coma)</span>
           <input type="text" id="prod-quitar" class="input" placeholder="Cebolla, Tomate, Cheddar, Huevo" />
         </label>
-        <div class="full" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <div class="full" id="prod-sizes-wrap" hidden style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
           <label><span>Para 1 (opc.)</span><input type="number" id="prod-p1" class="input" min="0" step="100" placeholder="—" /></label>
           <label><span>Para 2 (opc.)</span><input type="number" id="prod-p2" class="input" min="0" step="100" placeholder="—" /></label>
           <label><span>Para 4 (opc.)</span><input type="number" id="prod-p4" class="input" min="0" step="100" placeholder="—" /></label>
@@ -840,6 +851,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=164"></script>
+  <script src="/app.js?v=165"></script>
 </body>
 </html>

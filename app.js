@@ -603,13 +603,14 @@
   const getOpenCaja = () => (state.cajas || []).find((c) => c.estado === "abierta") || null;
   const loadFromCloud = async () => {
     if (!sbClient || !sbUser) return;
-    const [cats, prods, peds, items, cajas, sgrps] = await Promise.all([
+    const [cats, prods, peds, items, cajas, sgrps, sabores] = await Promise.all([
       sbClient.from("categorias").select("*").order("orden").order("nombre"),
       sbClient.from("productos").select("*").order("nombre"),
       sbClient.from("pedidos").select("*").order("created_at", { ascending: false }).limit(200),
       sbClient.from("pedido_items").select("*"),
       sbClient.from("cajas").select("*").order("abierta_at", { ascending: false }).limit(60),
       sbClient.from("stock_grupos").select("*").order("nombre"),
+      sbClient.from("helado_sabores").select("*").order("orden").order("nombre"),
     ]);
     if (!cats.error) state.categorias = cats.data || [];
     if (!prods.error) state.productos = prods.data || [];
@@ -617,6 +618,7 @@
     if (!items.error) state.items = items.data || [];
     if (!cajas.error) state.cajas = cajas.data || [];
     if (!sgrps.error) state.stockGrupos = sgrps.data || [];
+    if (!sabores.error) state.heladoSabores = sabores.data || [];
     if (isAdminUser()) {
       const [usrsRes, cfgRes] = await Promise.all([
         sbClient.from("staff_usuarios").select("*").order("created_at"),
@@ -1703,6 +1705,34 @@
     stockEl.innerHTML = grpHtml + (blocks.length ? `<div class="carta-cats-spaced">${blocks.join("")}</div>` : "");
   };
 
+  const renderSaboresPanel = () => {
+    const el = document.getElementById("carta-sabores-list");
+    if (!el) return;
+    const list = state.heladoSabores || [];
+    if (!list.length) {
+      el.innerHTML = `<div class="empty-state">No hay sabores de helado cargados.</div>`;
+      return;
+    }
+    const eyeOpenSvg = `<svg class="ico-sm" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    const eyeOffSvg = `<svg class="ico-sm" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+    el.innerHTML = list.map((s) => {
+      const disp = s.disponible !== false;
+      return `<div class="grp-row ${disp ? "" : "unavailable"}">
+        <div class="grp-row-main">
+          <div class="grp-row-title">
+            <span>${esc(s.nombre)}</span>
+            ${disp ? "" : `<span class="pill danger">No disponible</span>`}
+          </div>
+        </div>
+        <div class="grp-row-right">
+          <button type="button" class="act-btn ${disp ? "eye-on" : "eye-off"}" data-sabor-toggle="${esc(s.id)}" title="${disp ? "Marcar no disponible" : "Marcar disponible"}" aria-label="${disp ? "Marcar no disponible" : "Marcar disponible"}">${disp ? eyeOpenSvg : eyeOffSvg}</button>
+          <button type="button" class="act-btn" data-sabor-edit="${esc(s.id)}" title="Editar">✎</button>
+          <button type="button" class="act-btn danger" data-sabor-del="${esc(s.id)}" title="Eliminar">✕</button>
+        </div>
+      </div>`;
+    }).join("");
+  };
+
   const renderCarta = () => {
     const cntProds = document.getElementById("carta-cnt-prods");
     const cntCats = document.getElementById("carta-cnt-cats");
@@ -1710,6 +1740,7 @@
     if (cntProds) cntProds.textContent = actCountAll;
     if (cntCats) cntCats.textContent = state.categorias.length;
     renderStockPanel();
+    renderSaboresPanel();
     const topCats = getTopCats();
     const catsEl = document.getElementById("carta-cats-list");
     const renderCatRow = (c, isSub = false) => {
@@ -2337,6 +2368,8 @@
     if (v === "carta" && !IS_GUEST_MODE && currentRole === "mesero") {
       document.getElementById("carta-panel-prods").hidden = true;
       document.getElementById("carta-panel-cats").hidden = true;
+      const sbPanel = document.getElementById("carta-panel-sabores");
+      if (sbPanel) sbPanel.hidden = true;
       const sp = document.getElementById("carta-panel-stock");
       if (sp) sp.hidden = false;
       renderStockPanel();
@@ -2346,6 +2379,8 @@
       const actTab = document.querySelector("#carta-tabs .com-tab.active")?.dataset.cartaTab || "productos";
       document.getElementById("carta-panel-prods").hidden = actTab !== "productos";
       document.getElementById("carta-panel-cats").hidden = actTab !== "categorias";
+      const sbPanel = document.getElementById("carta-panel-sabores");
+      if (sbPanel) sbPanel.hidden = actTab !== "categorias";
       const sp = document.getElementById("carta-panel-stock");
       if (sp) sp.hidden = actTab !== "stock";
     }
@@ -2588,7 +2623,7 @@
       if (appendingPedidoId && IS_GUEST_MODE) {
         const ref = myGuestOrders.find((o) => o.id === appendingPedidoId);
         if (!ref) { appendingPedidoId = null; syncAddingMode(); return; }
-        const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad, nota: it.nota || "" }));
+        const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad, nota: it.nota || "", tamano: it.tamano || "" }));
         const { data, error } = await sbClient.rpc("cliente_agregar_items", {
           p_id: ref.id,
           p_token: ref.token,
@@ -2745,7 +2780,7 @@
         const nota = [collectCartNotas(), pagoNota].filter(Boolean).join(" | ");
         const direccion = cartTipo === "envio" ? (document.getElementById("cart-direccion")?.value.trim() || "") : "";
         const hora_entrega = cartTipo !== "mesa" ? (document.getElementById("cart-hora")?.value || null) : null;
-        const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad, nota: it.nota || "" }));
+        const rpcItems = cart.map((it) => ({ producto_id: it.producto_id, cantidad: it.cantidad, nota: it.nota || "", tamano: it.tamano || "" }));
         const { data, error } = await withTimeout(
           sbClient.rpc("cliente_crear_pedido", {
             p_cliente: cliente,
@@ -2979,6 +3014,29 @@
     });
   });
 
+  // Sabores de helado ABM
+  document.getElementById("btn-new-sabor")?.addEventListener("click", async () => {
+    const raw = window.prompt("Nombre del nuevo sabor de helado:");
+    const nombre = (raw || "").trim();
+    if (!nombre) return;
+    if (!state.heladoSabores) state.heladoSabores = [];
+    const orden = state.heladoSabores.reduce((m, s) => Math.max(m, Number(s.orden || 0)), 0) + 1;
+    if (sbClient && sbUser) {
+      const { data, error } = await sbClient
+        .from("helado_sabores")
+        .insert({ nombre, disponible: true, orden, owner_id: sbUser.id })
+        .select()
+        .single();
+      if (error || !data) { toast(error?.message || "No se pudo agregar el sabor."); return; }
+      state.heladoSabores.push(data);
+    } else {
+      state.heladoSabores.push({ id: `sab_${Date.now()}`, nombre, disponible: true, orden });
+    }
+    saveLocal();
+    renderSaboresPanel();
+    toast(`Sabor "${nombre}" agregado ✓`);
+  });
+
   // Categoría ABM
   document.getElementById("btn-new-cat").addEventListener("click", () => {
     editingCatId = null;
@@ -3026,6 +3084,15 @@
     });
   });
 
+  const syncProdSizesVis = () => {
+    const wrap = document.getElementById("prod-sizes-wrap");
+    if (!wrap) return;
+    const catId = document.getElementById("prod-cat")?.value || "";
+    const isMila = /milanesa/i.test(catNameOf(catId));
+    wrap.hidden = !isMila;
+  };
+  document.getElementById("prod-cat")?.addEventListener("change", syncProdSizesVis);
+
   // Producto ABM
   document.getElementById("btn-new-prod").addEventListener("click", () => {
     editingProdId = null;
@@ -3034,6 +3101,7 @@
     if (pdNew) pdNew.hidden = true;
     document.getElementById("form-prod").reset();
     document.getElementById("prod-disp").checked = true;
+    syncProdSizesVis();
     const prev = document.getElementById("prod-img-preview");
     if (prev) { prev.hidden = true; prev.src = ""; }
     document.getElementById("modal-prod").hidden = false;
@@ -3244,9 +3312,12 @@
       document.querySelectorAll("#carta-tabs button").forEach((x) => x.classList.toggle("active", x === cartaTabBtn));
       document.getElementById("carta-panel-prods").hidden = tab !== "productos";
       document.getElementById("carta-panel-cats").hidden = tab !== "categorias";
+      const sbPanel = document.getElementById("carta-panel-sabores");
+      if (sbPanel) sbPanel.hidden = tab !== "categorias";
       const sp = document.getElementById("carta-panel-stock");
       if (sp) sp.hidden = tab !== "stock";
       if (tab === "stock") renderStockPanel();
+      if (tab === "categorias") renderSaboresPanel();
       return;
     }
     const prodsFiltBtn = e.target.closest("[data-prods-filter]");
@@ -3498,9 +3569,14 @@
       if (cntEl) cntEl.textContent = `${heladoPicked.length} / ${heladoMax} gustos`;
       const gridEl = document.getElementById("helado-flavor-grid");
       if (gridEl) {
-        gridEl.innerHTML = HELADO_SABORES.map((s) =>
-          `<button type="button" class="flavor-chip ${heladoPicked.includes(s) ? "active" : ""}" data-flavor="${esc(s)}">${esc(s)}</button>`
-        ).join("");
+        const activeSabores = (state.heladoSabores && state.heladoSabores.length)
+          ? state.heladoSabores.filter((s) => s.disponible !== false).map((s) => s.nombre)
+          : HELADO_SABORES;
+        gridEl.innerHTML = activeSabores.length
+          ? activeSabores.map((s) =>
+            `<button type="button" class="flavor-chip ${heladoPicked.includes(s) ? "active" : ""}" data-flavor="${esc(s)}">${esc(s)}</button>`
+          ).join("")
+          : `<div class="empty-state" style="grid-column:1/-1">No hay sabores disponibles por el momento.</div>`;
       }
     };
 
@@ -3918,6 +3994,57 @@
       return;
     }
 
+    const saborToggle = e.target.closest("[data-sabor-toggle]");
+    if (saborToggle) {
+      const id = saborToggle.dataset.saborToggle;
+      const s = (state.heladoSabores || []).find((x) => String(x.id) === String(id));
+      if (!s) return;
+      const nextVal = s.disponible === false;
+      await runLocked(`sab-disp-${id}`, saborToggle, "", async () => {
+        if (sbClient && sbUser && isUuid(s.id)) {
+          const { error } = await sbClient.from("helado_sabores").update({ disponible: nextVal }).eq("id", s.id);
+          if (error) { toast(`Error: ${error.message}`); return; }
+        }
+        s.disponible = nextVal;
+        saveLocal();
+        renderSaboresPanel();
+        toast(nextVal ? `${s.nombre} disponible nuevamente ✓` : `${s.nombre} oculto (no disponible)`);
+      });
+      return;
+    }
+    const saborEdit = e.target.closest("[data-sabor-edit]");
+    if (saborEdit) {
+      const id = saborEdit.dataset.saborEdit;
+      const s = (state.heladoSabores || []).find((x) => String(x.id) === String(id));
+      if (!s) return;
+      const raw = window.prompt("Editar nombre del sabor:", s.nombre);
+      const nombre = (raw || "").trim();
+      if (!nombre || nombre === s.nombre) return;
+      if (sbClient && sbUser && isUuid(s.id)) {
+        const { error } = await sbClient.from("helado_sabores").update({ nombre }).eq("id", s.id);
+        if (error) { toast(`Error: ${error.message}`); return; }
+      }
+      s.nombre = nombre;
+      saveLocal();
+      renderSaboresPanel();
+      toast("Sabor actualizado ✓");
+      return;
+    }
+    const saborDel = e.target.closest("[data-sabor-del]");
+    if (saborDel) {
+      const id = saborDel.dataset.saborDel;
+      const s = (state.heladoSabores || []).find((x) => String(x.id) === String(id));
+      if (!s) return;
+      openConfirm("Eliminar sabor", `¿Querés eliminar "${s.nombre}"?`, async () => {
+        if (!(await sbDelete("helado_sabores", id))) return;
+        state.heladoSabores = (state.heladoSabores || []).filter((x) => String(x.id) !== String(id));
+        saveLocal();
+        renderSaboresPanel();
+        toast("Sabor eliminado");
+      });
+      return;
+    }
+
     const toggleDisp = e.target.closest("[data-toggle-disp]");
     if (toggleDisp) {
       const id = toggleDisp.dataset.toggleDisp;
@@ -3958,6 +4085,7 @@
       if (p1El) p1El.value = p.precio_p1 || "";
       if (p2El) p2El.value = p.precio_p2 || "";
       if (p4El) p4El.value = p.precio_p4 || "";
+      syncProdSizesVis();
       const imgEl = document.getElementById("prod-img");
       if (imgEl) imgEl.value = p.imagen_url || "";
       const prevEl = document.getElementById("prod-img-preview");
@@ -4497,7 +4625,7 @@
     const cartKey = `${persProd.id}${sizeKey}${nota ? `__${nota}` : ""}`;
     const ex = cart.find((c) => c.cartKey === cartKey);
     if (ex) ex.cantidad += 1;
-    else cart.push({ cartKey, producto_id: persProd.id, nombre: finalName, precio: finalPrice, cantidad: 1, nota });
+    else cart.push({ cartKey, producto_id: persProd.id, nombre: finalName, precio: finalPrice, cantidad: 1, nota, tamano: persChosenSize ? persChosenSize.k : "" });
     document.getElementById("modal-personalizar").hidden = true;
     renderPos();
     toast(`${finalName} agregado ✓`);
@@ -4676,6 +4804,7 @@
     state.categorias = data.categorias || [];
     state.productos = data.productos || [];
     state.stockGrupos = data.stock_grupos || [];
+    state.heladoSabores = data.helado_sabores || [];
     syncLocalConfigUI();
     renderPos();
   };
