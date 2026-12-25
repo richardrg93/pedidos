@@ -319,18 +319,13 @@
           </div>
         </section>
 
-        <!-- VISTA CLIENTE: MI CUENTA (solo pedidos locales de este teléfono) -->
+        <!-- VISTA CLIENTE: SEGUIMIENTO (solo pedidos locales de este teléfono) -->
         <section class="view" id="view-micuenta" hidden>
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2>Mi cuenta</h2>
-                <span class="card-desc">Seguimiento en vivo de tus pedidos en este teléfono</span>
-              </div>
-              <button type="button" class="btn btn-sm" id="btn-refresh-my">Actualizar</button>
-            </div>
-            <div id="micuenta-list" style="padding:14px"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
+            <span style="font-size:0.86rem;font-weight:700;color:var(--muted)">Seguimiento en vivo de tus pedidos</span>
+            <button type="button" class="btn btn-sm" id="btn-refresh-my" style="flex-shrink:0">↻ Actualizar</button>
           </div>
+          <div id="micuenta-list" style="display:flex;flex-direction:column;gap:12px"></div>
         </section>
 
         <!-- VISTA 4: RESUMEN DEL TURNO / CAJA -->
@@ -836,6 +831,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=161"></script>
+  <script src="/app.js?v=162"></script>
 </body>
 </html>
