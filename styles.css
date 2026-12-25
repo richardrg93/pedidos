@@ -1008,17 +1008,21 @@ body[data-staff-rol="mesero"] #caja-status-pill { display: none !important; }
 .grp-row.clickable { cursor: pointer; }
 .cjd-sec-title { font-size: 0.7188rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
 .cjd-head-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-.cjd-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
-@media (max-width: 400px) { .cjd-kpis { grid-template-columns: 1fr; } }
-.cjd-kpi { background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.cjd-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.cjd-kpis .cjd-kpi:first-child { grid-column: 1 / -1; }
+.cjd-kpi { background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cjd-kpi span { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: var(--muted); }
-.cjd-kpi strong { font-size: 1.02rem; font-family: "Space Grotesk", sans-serif; color: var(--navy); }
+.cjd-kpi strong { font-size: clamp(0.9rem, 4vw, 1.08rem); font-family: "Space Grotesk", sans-serif; color: var(--navy); }
 .cjd-kpi.ok strong { color: #16A34A; }
 .cjd-kpi.warn strong { color: #B45309; }
-.cjd-ped-list { display: flex; flex-direction: column; gap: 8px; }
-.cjd-ped-card { background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-.cjd-ped-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; }
-.cjd-ped-body { border-top: 1px solid #EEF2F6; padding: 8px 12px; background: #F8FAFC; display: flex; flex-direction: column; gap: 5px; }
+.cjd-ped-list { display: flex; flex-direction: column; gap: 10px; }
+.cjd-ped-card { background: #FFFFFF; border-radius: var(--radius); overflow: hidden; box-shadow: 0 2px 10px rgba(21, 59, 100, 0.08); }
+.cjd-ped-card.is-paid { box-shadow: 0 2px 10px rgba(21, 59, 100, 0.08), inset 0 4px 0 #94A3B8; }
+.cjd-ped-card.is-debt { box-shadow: 0 4px 14px rgba(180, 83, 9, 0.14), inset 0 4px 0 #D97706; }
+.cjd-ped-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 14px; cursor: pointer; background: #475569; color: #FFFFFF; }
+.cjd-ped-card.is-debt .cjd-ped-head { background: #B45309; }
+.cjd-ped-head .pill { background: rgba(255, 255, 255, 0.24) !important; color: #FFFFFF !important; }
+.cjd-ped-body { padding: 10px 14px; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px; }
 .cjd-ped-body[hidden] { display: none; }
 .cjd-ped-item { display: flex; justify-content: space-between; gap: 8px; font-size: 0.84rem; color: var(--text); }
 .cjd-box { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }

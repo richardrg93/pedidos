@@ -1777,15 +1777,15 @@
           const pBadge = p.pagado
             ? `<span class="pill ok" style="font-size:0.68rem;padding:2px 7px">${pmLabel(p.medio_pago)}</span>`
             : `<span class="pill warn" style="font-size:0.68rem;padding:2px 7px">Debe</span>`;
-          return `<div class="cjd-ped-card">
+          return `<div class="cjd-ped-card ${p.pagado ? "is-paid" : "is-debt"}">
             <div class="cjd-ped-head" data-cjd-ped-toggle="${esc(p.id)}">
               <div style="min-width:0;flex:1">
-                <div style="font-weight:800;color:var(--navy);font-size:0.92rem">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")} ${pBadge}</div>
-                <div style="font-size:0.75rem;color:var(--muted);margin-top:2px">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}</div>
+                <div style="font-weight:800;color:#FFFFFF;font-size:0.95rem">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")}</div>
+                <div style="font-size:0.75rem;color:rgba(255,255,255,0.8);margin-top:2px">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}</div>
               </div>
-              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-                <strong class="money" style="font-size:0.92rem">${fmtARS(p.total)}</strong>
-                <span style="font-size:0.8rem;color:var(--muted)">${isOpen ? "▾" : "▸"}</span>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
+                <div style="display:flex;align-items:center;gap:6px">${pBadge}<span style="font-size:0.8rem;color:rgba(255,255,255,0.85)">${isOpen ? "▾" : "▸"}</span></div>
+                <strong class="money" style="font-size:0.92rem;color:#FFFFFF">${fmtARS(p.total)}</strong>
               </div>
             </div>
             <div class="cjd-ped-body" ${isOpen ? "" : "hidden"}>
@@ -2088,7 +2088,7 @@
     micuenta: ["Seguimiento", "Seguimiento en vivo de tus pedidos"],
     carta: ["Carta (ABM)", "Categorías, destino (Cocina/Barra), productos y precios"],
     resumen: ["Resumen de turno", "Total vendido y cobrado por medio de pago"],
-    "caja-detalle": ["Detalle de caja", "Historial completo del turno"],
+    "caja-detalle": ["Historial", "Detalle completo del turno"],
     usuarios: ["Usuarios", "Cuentas del local (solo administrador)"],
   };
   let currentView = "pos";
