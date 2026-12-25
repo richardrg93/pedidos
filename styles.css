@@ -2202,7 +2202,8 @@ body[data-role="cliente"] .py-fab-qty {
   border-radius: 999px;
   background: #111827;
   color: #FFFFFF;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
   display: inline-flex;
   align-items: center;
   gap: 6px;
