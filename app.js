@@ -313,7 +313,7 @@
   let activeCatFilter = "";
   let comEstadoFilter = "pendiente";
   let ctaEstadoFilter = "todas";
-  let stockFilter = "todos";
+  let stockFilter = "limitados";
   let prodsFilter = "activos";
   const getStockGrupo = (gid) => (state.stockGrupos || []).find((g) => g.id === gid) || null;
   const isStockOut = (p) => {
