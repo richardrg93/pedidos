@@ -1669,7 +1669,16 @@
     const cerradas = state.cajas.filter((c) => c.estado === "cerrada").sort((a, b) => String(b.abierta_at || "").localeCompare(String(a.abierta_at || "")));
     document.getElementById("cajas-hist-list").innerHTML = cerradas.length
       ? cerradas.map((c) => {
-          const pend = Math.max(0, Number(c.total_vendido || 0) - Number(c.total_cobrado || 0));
+          const cPeds = state.pedidos.filter((p) =>
+            p.estado !== "cancelado" && (
+              p.caja_id === c.id ||
+              (!p.caja_id && p.created_at >= c.abierta_at && (!c.cerrada_at || p.created_at <= c.cerrada_at))
+            )
+          );
+          const liveVendido = cPeds.length ? cPeds.reduce((s, p) => s + Number(p.total || 0), 0) : Number(c.total_vendido || 0);
+          const liveCobrado = cPeds.length ? cPeds.filter((p) => p.pagado).reduce((s, p) => s + Number(p.total || 0), 0) : Number(c.total_cobrado || 0);
+          const liveCnt = cPeds.length || Number(c.cant_pedidos || 0);
+          const pend = Math.max(0, liveVendido - liveCobrado);
           return `
           <div class="grp-row clickable" data-open-caja="${esc(c.id)}" title="Ver qué se consumió y pendientes">
             <div class="grp-row-main">
@@ -1678,9 +1687,9 @@
                 <span class="pill ok">Cerrada</span>
                 ${pend > 0 ? `<span class="pill warn">Falta cobrar ${fmtARS(pend)}</span>` : ""}
               </div>
-              <div class="grp-row-meta">${fmtTime(c.abierta_at)} → ${fmtTime(c.cerrada_at)} hs · ${c.cant_pedidos} pedido(s) · Cobrado ${fmtARS(c.total_cobrado)} · Tocá para ver detalle</div>
+              <div class="grp-row-meta">${fmtTime(c.abierta_at)} → ${fmtTime(c.cerrada_at)} hs · ${liveCnt} pedido(s) · Cobrado ${fmtARS(liveCobrado)} · Tocá para ver detalle</div>
             </div>
-            <div class="grp-row-right"><strong class="money" style="font-size:15px">${fmtARS(c.total_vendido)}</strong></div>
+            <div class="grp-row-right"><strong class="money" style="font-size:15px">${fmtARS(liveVendido)}</strong></div>
           </div>`;
         }).join("")
       : `<div class="empty-state">Todavía no hay cajas cerradas.</div>`;
@@ -1730,10 +1739,13 @@
       sum: peds.filter((p) => p.pagado && p.medio_pago === k).reduce((s, p) => s + Number(p.total || 0), 0),
     })).filter((m) => m.sum > 0);
 
+    const liveVendidoDet = peds.length ? peds.reduce((s, p) => s + Number(p.total || 0), 0) : Number(c.total_vendido || 0);
+    const liveCobradoDet = peds.length ? peds.filter((p) => p.pagado).reduce((s, p) => s + Number(p.total || 0), 0) : Number(c.total_cobrado || 0);
+
     const resumenPanel = `
       <div class="cjd-kpis">
-        <div class="cjd-kpi"><span>Vendido (${peds.length})</span><strong class="money">${fmtARS(c.total_vendido)}</strong></div>
-        <div class="cjd-kpi ok"><span>Cobrado</span><strong class="money">${fmtARS(c.total_cobrado)}</strong></div>
+        <div class="cjd-kpi"><span>Vendido (${peds.length})</span><strong class="money">${fmtARS(liveVendidoDet)}</strong></div>
+        <div class="cjd-kpi ok"><span>Cobrado</span><strong class="money">${fmtARS(liveCobradoDet)}</strong></div>
         <div class="cjd-kpi warn"><span>Debe (${pendPeds.length})</span><strong class="money">${fmtARS(deudaTotal)}</strong></div>
       </div>
       <div>
@@ -2087,7 +2099,7 @@
     cuentas: ["Cuentas", "Todo lo consumido (comida + bebidas) listo para cobrar"],
     micuenta: ["Seguimiento", "Seguimiento en vivo de tus pedidos"],
     carta: ["Carta (ABM)", "Categorías, destino (Cocina/Barra), productos y precios"],
-    resumen: ["Resumen de turno", "Total vendido y cobrado por medio de pago"],
+    resumen: ["Resumen", "Total vendido y cobrado por medio de pago"],
     "caja-detalle": ["Historial", "Detalle completo del turno"],
     usuarios: ["Usuarios", "Cuentas del local (solo administrador)"],
   };
@@ -2689,6 +2701,18 @@
       p.pagado = true;
       p.medio_pago = chosenPayMethod;
       if (markDelivered) p.estado = "entregado";
+      // Si el pedido pertenecía a una caja cerrada, actualizar también sus totales guardados
+      const oldCaja = p.caja_id ? state.cajas.find((c) => c.id === p.caja_id && c.estado === "cerrada") : null;
+      if (oldCaja) {
+        const cPeds = state.pedidos.filter((x) => x.estado !== "cancelado" && x.caja_id === oldCaja.id);
+        const newCob = cPeds.filter((x) => x.pagado).reduce((s, x) => s + Number(x.total || 0), 0);
+        const newVend = cPeds.reduce((s, x) => s + Number(x.total || 0), 0);
+        oldCaja.total_cobrado = newCob;
+        oldCaja.total_vendido = newVend;
+        if (sbClient && sbUser && isUuid(oldCaja.id)) {
+          await sbClient.from("cajas").update({ total_cobrado: newCob, total_vendido: newVend }).eq("id", oldCaja.id);
+        }
+      }
       saveLocal();
       document.getElementById("modal-cobrar").hidden = true;
       renderAll();
