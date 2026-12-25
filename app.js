@@ -1173,11 +1173,14 @@
     const isEnvio = tipo === "envio";
     const isRetiro = tipo === "retiro";
     let step = est === "pendiente" ? 1 : est === "en_cocina" ? 2 : 3;
-    if (isEnvio) {
-      if (pedEstado === "entregado") step = 6;
-      else if (pedEstado === "enviando") step = 4;
-    } else if (pedEstado === "entregado") {
-      step = 5;
+    const allItemsReady = est === "listo" || est === "entregado";
+    if (allItemsReady) {
+      if (isEnvio) {
+        if (pedEstado === "entregado") step = 6;
+        else if (pedEstado === "enviando") step = 4;
+      } else if (pedEstado === "entregado") {
+        step = 5;
+      }
     }
     const steps = isEnvio
       ? [[1, "Pendiente"], [2, "Preparación"], [3, "Listo"], [4, "Enviando"], [5, "Entregado"]]
@@ -1441,11 +1444,15 @@
           quickBtns.push(`<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>`);
         }
         const progEst = getPedidoProgressEst(items);
-        const cardCls = p.estado === "entregado" && p.pagado
+        const allItemsReady = items.length > 0 && items.every((i) => i.estado_cocina === "listo" || i.estado_cocina === "entregado");
+        const isDeliveredAll = p.estado === "entregado" && allItemsReady;
+        const cardCls = isDeliveredAll && p.pagado
           ? "entregado"
           : paidWait
             ? "pendiente"
-            : (p.estado === "enviando" ? "en_cocina" : (progEst || "en_cocina"));
+            : (p.estado === "enviando" && allItemsReady ? "en_cocina" : (progEst || "en_cocina"));
+        const headPillCls = paidWait ? "warn" : (p.estado === "enviando" && allItemsReady) ? "info" : isDeliveredAll ? "ok" : p.pagado ? "ok" : (progEst === "pendiente" ? "warn" : progEst === "en_cocina" ? "info" : "ok");
+        const headPillTxt = paidWait ? paidWait.pill : (p.estado === "enviando" && allItemsReady) ? "Enviando" : isDeliveredAll ? "Entregado" : p.pagado ? "Cobrada" : (progEst === "pendiente" ? "Pendiente" : progEst === "en_cocina" ? "Preparación" : "Abierta");
         return `<div class="comanda-card cta-collapsible ${isOpen ? "" : "is-collapsed"} ${cardCls}">
           <div class="comanda-head" data-toggle-cta="${esc(p.id)}" role="button" tabindex="0" aria-expanded="${isOpen ? "true" : "false"}">
             <div style="min-width:0;flex:1">
@@ -1454,7 +1461,7 @@
             </div>
             <div class="cta-head-right">
               <div class="cta-head-row">
-                <span class="pill ${paidWait ? "warn" : p.estado === "enviando" ? "info" : p.estado === "entregado" ? "ok" : p.pagado ? "ok" : "warn"}">${paidWait ? paidWait.pill : p.estado === "enviando" ? "Enviando" : p.estado === "entregado" ? "Entregado" : p.pagado ? "Cobrada" : "Abierta"}</span>
+                <span class="pill ${headPillCls}">${headPillTxt}</span>
                 ${chevSvg}
               </div>
               <span class="cta-head-total money">${fmtARS(p.total)}</span>
@@ -2325,13 +2332,16 @@
           }));
           const { data: iData, error: iErr } = await sbClient.from("pedido_items").insert(rows).select();
           if (iErr) { toast(`Error al sumar ítems: ${iErr.message}`); return; }
-          const { error: uErr } = await sbClient.from("pedidos").update({ total: newTotal }).eq("id", ped.id);
+          const pedPatch = { total: newTotal };
+          if (ped.estado === "entregado" || ped.estado === "enviando") pedPatch.estado = "pendiente";
+          const { error: uErr } = await sbClient.from("pedidos").update(pedPatch).eq("id", ped.id);
           if (uErr) { toast(`Error al actualizar total: ${uErr.message}`); return; }
           if (iData) newItems = iData;
         }
         const sentToKitchen = newItems.some((it) => it.destino === "cocina");
         state.items.push(...newItems);
         ped.total = newTotal;
+        if (ped.estado === "entregado" || ped.estado === "enviando") ped.estado = "pendiente";
         appendingPedidoId = null;
         cart = [];
         syncAddingMode();
