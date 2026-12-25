@@ -5,8 +5,8 @@
  *   2. Borrar este archivo (navidad.css) y subir versión en sw.js
  * ============================================================================ */
 
-/* Copos de nieve suaves (puro CSS, no bloquea toques ni frena el celular) */
-body::after {
+/* Copos de nieve suaves solo en Cliente (en listas blancas del local no ensucian la vista) */
+body[data-role="cliente"]::after {
   content: "";
   position: fixed;
   inset: 0;

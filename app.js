@@ -1555,7 +1555,10 @@
     const activeProds = state.productos.filter((p) => p.disponible && Number(p.precio || 0) > 0);
     const limitedProds = activeProds.filter((p) => p.stock_ilimitado === false);
     const agotadosProds = limitedProds.filter((p) => Number(p.stock || 0) <= 0);
-    if (cntEl) cntEl.textContent = agotadosProds.length || limitedProds.length;
+    if (cntEl) {
+      cntEl.textContent = String(agotadosProds.length);
+      cntEl.hidden = agotadosProds.length === 0;
+    }
     if (!stockEl) return;
     let list = stockFilter === "limitados" ? limitedProds : stockFilter === "agotados" ? agotadosProds : activeProds;
     list = list.slice().sort((a, b) => {
@@ -1597,7 +1600,8 @@
   const renderCarta = () => {
     const cntProds = document.getElementById("carta-cnt-prods");
     const cntCats = document.getElementById("carta-cnt-cats");
-    if (cntProds) cntProds.textContent = state.productos.length;
+    const actCountAll = state.productos.filter((p) => p.disponible).length;
+    if (cntProds) cntProds.textContent = actCountAll;
     if (cntCats) cntCats.textContent = state.categorias.length;
     renderStockPanel();
     const topCats = getTopCats();
@@ -1633,26 +1637,32 @@
     if (pfAct) pfAct.textContent = actProds.length;
     if (pfInact) pfInact.textContent = inactProds.length;
     if (pfAll) pfAll.textContent = state.productos.length;
-    const filteredProds = prodsFilter === "activos" ? actProds : prodsFilter === "inactivos" ? inactProds : state.productos;
+    const cartaQ = (document.getElementById("carta-search")?.value || "").trim().toLowerCase();
+    const filteredProds = (prodsFilter === "activos" ? actProds : prodsFilter === "inactivos" ? inactProds : state.productos)
+      .filter((p) => !cartaQ || `${p.nombre} ${catNameOf(p.categoria_id)}`.toLowerCase().includes(cartaQ));
     if (!filteredProds.length) {
-      prodsEl.innerHTML = `<div class="empty-state">${prodsFilter === "inactivos" ? "No hay productos inactivos." : prodsFilter === "activos" ? "No hay productos activos." : "No hay productos cargados."}</div>`;
+      prodsEl.innerHTML = `<div class="empty-state">${cartaQ ? "Sin resultados para tu búsqueda." : prodsFilter === "inactivos" ? "No hay productos inactivos." : prodsFilter === "activos" ? "No hay productos activos." : "No hay productos cargados."}</div>`;
     } else {
       const eyeOpenSvg = `<svg class="ico-sm" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
       const eyeOffSvg = `<svg class="ico-sm" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
-      const renderProdRow = (p) => `<div class="grp-row ${p.disponible ? "" : "unavailable"}">
+      const renderProdRow = (p) => {
+        const stkBadge = p.stock_ilimitado === false
+          ? (Number(p.stock || 0) <= 0 ? `<span class="pill danger">Agotado</span>` : `<span class="pill warn">Stock: ${Number(p.stock)}</span>`)
+          : "";
+        return `<div class="grp-row ${p.disponible ? "" : "unavailable"}">
         <div class="grp-row-main">
           <div class="grp-row-title">
             <span>${esc(p.nombre)}</span>
-            ${p.disponible ? "" : `<span class="pill danger">No disponible</span>`}
+            ${p.disponible ? stkBadge : `<span class="pill danger">No disponible</span>`}
           </div>
         </div>
         <div class="grp-row-right">
           <strong class="money" style="font-size:14px">${fmtARS(p.precio)}</strong>
           <button type="button" class="act-btn ${p.disponible ? "eye-on" : "eye-off"}" data-toggle-disp="${esc(p.id)}" title="${p.disponible ? "Ocultar (marcar no disponible)" : "Mostrar (marcar disponible)"}" aria-label="${p.disponible ? "Marcar no disponible" : "Marcar disponible"}">${p.disponible ? eyeOpenSvg : eyeOffSvg}</button>
           <button type="button" class="act-btn" data-edit-prod="${esc(p.id)}" title="Editar">✎</button>
-          <button type="button" class="act-btn danger" data-del-prod="${esc(p.id)}" title="Eliminar">✕</button>
         </div>
       </div>`;
+      };
 
       const blocks = [];
       topCats.forEach((c, idx) => {
@@ -1664,7 +1674,7 @@
         subs.forEach((x) => {
           inner += `<div class="grp-subhead"><span>${esc(x.sub.nombre)}</span><span class="pill neutral">${x.items.length}</span></div>` + x.items.map(renderProdRow).join("");
         });
-        blocks.push(`<details class="grp-block" ${idx < 2 ? "open" : ""}>
+        blocks.push(`<details class="grp-block" ${cartaQ || idx < 2 ? "open" : ""}>
           <summary class="grp-head">
             <span class="grp-head-left"><span>${esc(c.nombre)}</span><span class="pill neutral">${total}</span></span>
           </summary>
@@ -2191,7 +2201,7 @@
     comandas: ["Cocina", "Solo comida pendiente de preparar, por tanda"],
     cuentas: ["Cuentas", "Todo lo consumido (comida + bebidas) listo para cobrar"],
     micuenta: ["Seguimiento", "Seguimiento en vivo de tus pedidos"],
-    carta: ["Carta (ABM)", "Categorías, destino (Cocina/Barra), productos y precios"],
+    carta: ["Carta", "Productos, precios, categorías y stock"],
     resumen: ["Resumen", "Total vendido y cobrado por medio de pago"],
     "caja-detalle": ["Historial", "Detalle completo del turno"],
     usuarios: ["Usuarios", "Cuentas del local (solo administrador)"],
@@ -2897,6 +2907,8 @@
   document.getElementById("btn-new-prod").addEventListener("click", () => {
     editingProdId = null;
     document.getElementById("prod-modal-title").textContent = "Nuevo producto";
+    const pdNew = document.getElementById("btn-prod-del");
+    if (pdNew) pdNew.hidden = true;
     document.getElementById("form-prod").reset();
     document.getElementById("prod-disp").checked = true;
     const prev = document.getElementById("prod-img-preview");
@@ -3732,6 +3744,8 @@
       if (!p) return;
       editingProdId = p.id;
       document.getElementById("prod-modal-title").textContent = "Editar producto";
+      const pdEdit = document.getElementById("btn-prod-del");
+      if (pdEdit) pdEdit.hidden = false;
       document.getElementById("prod-nombre").value = p.nombre;
       document.getElementById("prod-cat").value = p.categoria_id || "";
       document.getElementById("prod-precio").value = p.precio;
@@ -4209,6 +4223,20 @@
     saveLocal();
     renderAll();
     toast(`${p.nombre}: stock ${next} ✓`);
+  });
+
+  document.getElementById("carta-search")?.addEventListener("input", () => renderCarta());
+  document.getElementById("btn-prod-del")?.addEventListener("click", () => {
+    if (!editingProdId) return;
+    const p = state.productos.find((x) => x.id === editingProdId);
+    if (!p) return;
+    document.getElementById("modal-prod").hidden = true;
+    openConfirm("Eliminar producto", `¿Querés eliminar "${p.nombre}"?`, async () => {
+      if (!(await sbDelete("productos", p.id))) return;
+      state.productos = state.productos.filter((x) => x.id !== p.id);
+      cart = cart.filter((c) => c.producto_id !== p.id);
+      saveLocal(); renderAll(); toast("Producto eliminado");
+    });
   });
 
   document.getElementById("btn-wac-send")?.addEventListener("click", () => {

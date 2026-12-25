@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css?v=155" />
   <!-- 🎄 COMPLEMENTO NAVIDEÑO (borrar esta línea y navidad.css después de las fiestas) -->
-  <link rel="stylesheet" href="/navidad.css?v=2" />
+  <link rel="stylesheet" href="/navidad.css?v=3" />
 </head>
 <body>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
@@ -86,7 +86,7 @@
           <span class="nav-badge" id="nav-badge-cta">0</span>
         </button>
         <button class="nav-item" data-view="carta">
-          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg><span>Carta (ABM)</span></span>
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg><span>Carta</span></span>
           <span class="nav-badge" id="nav-badge-prod">0</span>
         </button>
         <button class="nav-item" data-view="resumen">
@@ -275,7 +275,7 @@
           <div class="com-tabs" id="carta-tabs">
             <button type="button" class="com-tab active" data-carta-tab="productos"><span>Productos</span><span class="tab-cnt" id="carta-cnt-prods">0</span></button>
             <button type="button" class="com-tab" data-carta-tab="categorias"><span>Categorías</span><span class="tab-cnt" id="carta-cnt-cats">0</span></button>
-            <button type="button" class="com-tab" data-carta-tab="stock"><span>Stock</span><span class="tab-cnt warn" id="carta-cnt-stock">0</span></button>
+            <button type="button" class="com-tab" data-carta-tab="stock"><span>Stock</span><span class="tab-cnt" id="carta-cnt-stock" hidden style="background:#DC2626;color:#FFFFFF">0</span></button>
           </div>
 
           <div class="card" id="carta-panel-prods">
@@ -288,6 +288,9 @@
                 <button type="button" class="btn btn-sm" id="btn-seed-artesano" hidden>Cargar carta Arte-Sano</button>
                 <button type="button" class="btn btn-primary btn-sm" id="btn-new-prod">+ Producto</button>
               </div>
+            </div>
+            <div style="padding:10px 14px 0">
+              <input type="search" id="carta-search" class="input" placeholder="Buscar producto..." />
             </div>
             <div class="com-tabs" id="prods-filter-tabs" style="padding:10px 14px 4px">
               <button type="button" class="com-tab active" data-prods-filter="activos"><span>Activos</span><span class="tab-cnt ok" id="pf-cnt-act">0</span></button>
@@ -571,9 +574,12 @@
           <input type="checkbox" id="prod-disp" checked style="width:16px;height:16px;accent-color:var(--teal)" />
           <span>Disponible para vender</span>
         </label>
-        <div class="modal-actions full">
-          <button type="button" class="btn" data-close="modal-prod">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar</button>
+        <div class="modal-actions full" style="justify-content:space-between">
+          <button type="button" class="btn btn-danger" id="btn-prod-del" hidden>Eliminar</button>
+          <div style="display:flex;gap:8px;margin-left:auto">
+            <button type="button" class="btn" data-close="modal-prod">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
         </div>
       </form>
     </div>
@@ -837,6 +843,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=156"></script>
+  <script src="/app.js?v=157"></script>
 </body>
 </html>
