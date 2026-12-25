@@ -681,9 +681,13 @@
         if (sts.some((s) => s === "pendiente")) estado = "pendiente";
         else if (sts.some((s) => s === "en_cocina")) estado = "en_cocina";
         else if (sts.some((s) => s === "listo")) estado = "listo";
-        return { ...g, estado };
+        const isUrgente = g.items.some((x) => /\[URGENTE|REHACER\]/i.test(x.nota || ""));
+        return { ...g, estado, isUrgente };
       })
-      .sort((a, b) => String(a.pedido.created_at || "").localeCompare(String(b.pedido.created_at || "")) || a.tanda - b.tanda);
+      .sort((a, b) => {
+        if (a.isUrgente !== b.isUrgente) return a.isUrgente ? -1 : 1;
+        return String(a.pedido.created_at || "").localeCompare(String(b.pedido.created_at || "")) || a.tanda - b.tanda;
+      });
   };
 
   // Build digital comanda / ticket text with live tracking link for client WhatsApp
@@ -1033,15 +1037,18 @@
             : "";
       const elapsedTxt = fmtElapsed(p.created_at) || ESTADO_LBL[t.estado] || t.estado;
       const minsElapsed = p.created_at ? Math.floor((Date.now() - new Date(p.created_at).getTime()) / 60000) : 0;
-      const isLate = (t.estado === "pendiente" || t.estado === "en_cocina") && minsElapsed >= 25;
+      const isLate = !t.isUrgente && (t.estado === "pendiente" || t.estado === "en_cocina") && minsElapsed >= 25;
       const lateStyle = isLate ? ` style="background:#DC2626 !important;color:#FFFFFF !important"` : "";
-      return `<div class="comanda-card ${esc(t.estado)}">
+      const pillHtml = t.isUrgente
+        ? `<span class="pill" style="background:#FFFFFF !important;color:#B91C1C !important">🚨 P1 · REHACER</span>`
+        : `<span class="pill ${ESTADO_PILL[t.estado] || "neutral"}"${lateStyle}>${isLate ? `⏰ ${elapsedTxt}` : elapsedTxt}</span>`;
+      return `<div class="comanda-card ${esc(t.estado)} ${t.isUrgente ? "urgente" : ""}">
         <div class="comanda-head">
           <div>
-            <div class="comanda-num">#${p.numero}${t.tanda > 1 ? ` · Tanda ${t.tanda}` : ""} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Pedido")}</div>
-            <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}${t.tanda > 1 ? " · Agregado" : ""}</div>
+            <div class="comanda-num">${t.isUrgente ? "🚨 " : ""}#${p.numero}${t.tanda > 1 ? ` · Tanda ${t.tanda}` : ""} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Pedido")}</div>
+            <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}${t.isUrgente ? " · URGENTE" : t.tanda > 1 ? " · Agregado" : ""}</div>
           </div>
-          <span class="pill ${ESTADO_PILL[t.estado] || "neutral"}"${lateStyle}>${isLate ? `⏰ ${elapsedTxt}` : elapsedTxt}</span>
+          ${pillHtml}
         </div>
         ${getHoraBannerHtml(p, t.estado === "listo" || t.estado === "entregado")}
         ${dirBannerHtml(p)}
@@ -1217,10 +1224,15 @@
     const all = items || [];
     const tandas = [...new Set(all.map((i) => Number(i.tanda || 1)))].sort((a, b) => a - b);
     const renderLine = (it) => {
+      const isRehacer = /\[URGENTE|REHACER\]/i.test(it.nota || "");
       const tagBarra = !isGuest && (it.destino || "cocina") === "barra" ? ` <span class="pill neutral" style="font-size:10px;padding:1px 6px">Barra</span>` : "";
+      const tagUrg = isRehacer ? ` <span class="pill danger" style="font-size:10px;padding:1px 6px">Rehacer</span>` : "";
+      const canRehacer = !isGuest && (it.destino || "cocina") === "cocina" && Number(it.precio || 0) > 0 && !isRehacer && (it.estado_cocina || "pendiente") !== "pendiente";
+      const rehacerBtn = canRehacer ? `<button type="button" class="btn-rehacer" data-rehacer-item="${esc(it.id)}" title="Volver a cocina con Prioridad 1">↩ Rehacer</button>` : "";
       const nota = it.nota ? `<span class="item-subnota">${esc(it.nota)}</span>` : "";
       const priceCls = isGuest ? "money" : "money comanda-item-price";
-      return `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(fullItemName(it))}${tagBarra}${nota}</span><span class="${priceCls}">${fmtARS(Number(it.precio) * Number(it.cantidad))}</span></div>`;
+      const priceTxt = Number(it.precio || 0) === 0 && isRehacer ? "Sin cargo" : fmtARS(Number(it.precio) * Number(it.cantidad));
+      return `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(fullItemName(it))}${tagBarra}${tagUrg}${rehacerBtn}${nota}</span><span class="${priceCls}">${priceTxt}</span></div>`;
     };
     const renderBarBtn = (tn, est, gItems) => {
       if (isGuest) return "";
@@ -3314,6 +3326,19 @@
       return;
     }
 
+    const rehacerBtn = e.target.closest("[data-rehacer-item]");
+    if (rehacerBtn) {
+      const it = state.items.find((x) => x.id === rehacerBtn.dataset.rehacerItem);
+      if (!it) return;
+      rehacerSourceItem = it;
+      document.getElementById("rehacer-item-lbl").textContent = `1x ${fullItemName(it)}`;
+      document.getElementById("rehacer-motivo").value = "";
+      document.getElementById("modal-rehacer").hidden = false;
+      pushNavState("modal");
+      setTimeout(() => document.getElementById("rehacer-motivo")?.focus(), 60);
+      return;
+    }
+
     const verCom = e.target.closest("[data-ver-comanda]");
     if (verCom) {
       const p = state.pedidos.find((x) => x.id === verCom.dataset.verComanda);
@@ -3928,6 +3953,53 @@
     document.getElementById("modal-personalizar").hidden = true;
     renderPos();
     toast(`${persProd.nombre} agregado ✓`);
+  });
+
+  let rehacerSourceItem = null;
+  document.getElementById("btn-rehacer-confirm")?.addEventListener("click", async () => {
+    const src = rehacerSourceItem;
+    if (!src) return;
+    const ped = state.pedidos.find((p) => p.id === src.pedido_id);
+    if (!ped) return;
+    const motivo = (document.getElementById("rehacer-motivo")?.value || "").trim();
+    const nota = motivo ? `[URGENTE · REHACER] ${motivo}` : "[URGENTE · REHACER] Mal armado";
+    const maxTanda = state.items.filter((i) => i.pedido_id === ped.id).reduce((m, i) => Math.max(m, Number(i.tanda || 1)), 1);
+    const nextTanda = maxTanda + 1;
+    let newRow = {
+      id: `rh${Date.now()}`,
+      pedido_id: ped.id,
+      producto_id: isUuid(src.producto_id) ? src.producto_id : null,
+      nombre: src.nombre,
+      precio: 0,
+      cantidad: 1,
+      nota,
+      destino: "cocina",
+      tanda: nextTanda,
+      estado_cocina: "pendiente",
+    };
+    const btn = document.getElementById("btn-rehacer-confirm");
+    await runLocked("rehacer", btn, "Enviando…", async () => {
+      if (sbClient && sbUser && isUuid(ped.id)) {
+        const { data: iData, error: iErr } = await sbClient.from("pedido_items").insert({
+          user_id: sbUser.id, pedido_id: ped.id, producto_id: newRow.producto_id,
+          nombre: newRow.nombre, precio: 0, cantidad: 1, nota: newRow.nota,
+          destino: "cocina", tanda: nextTanda, estado_cocina: "pendiente",
+        }).select().single();
+        if (iErr) { toast(`Error al enviar rehacer: ${iErr.message}`); return; }
+        if (iData) newRow = iData;
+        if (ped.estado === "entregado" || ped.estado === "enviando") {
+          await sbClient.from("pedidos").update({ estado: "pendiente" }).eq("id", ped.id);
+        }
+      }
+      state.items.push(newRow);
+      if (ped.estado === "entregado" || ped.estado === "enviando") ped.estado = "pendiente";
+      rehacerSourceItem = null;
+      document.getElementById("modal-rehacer").hidden = true;
+      saveLocal();
+      renderAll();
+      playKitchenBell();
+      toast(`🚨 1x ${src.nombre} enviado a Cocina (Prioridad 1 · Sin cargo)`);
+    });
   });
 
   // Ítem libre / fuera de carta (solo Local)

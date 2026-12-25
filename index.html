@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=134" />
+  <link rel="stylesheet" href="/styles.css?v=143" />
   <!-- 🎄 COMPLEMENTO NAVIDEÑO (borrar esta línea y navidad.css después de las fiestas) -->
   <link rel="stylesheet" href="/navidad.css?v=2" />
 </head>
@@ -562,6 +562,26 @@
     </div>
   </div>
 
+  <!-- MODAL: Rehacer ítem urgente (Prioridad 1 en Cocina, sin recargo) -->
+  <div class="modal-backdrop" id="modal-rehacer" hidden>
+    <div class="modal" style="max-width:400px">
+      <div class="modal-head">
+        <h3>🚨 Rehacer (Prioridad 1)</h3>
+        <button class="btn-icon" data-close="modal-rehacer">✕</button>
+      </div>
+      <div style="font-size:0.9rem;font-weight:700;margin-bottom:10px" id="rehacer-item-lbl"></div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-bottom:10px">Vuelve a <strong>Cocina → Pendientes</strong> arriba de todo y <strong>sin recargo ($0)</strong>. El total cobrado no cambia.</div>
+      <label class="hora-lbl">
+        <span>Motivo / aclaración para cocina</span>
+        <input type="text" id="rehacer-motivo" class="input" placeholder="Ej: Salió otro sabor, mal armado..." maxlength="120" />
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="modal-rehacer">Cancelar</button>
+        <button type="button" class="btn" id="btn-rehacer-confirm" style="background:#DC2626;color:#FFFFFF;border-color:#DC2626">Enviar urgente</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Ítem libre / fuera de carta (solo Local) -->
   <div class="modal-backdrop" id="modal-item-libre" hidden>
     <div class="modal" style="max-width:410px">
@@ -800,6 +820,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=142"></script>
+  <script src="/app.js?v=143"></script>
 </body>
 </html>

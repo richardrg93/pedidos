@@ -379,6 +379,21 @@ h1, h2, h3, .kpi-val, .money { font-family: "Space Grotesk", "Nunito", sans-seri
 .comanda-card.en_cocina .comanda-head { background: #2496A7; }
 .comanda-card.listo .comanda-head { background: #0F766E; }
 .comanda-card.entregado .comanda-head { background: #475569; }
+.comanda-card.urgente .comanda-head { background: #DC2626 !important; }
+.comanda-card.urgente { box-shadow: 0 4px 18px rgba(220, 38, 38, 0.28), inset 0 4px 0 #991B1B !important; }
+.btn-rehacer {
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid #FCA5A5;
+  background: #FEF2F2;
+  color: #B91C1C;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.btn-rehacer:active { background: #FEE2E2; }
 .comanda-head .pill { background: rgba(255, 255, 255, 0.24) !important; color: #FFFFFF !important; }
 .com-group.pendiente > .com-group-head { background: #FEF3C7; color: #92400E; }
 .com-group.en_cocina > .com-group-head { background: rgba(36, 150, 167, 0.14); color: #0E5E6A; }
