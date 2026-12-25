@@ -1571,7 +1571,7 @@
       stockEl.innerHTML = `<div class="empty-state">${stockFilter === "agotados" ? "No hay productos agotados ✓" : stockFilter === "limitados" ? "No hay productos con stock limitado." : "No hay productos activos."}</div>`;
       return;
     }
-    stockEl.innerHTML = `<div class="stock-list">${list.map((p) => {
+    const renderStockRow = (p) => {
       const isLim = p.stock_ilimitado === false;
       const stk = Number(p.stock || 0);
       const isOut = isLim && stk <= 0;
@@ -1594,7 +1594,30 @@
           </div>` : ""}
         </div>
       </div>`;
-    }).join("")}</div>`;
+    };
+    const topCats = getTopCats();
+    const catRank = (c) => {
+      const n = (c.nombre || "").toLowerCase();
+      if (n.includes("pizza")) return 1;
+      if (n.includes("bebida")) return 2;
+      return 0;
+    };
+    const orderedTops = topCats.slice().sort((a, b) => catRank(a) - catRank(b));
+    const blocks = [];
+    orderedTops.forEach((c) => {
+      const subIds = new Set([c.id, ...getSubCats(c.id).map((s) => s.id)]);
+      const cItems = list.filter((p) => subIds.has(p.categoria_id));
+      if (!cItems.length) return;
+      const outCnt = cItems.filter(isStockOut).length;
+      const openByDefault = outCnt > 0 || stockFilter !== "todos";
+      blocks.push(`<details class="grp-block" ${openByDefault ? "open" : ""}>
+        <summary class="grp-head">
+          <span class="grp-head-left"><span>${esc(c.nombre)}</span><span class="pill">${cItems.length}</span>${outCnt ? `<span class="pill" style="background:#DC2626 !important;color:#FFFFFF !important">${outCnt} agot.</span>` : ""}</span>
+        </summary>
+        <div class="stock-list" style="padding:10px">${cItems.map(renderStockRow).join("")}</div>
+      </details>`);
+    });
+    stockEl.innerHTML = `<div class="carta-cats-spaced">${blocks.join("")}</div>`;
   };
 
   const renderCarta = () => {
