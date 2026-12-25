@@ -2227,6 +2227,22 @@
     document.getElementById("sidebar").classList.remove("open");
     document.getElementById("sidebar-scrim").classList.remove("open");
     closeMoreMenu();
+    if (v === "carta" && !IS_GUEST_MODE && currentRole === "mesero") {
+      document.getElementById("carta-panel-prods").hidden = true;
+      document.getElementById("carta-panel-cats").hidden = true;
+      const sp = document.getElementById("carta-panel-stock");
+      if (sp) sp.hidden = false;
+      renderStockPanel();
+      document.getElementById("topbar-title").textContent = "Stock";
+      document.getElementById("topbar-sub").textContent = "Control rápido de disponibilidad";
+    } else if (v === "carta" && !IS_GUEST_MODE) {
+      const actTab = document.querySelector("#carta-tabs .com-tab.active")?.dataset.cartaTab || "productos";
+      document.getElementById("carta-panel-prods").hidden = actTab !== "productos";
+      document.getElementById("carta-panel-cats").hidden = actTab !== "categorias";
+      const sp = document.getElementById("carta-panel-stock");
+      if (sp) sp.hidden = actTab !== "stock";
+    }
+    if (v !== "carta") document.querySelectorAll("[data-open-stock]").forEach((b) => b.classList.remove("active"));
     if (v === "inicio") renderInicio();
     if (!fromPop && document.getElementById("cart-card")?.classList.contains("mobile-open")) {
       document.getElementById("cart-card").classList.remove("mobile-open");
@@ -3054,6 +3070,13 @@
 
     const iniGo = e.target.closest("[data-ini-go]");
     if (iniGo) { goView(iniGo.dataset.iniGo); return; }
+
+    const openStockBtn = e.target.closest("[data-open-stock]");
+    if (openStockBtn) {
+      goView("carta");
+      document.querySelectorAll("[data-open-stock]").forEach((b) => b.classList.add("active"));
+      return;
+    }
 
     const navBtn = e.target.closest("[data-view]");
     if (navBtn) { goView(navBtn.dataset.view); return; }
