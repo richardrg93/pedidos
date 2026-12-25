@@ -3806,30 +3806,69 @@
     const openC = getOpenCaja();
     if (!openC) return;
     const turnoPeds = state.pedidos.filter((p) => p.estado !== "cancelado" && (p.caja_id === openC.id || (!p.caja_id && p.created_at >= openC.abierta_at)));
+    const sinEntregar = turnoPeds.filter((p) => {
+      const pItems = state.items.filter((i) => i.pedido_id === p.id);
+      const hasPend = pItems.some((i) => (i.estado_cocina || "pendiente") === "pendiente" || i.estado_cocina === "en_cocina");
+      return hasPend || p.estado !== "entregado";
+    });
+    if (sinEntregar.length > 0) {
+      const nums = sinEntregar.map((p) => `#${p.numero}`).join(", ");
+      toast(`No podés cerrar caja: hay ${sinEntregar.length} pedido(s) sin entregar (${nums}).`);
+      goView("cuentas");
+      return;
+    }
     const totalVendido = turnoPeds.reduce((s, p) => s + Number(p.total || 0), 0);
     const totalCobrado = turnoPeds.filter((p) => p.pagado).reduce((s, p) => s + Number(p.total || 0), 0);
-    const pendCount = turnoPeds.filter((p) => !p.pagado).length;
-    const pendWarn = pendCount > 0 ? ` Quedan ${pendCount} pedido(s) sin cobrar (${fmtARS(totalVendido - totalCobrado)}) que siguen visibles en Cuentas y podés pasarlos a la próxima caja.` : "";
-    openConfirm(
-      `Cerrar caja ${fmtDmy(openC.fecha_caja)}`,
-      `Se cerrará el turno abierto a las ${fmtTime(openC.abierta_at)} hs con ${turnoPeds.length} pedido(s). Total vendido: ${fmtARS(totalVendido)} (cobrado: ${fmtARS(totalCobrado)}).${pendWarn}`,
-      async () => {
-        const closedAt = new Date().toISOString();
-        if (sbClient && sbUser && isUuid(openC.id)) {
-          const { error } = await sbClient.from("cajas").update({
-            estado: "cerrada", cerrada_at: closedAt,
-            total_vendido: totalVendido, total_cobrado: totalCobrado, cant_pedidos: turnoPeds.length,
-          }).eq("id", openC.id);
-          if (error) { toast(`Error al cerrar caja: ${error.message}`); return; }
+    const sinCobrar = turnoPeds.filter((p) => !p.pagado);
+    const deudaTotal = totalVendido - totalCobrado;
+
+    const doCloseCaja = async (markDebts) => {
+      const closedAt = new Date().toISOString();
+      if (markDebts && sinCobrar.length > 0) {
+        for (const p of sinCobrar) {
+          const curNota = String(p.nota || "").trim();
+          if (/\[deuda/i.test(curNota)) continue;
+          const nextNota = curNota ? `${curNota} · [Deuda — debe]` : "[Deuda — debe]";
+          if (sbClient && sbUser && isUuid(p.id)) {
+            await sbClient.from("pedidos").update({ nota: nextNota }).eq("id", p.id);
+          }
+          p.nota = nextNota;
         }
-        Object.assign(openC, {
+      }
+      if (sbClient && sbUser && isUuid(openC.id)) {
+        const { error } = await sbClient.from("cajas").update({
           estado: "cerrada", cerrada_at: closedAt,
           total_vendido: totalVendido, total_cobrado: totalCobrado, cant_pedidos: turnoPeds.length,
-        });
-        saveLocal();
-        renderAll();
-        toast(`Caja ${fmtDmy(openC.fecha_caja)} cerrada ✓`);
-      },
+        }).eq("id", openC.id);
+        if (error) { toast(`Error al cerrar caja: ${error.message}`); return; }
+      }
+      Object.assign(openC, {
+        estado: "cerrada", cerrada_at: closedAt,
+        total_vendido: totalVendido, total_cobrado: totalCobrado, cant_pedidos: turnoPeds.length,
+      });
+      saveLocal();
+      renderAll();
+      toast(markDebts && sinCobrar.length
+        ? `Caja cerrada · ${sinCobrar.length} pedido(s) pasados a deudas`
+        : `Caja ${fmtDmy(openC.fecha_caja)} cerrada ✓`);
+    };
+
+    if (sinCobrar.length > 0) {
+      const nums = sinCobrar.map((p) => `#${p.numero}${p.cliente ? ` ${p.cliente}` : ""}`).join(", ");
+      openConfirm(
+        "⚠️ Hay pedidos sin cobrar",
+        `¿Estás seguro? Quedan ${sinCobrar.length} pedido(s) sin cobrar (${fmtARS(deudaTotal)}): ${nums}. ¿Deseás pasarlos a deudas (que deben) y cerrar la caja igual? Seguirán visibles en Cuentas → Sin cobrar.`,
+        () => doCloseCaja(true),
+        "Pasar a deudas y cerrar",
+        true
+      );
+      return;
+    }
+
+    openConfirm(
+      `Cerrar caja ${fmtDmy(openC.fecha_caja)}`,
+      `Se cerrará el turno abierto a las ${fmtTime(openC.abierta_at)} hs con ${turnoPeds.length} pedido(s). Total vendido: ${fmtARS(totalVendido)} (cobrado: ${fmtARS(totalCobrado)}).`,
+      () => doCloseCaja(false),
       "Confirmar cierre",
       false
     );
