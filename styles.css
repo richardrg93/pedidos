@@ -2015,7 +2015,14 @@ body[data-role="cliente"] .py-tab {
 body[data-role="cliente"] .py-tab.active {
   color: #111827;
   font-weight: 800;
-  border-bottom-color: #E86A17;
+  border-bottom-color: #111827;
+}
+
+body[data-role="cliente"] .dish-card.py-row::before,
+body[data-role="cliente"] .dish-card.py-grid::before,
+body[data-role="cliente"] .dish-card.py-compact::before {
+  content: none !important;
+  display: none !important;
 }
 
 body[data-role="cliente"] .menu-grid.py-list {
@@ -2050,7 +2057,10 @@ body[data-role="cliente"] .dish-card.py-row {
   text-align: left;
 }
 body[data-role="cliente"] .dish-card.py-row:last-child { border-bottom: 0; }
-body[data-role="cliente"] .dish-card.py-row.in-cart { background: #FFF7F2; }
+body[data-role="cliente"] .dish-card.py-row.in-cart {
+  background: #F8FAFC;
+  box-shadow: none !important;
+}
 body[data-role="cliente"] .py-row-info {
   flex: 1;
   min-width: 0;
@@ -2095,8 +2105,8 @@ body[data-role="cliente"] .dish-card.py-grid {
   text-align: left;
 }
 body[data-role="cliente"] .dish-card.py-grid.in-cart {
-  border-color: #E86A17;
-  box-shadow: 0 0 0 2px rgba(232, 106, 23, 0.14);
+  border-color: #111827;
+  box-shadow: 0 0 0 1.5px #111827 !important;
 }
 body[data-role="cliente"] .py-grid-media {
   position: relative;
@@ -2129,7 +2139,10 @@ body[data-role="cliente"] .dish-card.py-compact {
   text-align: left;
 }
 body[data-role="cliente"] .dish-card.py-compact:last-child { border-bottom: 0; }
-body[data-role="cliente"] .dish-card.py-compact.in-cart { background: #FFF7F2; }
+body[data-role="cliente"] .dish-card.py-compact.in-cart {
+  background: #F8FAFC;
+  box-shadow: none !important;
+}
 body[data-role="cliente"] .py-compact-info {
   flex: 1;
   min-width: 0;
@@ -2187,9 +2200,9 @@ body[data-role="cliente"] .py-fab-qty {
   height: 32px;
   padding: 0 8px;
   border-radius: 999px;
-  background: #E86A17;
+  background: #111827;
   color: #FFFFFF;
-  box-shadow: 0 2px 8px rgba(232, 106, 23, 0.35);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
   display: inline-flex;
   align-items: center;
   gap: 6px;
