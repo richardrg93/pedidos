@@ -248,13 +248,13 @@
 
         <!-- VISTA 2: COMANDAS DIGITALES -->
         <section class="view" id="view-comandas" hidden>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-            <div class="kitchen-alert" id="kitchen-alert" hidden style="flex:1"></div>
-            <button type="button" class="btn btn-sm" id="btn-kitchen-sound">🔕 Activar sonido</button>
-          </div>
-          <div class="com-tabs" id="com-estado-chips">
-            <button type="button" class="com-tab active" data-com-filter="pendiente"><span>Pendientes</span><span class="tab-cnt warn" id="cnt-pendiente">0</span></button>
-            <button type="button" class="com-tab" data-com-filter="en_cocina"><span>Preparación</span><span class="tab-cnt info" id="cnt-en_cocina">0</span></button>
+          <div class="kitchen-alert" id="kitchen-alert" hidden style="width:100%;margin-bottom:10px"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <div class="com-tabs" id="com-estado-chips" style="margin:0">
+              <button type="button" class="com-tab active" data-com-filter="pendiente"><span>Pendientes</span><span class="tab-cnt warn" id="cnt-pendiente">0</span></button>
+              <button type="button" class="com-tab" data-com-filter="en_cocina"><span>Preparación</span><span class="tab-cnt info" id="cnt-en_cocina">0</span></button>
+            </div>
+            <button type="button" class="btn btn-sm" id="btn-kitchen-sound" style="flex-shrink:0">🔕 Sonido</button>
           </div>
           <div id="comandas-grid"></div>
         </section>
@@ -822,6 +822,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=148"></script>
+  <script src="/app.js?v=149"></script>
 </body>
 </html>
