@@ -683,7 +683,7 @@
         else if (sts.some((s) => s === "listo")) estado = "listo";
         return { ...g, estado };
       })
-      .sort((a, b) => String(b.pedido.created_at || "").localeCompare(String(a.pedido.created_at || "")) || b.tanda - a.tanda);
+      .sort((a, b) => String(a.pedido.created_at || "").localeCompare(String(b.pedido.created_at || "")) || a.tanda - b.tanda);
   };
 
   // Build digital comanda / ticket text with live tracking link for client WhatsApp
@@ -1032,13 +1032,16 @@
             ? `<button type="button" class="btn btn-ok btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="listo">Listo ✓</button>`
             : "";
       const elapsedTxt = fmtElapsed(p.created_at) || ESTADO_LBL[t.estado] || t.estado;
+      const minsElapsed = p.created_at ? Math.floor((Date.now() - new Date(p.created_at).getTime()) / 60000) : 0;
+      const isLate = (t.estado === "pendiente" || t.estado === "en_cocina") && minsElapsed >= 25;
+      const lateStyle = isLate ? ` style="background:#DC2626 !important;color:#FFFFFF !important"` : "";
       return `<div class="comanda-card ${esc(t.estado)}">
         <div class="comanda-head">
           <div>
             <div class="comanda-num">#${p.numero}${t.tanda > 1 ? ` · Tanda ${t.tanda}` : ""} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Pedido")}</div>
             <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}${t.tanda > 1 ? " · Agregado" : ""}</div>
           </div>
-          <span class="pill ${ESTADO_PILL[t.estado] || "neutral"}">${elapsedTxt}</span>
+          <span class="pill ${ESTADO_PILL[t.estado] || "neutral"}"${lateStyle}>${isLate ? `⏰ ${elapsedTxt}` : elapsedTxt}</span>
         </div>
         ${getHoraBannerHtml(p, t.estado === "listo" || t.estado === "entregado")}
         ${dirBannerHtml(p)}
