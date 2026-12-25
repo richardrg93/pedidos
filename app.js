@@ -274,7 +274,7 @@
     draftReady = true;
   };
   let activeCatFilter = "";
-  let comEstadoFilter = "activos";
+  let comEstadoFilter = "pendiente";
   let ctaEstadoFilter = "todas";
   const expandedCuentas = new Set();
   let currentRole = localStorage.getItem(ROLE_KEY) || "encargado";

@@ -253,8 +253,8 @@
             <button type="button" class="btn btn-sm" id="btn-kitchen-sound">🔕 Activar sonido</button>
           </div>
           <div class="com-tabs" id="com-estado-chips">
-            <button type="button" class="com-tab active" data-com-filter="activos"><span>Por hacer</span><span class="tab-cnt warn" id="cnt-activos">0</span></button>
-            <button type="button" class="com-tab" data-com-filter="listo"><span>Listos</span><span class="tab-cnt ok" id="cnt-listo">0</span></button>
+            <button type="button" class="com-tab active" data-com-filter="pendiente"><span>Pendientes</span><span class="tab-cnt warn" id="cnt-pendiente">0</span></button>
+            <button type="button" class="com-tab" data-com-filter="en_cocina"><span>Preparación</span><span class="tab-cnt info" id="cnt-en_cocina">0</span></button>
           </div>
           <div id="comandas-grid"></div>
         </section>
@@ -800,6 +800,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=137"></script>
+  <script src="/app.js?v=138"></script>
 </body>
 </html>
