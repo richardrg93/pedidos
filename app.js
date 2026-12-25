@@ -3869,9 +3869,20 @@
       return hasPend || p.estado !== "entregado";
     });
     if (sinEntregar.length > 0) {
-      const nums = sinEntregar.map((p) => `#${p.numero}`).join(", ");
-      toast(`No podés cerrar caja: hay ${sinEntregar.length} pedido(s) sin entregar (${nums}).`);
-      goView("cuentas");
+      const nums = sinEntregar.map((p) => {
+        const pItems = state.items.filter((i) => i.pedido_id === p.id);
+        const est = getPedidoProgressEst(pItems);
+        const estLbl = est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "Preparación" : "Sin entregar";
+        return `• #${p.numero}${p.cliente ? ` ${p.cliente}` : ""} (${estLbl})`;
+      }).join("\n");
+      const label = sinEntregar.length === 1 ? "1 pedido sin entregar" : `${sinEntregar.length} pedidos sin entregar`;
+      openConfirm(
+        "🔒 No podés cerrar caja",
+        `${label}:\n\n${nums}\n\nEntregalos o marcalos como retirados primero.`,
+        () => goView("cuentas"),
+        "Ir a Cuentas",
+        false
+      );
       return;
     }
     const totalVendido = turnoPeds.reduce((s, p) => s + Number(p.total || 0), 0);
