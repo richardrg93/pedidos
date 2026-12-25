@@ -842,23 +842,15 @@
     const otherTopCats = topCats.filter((c) => !isBebidaTopCat(c) && !isPostreTopCat(c));
     const chipsEl = document.getElementById("pos-cat-chips");
     if (IS_GUEST_MODE) {
-      const tileImgFor = (nombre) => {
-        const n = (nombre || "").toLowerCase();
-        if (n.includes("infusion")) return "/img/cat-infusiones.jpg";
-        if (n.includes("pizza")) return "/img/cat-pizzas.webp";
-        if (n.includes("milanesa")) return "/img/cat-milanesas.webp";
-        if (n.includes("hamburg")) return "/img/cat-hamburguesas.webp";
-        if (n.includes("papa")) return "/img/cat-papas.jpg";
-        if (n.includes("empanada")) return "/img/cat-empanadas.webp";
-        if (n.includes("helado") || n.includes("postre")) return "/img/helado-kilo.jpg";
-        return "";
-      };
+      if (activeCatFilter !== "__comidas__" && activeCatFilter !== "__postres__" && activeCatFilter !== "__bebidas__") {
+        activeCatFilter = "__comidas__";
+      }
       const mkTile = (val, label, img) =>
         `<button type="button" class="pos-cat-tile ${img ? "" : "no-img"} ${activeCatFilter === val ? "active" : ""}" data-cat-pick="${esc(val)}">${img ? `<img src="${esc(img)}" alt="${esc(label)}" loading="lazy" />` : ""}<span>${esc(label)}</span></button>`;
       chipsEl.className = "pos-cat-tiles";
-      let tilesHtml = mkTile("", "Todas", "");
-      otherTopCats.forEach((c) => { tilesHtml += mkTile(c.id, c.nombre, tileImgFor(c.nombre)); });
-      if (postreTopCats.length) tilesHtml += mkTile("__postres__", "Postres y Helados", "/img/helado-kilo.jpg");
+      let tilesHtml = "";
+      if (otherTopCats.length) tilesHtml += mkTile("__comidas__", "Comidas", "/img/cat-pizzas.webp");
+      if (postreTopCats.length) tilesHtml += mkTile("__postres__", "Helados y Postres", "/img/helado-kilo.jpg");
       if (drinkTopCats.length) tilesHtml += mkTile("__bebidas__", "Bebidas", "/img/cat-bebidas.jpg");
       chipsEl.innerHTML = tilesHtml;
     } else {
@@ -871,9 +863,10 @@
     }
 
     const activeIds = (() => {
+      if (IS_GUEST_MODE && q) return null;
       if (!activeCatFilter) return null;
-      if (activeCatFilter === "__bebidas__" || activeCatFilter === "__postres__") {
-        const group = activeCatFilter === "__bebidas__" ? drinkTopCats : postreTopCats;
+      if (activeCatFilter === "__comidas__" || activeCatFilter === "__bebidas__" || activeCatFilter === "__postres__") {
+        const group = activeCatFilter === "__bebidas__" ? drinkTopCats : activeCatFilter === "__postres__" ? postreTopCats : otherTopCats;
         const ids = new Set();
         group.forEach((dc) => {
           ids.add(dc.id);
@@ -988,12 +981,14 @@
         ? drinkTopCats
         : activeCatFilter === "__postres__"
           ? postreTopCats
-          : activeCatFilter
-            ? topCats.filter((c) => c.id === activeCatFilter)
-            : topCats;
+          : activeCatFilter === "__comidas__"
+            ? otherTopCats
+            : activeCatFilter
+              ? topCats.filter((c) => c.id === activeCatFilter)
+              : topCats;
       let anchorHtml = "";
-      if (IS_GUEST_MODE && (activeCatFilter === "__bebidas__" || activeCatFilter === "__postres__")) {
-        const group = activeCatFilter === "__bebidas__" ? drinkTopCats : postreTopCats;
+      if (IS_GUEST_MODE && (activeCatFilter === "__comidas__" || activeCatFilter === "__bebidas__" || activeCatFilter === "__postres__")) {
+        const group = activeCatFilter === "__bebidas__" ? drinkTopCats : activeCatFilter === "__postres__" ? postreTopCats : otherTopCats;
         const anchors = [];
         group.forEach((dc) => {
           const subs = getSubCats(dc.id).filter((s) => list.some((p) => p.categoria_id === s.id));
@@ -3195,9 +3190,25 @@
     if (iniCat) {
       const kw = iniCat.dataset.iniCat.toLowerCase();
       const match = getTopCats().find((c) => c.nombre.toLowerCase().includes(kw));
-      activeCatFilter = match ? match.id : "";
+      if (IS_GUEST_MODE) {
+        if (match) {
+          const mn = (match.nombre || "").toLowerCase();
+          if (mn.includes("postre") || mn.includes("helado")) activeCatFilter = "__postres__";
+          else if (mn.includes("bebida") || match.destino === "barra") activeCatFilter = "__bebidas__";
+          else activeCatFilter = "__comidas__";
+        } else {
+          activeCatFilter = kw.includes("helado") || kw.includes("postre") ? "__postres__" : kw.includes("bebida") || kw.includes("infusion") ? "__bebidas__" : "__comidas__";
+        }
+      } else {
+        activeCatFilter = match ? match.id : "";
+      }
       renderPos();
       goView("pos");
+      if (IS_GUEST_MODE && match) {
+        setTimeout(() => {
+          document.getElementById(`sec-${match.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      }
       return;
     }
     const scrollSec = e.target.closest("[data-scroll-sec]");
