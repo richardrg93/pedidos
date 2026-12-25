@@ -697,7 +697,7 @@
     return `${window.location.origin}/?seguir=${encodeURIComponent(p.id)}&t=${encodeURIComponent(p.client_token)}`;
   };
   const buildComandaText = (p) => {
-    const items = state.items.filter((i) => i.pedido_id === p.id);
+    const items = state.items.filter((i) => i.pedido_id === p.id && !/\[URGENTE|REHACER\]/i.test(i.nota || ""));
     const tipoLbl = p.tipo === "mesa" ? "MESA" : p.tipo === "envio" ? "ENVÍO" : "RETIRO";
     const followUrl = buildFollowUrl(p);
     const lines = [
@@ -1222,7 +1222,7 @@
 
   // Helper: renderizar ítems agrupados por tanda (si hay 2+ tandas, cada una tiene su propia línea de pasos)
   const buildAccountBodyHtml = (items, { isGuest = false, pedId = "", tipo = "retiro", pedEstado = "" } = {}) => {
-    const all = items || [];
+    const all = isGuest ? (items || []).filter((i) => !/\[URGENTE|REHACER\]/i.test(i.nota || "")) : (items || []);
     const tandas = [...new Set(all.map((i) => Number(i.tanda || 1)))].sort((a, b) => a - b);
     const renderLine = (it) => {
       const isRehacer = /\[URGENTE|REHACER\]/i.test(it.nota || "");
