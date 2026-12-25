@@ -2169,7 +2169,7 @@
       const txt = [s1, s2].filter(Boolean).join(" y ") || "Cerrado";
       return `<div><strong>${lbl}:</strong> ${esc(txt)}</div>`;
     };
-    const logoSvg = `<svg viewBox="0 0 640 220" fill="none" role="img" aria-label="Arte-Sano Bodegón Beer & Co"><path d="M22 68 V22 H188" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><path d="M452 22 H618 V192" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><path d="M22 142 V192 H346" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><text x="320" y="122" text-anchor="middle" fill="currentColor" font-family="'Playfair Display', Georgia, serif" font-size="108" font-weight="500" letter-spacing="1">Arte-Sano</text><text x="320" y="164" text-anchor="middle" fill="currentColor" font-family="'Space Grotesk', Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="7">BODEGÓN</text><text x="486" y="199" text-anchor="middle" fill="currentColor" font-family="'Space Grotesk', Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="4">BEER &amp; CO</text></svg>`;
+    const logoSvg = `<svg viewBox="0 0 640 220" fill="none" role="img" aria-label="Arte-Sano Bodegón"><path d="M22 68 V22 H188" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><path d="M452 22 H618 V192" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><path d="M22 142 V192 H346" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><text x="320" y="132" text-anchor="middle" fill="currentColor" font-family="'Playfair Display', Georgia, serif" font-size="112" font-weight="500" letter-spacing="1">Arte-Sano</text><text x="486" y="199" text-anchor="middle" fill="currentColor" font-family="'Space Grotesk', Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="5">BODEGÓN</text></svg>`;
 
     const dailyHtml = daily
       ? `<section>
@@ -2336,7 +2336,7 @@
 
   // Navigation
   const TITLES = {
-    inicio: ["Inicio", "Bodegón · Beer & Co"],
+    inicio: ["Inicio", "Bodegón · Castilla"],
     pos: [IS_GUEST_MODE ? "Hacer pedido" : "Nuevo pedido", IS_GUEST_MODE ? "Elegí tus platos y enviá el pedido" : "Elegí platos, mirá el total y pasá la comanda digital"],
     comandas: ["Cocina", "Solo comida pendiente de preparar, por tanda"],
     cuentas: ["Cuentas", "Todo lo consumido (comida + bebidas) listo para cobrar"],
