@@ -1440,7 +1440,13 @@
         if (!p.pagado) {
           quickBtns.push(`<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>`);
         }
-        return `<div class="comanda-card cta-collapsible ${isOpen ? "" : "is-collapsed"} ${paidWait ? "pendiente" : p.pagado ? "entregado" : (barEst || "en_cocina")}">
+        const progEst = getPedidoProgressEst(items);
+        const cardCls = p.estado === "entregado" && p.pagado
+          ? "entregado"
+          : paidWait
+            ? "pendiente"
+            : (p.estado === "enviando" ? "en_cocina" : (progEst || "en_cocina"));
+        return `<div class="comanda-card cta-collapsible ${isOpen ? "" : "is-collapsed"} ${cardCls}">
           <div class="comanda-head" data-toggle-cta="${esc(p.id)}" role="button" tabindex="0" aria-expanded="${isOpen ? "true" : "false"}">
             <div style="min-width:0;flex:1">
               <div class="comanda-num">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")}</div>
@@ -1468,7 +1474,7 @@
           <div class="comanda-actions">
             ${barActionBtn}
             ${envioBtn}
-            ${canEditFull ? `<button type="button" class="act-btn" data-edit-ped="${esc(p.id)}" title="Editar pedido pendiente">✎</button>` : ""}
+            ${canEditFull ? `<button type="button" class="btn btn-sm" data-edit-ped="${esc(p.id)}">✎ Editar</button>` : ""}
             ${!p.pagado && p.tipo !== "mesa" ? `<button type="button" class="btn btn-sm" data-edit-hora="${esc(p.id)}">✎ Hora</button>` : ""}
             ${!p.pagado && !canEditFull ? `<button type="button" class="btn btn-sm" data-add-to-ped="${esc(p.id)}">+ Agregar</button>` : ""}
             ${!p.pagado ? `<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>` : ""}
