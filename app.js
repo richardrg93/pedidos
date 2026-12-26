@@ -1124,14 +1124,27 @@
       const cn = (catObj?.nombre || "").toLowerCase();
       const isTirada = cn.includes("tirada");
       const isLatas = cn.includes("lata");
+      const isMila = cn.includes("milanesa");
       const isBrandBeb = /cerveza|coca|seven|agua|jugo/.test(cn) && !isTirada && !cn.includes("sin alcohol");
-      if (!isTirada && !isLatas && !isBrandBeb) return { groups: [], singles: prodsArr };
+      if (!isTirada && !isLatas && !isMila && !isBrandBeb) return { groups: [], singles: prodsArr };
       const buckets = new Map();
       const pushTo = (key, title, varLbl, p) => {
         if (!buckets.has(key)) buckets.set(key, { key, title, items: [] });
         buckets.get(key).items.push({ prod: p, varLbl });
       };
-      if (isTirada) {
+      if (isMila) {
+        prodsArr.forEach((p) => {
+          const n = String(p.nombre || "").trim();
+          const mm = /^(.*?)\s*\((carne|pollo)\)\s*$/i.exec(n);
+          if (mm) {
+            const base = mm[1].trim();
+            const tipo = mm[2].charAt(0).toUpperCase() + mm[2].slice(1).toLowerCase();
+            pushTo(`mila_${base.toLowerCase()}_${catObj.id}`, base, tipo, p);
+          } else {
+            pushTo(`single_${p.id}`, n, n, p);
+          }
+        });
+      } else if (isTirada) {
         prodsArr.forEach((p) => {
           const n = String(p.nombre || "");
           if (/pinta/i.test(n)) pushTo(`tirada_pinta_${catObj.id}`, "Pinta", n.replace(/\s*\(pinta\)/i, "").trim(), p);
@@ -3758,7 +3771,25 @@
         const sizeMatch = SIZE_RE.exec(varLbl);
         const sizeTxt = sizeMatch ? sizeMatch[1].replace(/\s+/g, " ") : "";
         const cleanLbl = sizeMatch ? (varLbl.replace(SIZE_RE, "").replace(/\s{2,}/g, " ").trim() || "Común") : varLbl;
-        const prTxt = !showPr ? "" : (hasP ? `<strong class="money vp-opt-price">${fmtARS(prod.precio)}</strong>` : `<span class="dish-no-price">No disponible</span>`);
+        const mSizes = [
+          Number(prod.precio_p1 || 0) > 0 ? `1p ${fmtARS(prod.precio_p1)}` : "",
+          Number(prod.precio_p2 || 0) > 0 ? `2p ${fmtARS(prod.precio_p2)}` : "",
+          Number(prod.precio_p4 || 0) > 0 ? `4p ${fmtARS(prod.precio_p4)}` : "",
+        ].filter(Boolean);
+        const prTxt = !showPr
+          ? ""
+          : mSizes.length
+            ? `<div class="py-sizes-row" style="margin-top:4px">${mSizes.map((s) => `<span class="py-size-pill">${esc(s)}</span>`).join("")}</div>`
+            : (hasP ? `<strong class="money vp-opt-price">${fmtARS(prod.precio)}</strong>` : `<span class="dish-no-price">No disponible</span>`);
+        if (mSizes.length) {
+          return `<button type="button" class="vp-opt-row" data-vp-pick="${esc(prod.id)}" ${canAdd ? "" : "disabled"} style="flex-direction:column;align-items:stretch;gap:4px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <span class="vp-opt-name">${esc(cleanLbl)}</span>
+              ${canAdd ? `<span class="vp-opt-add" aria-hidden="true">+</span>` : ""}
+            </div>
+            ${prTxt}
+          </button>`;
+        }
         return `<button type="button" class="vp-opt-row" data-vp-pick="${esc(prod.id)}" ${canAdd ? "" : "disabled"}>
           <div class="vp-opt-left">
             <span class="vp-opt-name">${esc(cleanLbl)}</span>
