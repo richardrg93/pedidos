@@ -447,8 +447,12 @@
               <div id="qr-card-preview" style="background:#FFFFFF;border:2px solid #111827;border-radius:16px;padding:16px 20px;text-align:center;max-width:260px;width:100%">
                 <div style="font-family:'Playfair Display',Georgia,serif;font-size:1.45rem;font-weight:700;color:#111827;line-height:1.1">Arte-Sano</div>
                 <div style="font-size:0.82rem;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#E86A17;margin:3px 0 12px">Carta</div>
-                <img id="qr-carta-img" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&format=png&margin=4&data=https%3A%2F%2Fpedidos-navy-three.vercel.app%2F" alt="QR Arte-Sano Carta" crossorigin="anonymous" style="width:190px;height:190px;display:block;margin:0 auto" />
-                <div style="font-size:0.72rem;color:#6B7280;margin-top:10px;word-break:break-all">pedidos-navy-three.vercel.app</div>
+                <img id="qr-carta-img" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&format=png&margin=4&data=https%3A%2F%2Fartesano-pedidos-rust.vercel.app%2F" alt="QR Arte-Sano Carta" crossorigin="anonymous" style="width:190px;height:190px;display:block;margin:0 auto" />
+                <div id="qr-carta-url-lbl" style="font-size:0.72rem;color:#6B7280;margin-top:10px;word-break:break-all">artesano-pedidos-rust.vercel.app</div>
+              </div>
+              <div style="display:flex;gap:8px;width:100%;max-width:340px">
+                <input type="url" id="qr-carta-url-inp" class="input" value="https://artesano-pedidos-rust.vercel.app/" placeholder="https://..." style="flex:1;min-width:0;font-size:0.84rem" />
+                <button type="button" class="btn btn-primary btn-sm" id="btn-qr-apply" style="flex-shrink:0">Aplicar</button>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
                 <button type="button" class="btn btn-primary btn-sm" id="btn-qr-download">Descargar PNG</button>
@@ -930,6 +934,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=187"></script>
+  <script src="/app.js?v=188"></script>
 </body>
 </html>

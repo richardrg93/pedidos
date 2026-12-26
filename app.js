@@ -5182,10 +5182,34 @@
   document.getElementById("cfg-btns-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_btns_inicio: e.target.checked }));
   document.getElementById("cfg-ocultar-precios")?.addEventListener("change", (e) => saveLocalCfg({ ocultar_precios: e.target.checked }));
 
-  // QR de la carta (Arte-Sano Carta) — descarga PNG con título + impresión
+  // QR de la carta (Arte-Sano Carta) — enlace editable + descarga PNG + impresión
+  const QR_URL_KEY = "as_qr_url";
+  const DEFAULT_QR_URL = "https://artesano-pedidos-rust.vercel.app/";
+  const getQrUrl = () => {
+    try { return (localStorage.getItem(QR_URL_KEY) || "").trim() || DEFAULT_QR_URL; } catch (_) { return DEFAULT_QR_URL; }
+  };
+  const applyQrUrl = (raw) => {
+    const url = (raw || "").trim() || DEFAULT_QR_URL;
+    const img = document.getElementById("qr-carta-img");
+    const lbl = document.getElementById("qr-carta-url-lbl");
+    const inp = document.getElementById("qr-carta-url-inp");
+    if (img) img.src = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&format=png&margin=4&data=${encodeURIComponent(url)}`;
+    if (lbl) lbl.textContent = url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+    if (inp) inp.value = url;
+    try { localStorage.setItem(QR_URL_KEY, url); } catch (_) {}
+  };
+  applyQrUrl(getQrUrl());
+  document.getElementById("btn-qr-apply")?.addEventListener("click", () => {
+    const val = (document.getElementById("qr-carta-url-inp")?.value || "").trim();
+    if (!val || !/^https?:\/\//i.test(val)) { toast("Ingresá un enlace válido (https://...)."); return; }
+    applyQrUrl(val);
+    toast("Enlace del QR actualizado ✓");
+  });
+
   document.getElementById("btn-qr-download")?.addEventListener("click", () => {
     const img = document.getElementById("qr-carta-img");
     if (!img) return;
+    const qrLabel = getQrUrl().replace(/^https?:\/\//i, "").replace(/\/$/, "");
     const draw = () => {
       const c = document.createElement("canvas");
       c.width = 600;
@@ -5209,7 +5233,7 @@
       ctx.fillText("Escaneá para ver nuestra carta", c.width / 2, 650);
       ctx.fillStyle = "#6B7280";
       ctx.font = "18px Arial, sans-serif";
-      ctx.fillText("pedidos-navy-three.vercel.app", c.width / 2, 690);
+      ctx.fillText(qrLabel, c.width / 2, 690);
       const a = document.createElement("a");
       a.download = "Arte-Sano-Carta-QR.png";
       a.href = c.toDataURL("image/png");
@@ -5225,9 +5249,10 @@
   document.getElementById("btn-qr-print")?.addEventListener("click", () => {
     const img = document.getElementById("qr-carta-img");
     if (!img) return;
+    const qrLabel = getQrUrl().replace(/^https?:\/\//i, "").replace(/\/$/, "");
     const w = window.open("", "_blank", "width=520,height=680");
     if (!w) { toast("Permití ventanas emergentes para imprimir."); return; }
-    w.document.write(`<!doctype html><html><head><title>Arte-Sano Carta QR</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:Arial,sans-serif;background:#fff}.card{border:4px solid #111827;border-radius:20px;padding:28px 36px;text-align:center}.t{font-family:Georgia,serif;font-size:40px;font-weight:700;color:#111827;margin:0}.s{font-size:18px;font-weight:800;letter-spacing:.18em;color:#E86A17;margin:6px 0 20px;text-transform:uppercase}.u{font-size:13px;color:#6B7280;margin-top:14px}</style></head><body><div class="card"><div class="t">Arte-Sano</div><div class="s">Carta</div><img src="${img.src}" width="260" height="260" onload="window.print()" /><div class="u">pedidos-navy-three.vercel.app</div></div></body></html>`);
+    w.document.write(`<!doctype html><html><head><title>Arte-Sano Carta QR</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:Arial,sans-serif;background:#fff}.card{border:4px solid #111827;border-radius:20px;padding:28px 36px;text-align:center}.t{font-family:Georgia,serif;font-size:40px;font-weight:700;color:#111827;margin:0}.s{font-size:18px;font-weight:800;letter-spacing:.18em;color:#E86A17;margin:6px 0 20px;text-transform:uppercase}.u{font-size:13px;color:#6B7280;margin-top:14px}</style></head><body><div class="card"><div class="t">Arte-Sano</div><div class="s">Carta</div><img src="${img.src}" width="260" height="260" onload="window.print()" /><div class="u">${esc(qrLabel)}</div></div></body></html>`);
     w.document.close();
   });
 
