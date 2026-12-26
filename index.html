@@ -7,7 +7,17 @@
   <link rel="icon" type="image/svg+xml" href="/icon.svg?v=78" />
   <link rel="apple-touch-icon" href="/icon.svg?v=78" />
   <link rel="manifest" href="/manifest.json?v=78" />
-  <meta name="theme-color" content="#2496A7" />
+  <meta name="theme-color" content="#E86A17" id="meta-theme-color" />
+  <script>
+    (function(){
+      var p = location.pathname.replace(/\/+$/, "") || "/";
+      var q = new URLSearchParams(location.search);
+      var isStaff = /^\/(admin|login|local)$/i.test(p) || q.get("admin") === "1";
+      window.__IS_GUEST_PRE = !isStaff && (Boolean(q.get("seguir") && q.get("t")) || q.get("cliente") === "1" || p === "/" || p === "/pedir" || /^\/mesa\//i.test(p) || p === "/index.html");
+      var m = document.getElementById("meta-theme-color");
+      if (m) m.setAttribute("content", window.__IS_GUEST_PRE ? "#E86A17" : "#2496A7");
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
@@ -16,6 +26,7 @@
   <link rel="stylesheet" href="/navidad.css?v=4" />
 </head>
 <body>
+  <script>if(window.__IS_GUEST_PRE){document.body.dataset.role="cliente";}</script>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
   <div class="auth-screen" id="auth-screen" hidden>
     <div class="auth-card">
