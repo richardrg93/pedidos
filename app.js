@@ -5650,7 +5650,7 @@
       ? ["inicio", "pos", "micuenta"]
       : currentRole === "encargado"
         ? ["cuentas", "resumen", "carta", "usuarios"]
-        : ["pos", "comandas", "cuentas"];
+        : ["pos", "comandas", "cuentas", "carta"];
     if (savedV && allowedViews.includes(savedV) && document.getElementById(`view-${savedV}`)) initialView = savedV;
   } catch (_) {}
   try { history.replaceState({ synaux: "root", view: initialView }, ""); history.pushState({ synaux: "guard" }, ""); } catch (_) {}
@@ -5662,6 +5662,9 @@
   document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === cartTipo));
   syncCartHoraVisibility();
   goView(initialView, true);
+  if (!IS_GUEST_MODE && currentRole === "mesero" && initialView === "carta") {
+    document.querySelectorAll("[data-open-stock]").forEach((b) => b.classList.add("active"));
+  }
   renderAll();
   document.getElementById("btn-change-mode")?.addEventListener("click", () => {
     document.getElementById("modal-welcome-cliente").hidden = false;
