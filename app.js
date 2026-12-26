@@ -2412,8 +2412,8 @@
     };
 
     const days = [
-      ["lun", "Lun"], ["mar", "Mar"], ["mie", "Mié"], ["jue", "Jue"],
-      ["vie", "Vie"], ["sab", "Sáb"], ["dom", "Dom"],
+      ["1", "Lun"], ["2", "Mar"], ["3", "Mié"], ["4", "Jue"],
+      ["5", "Vie"], ["6", "Sáb"], ["0", "Dom"],
     ];
     const hrs = localCfg.horarios || {};
     const fmtDay = (k, lbl) => {
