@@ -1324,6 +1324,10 @@
       return;
     }
 
+    if (comEstadoFilter === "pendiente" && byEst.pendiente.length === 0 && byEst.en_cocina.length > 0) {
+      comEstadoFilter = "en_cocina";
+      document.querySelectorAll("#com-estado-chips button").forEach((x) => x.classList.toggle("active", x.dataset.comFilter === comEstadoFilter));
+    }
     const filtered = byEst[comEstadoFilter] || [];
     container.innerHTML = filtered.length
       ? `<div class="comandas-grid">${filtered.map(renderCard).join("")}</div>`
