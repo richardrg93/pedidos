@@ -2328,7 +2328,9 @@
     const prodImgFor = (p) => {
       if (p.imagen_url) return p.imagen_url;
       const cat = state.categorias.find((c) => c.id === p.categoria_id);
-      const cname = ((cat?.nombre || "") + " " + (p.nombre || "")).toLowerCase();
+      const catName = (cat?.nombre || "").toLowerCase();
+      if (/plato del d[ií]a/.test(catName)) return "/img/cat-milanesas.webp";
+      const cname = (catName + " " + (p.nombre || "")).toLowerCase();
       if (cname.includes("reyna") || cname.includes("reina")) return "/img/reyna-burguer.jpg";
       if (cname.includes("pizza")) return "/img/cat-pizzas.webp";
       if (cname.includes("milanesa") || cname.includes("arte-nesa") || cname.includes("arte-pollo")) return "/img/cat-milanesas.webp";
@@ -2365,9 +2367,9 @@
               <span class="ini-daily-tag">⭐ ${dailyList.length} opciones hoy</span>
               <div class="ini-daily-name">Elegí tu Plato del día</div>
               <div class="ini-daily-desc">${esc(dailyList.map((x) => x.nombre).join(" · "))}</div>
-              <div class="ini-daily-foot">
+              <div class="ini-daily-foot" style="gap:8px;flex-wrap:wrap">
                 <span class="ini-daily-price money">Desde ${fmtARS(Math.min(...dailyList.map((x) => Number(x.precio || 0))))}</span>
-                <span style="font-size:0.78rem;font-weight:800;color:#FFFFFF">Elegir opción ›</span>
+                <span style="font-size:0.76rem;font-weight:800;color:#FFFFFF;background:rgba(255,255,255,0.16);padding:4px 10px;border-radius:999px;white-space:nowrap">Elegir opción ›</span>
               </div>
             </div>
           </div>
@@ -3391,12 +3393,15 @@
       const opts = pdCat ? state.productos.filter((p) => p.categoria_id === pdCat.id && p.disponible && !isStockOut(p) && Number(p.precio) > 0) : [];
       const body = document.getElementById("plato-dia-opts");
       if (!body || !opts.length) return;
-      body.innerHTML = opts.map((p) => `<button type="button" class="grp-row" data-pd-pick="${esc(p.id)}" style="width:100%;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#FFFFFF;cursor:pointer;text-align:left;justify-content:space-between;align-items:center">
-        <div class="grp-row-main">
-          <div class="grp-row-title"><span>${esc(p.nombre)}</span></div>
-          ${p.descripcion ? `<div style="font-size:0.8rem;color:var(--muted);margin-top:2px">${esc(p.descripcion)}</div>` : ""}
+      body.innerHTML = opts.map((p) => `<button type="button" class="pd-opt-card" data-pd-pick="${esc(p.id)}">
+        <div class="pd-opt-main">
+          <div class="pd-opt-title">${esc(p.nombre)}</div>
+          ${p.descripcion ? `<div class="pd-opt-desc">${esc(p.descripcion)}</div>` : ""}
         </div>
-        <strong class="money" style="font-size:0.95rem;flex-shrink:0">${fmtARS(p.precio)}</strong>
+        <div class="pd-opt-right">
+          <strong class="money pd-opt-price">${fmtARS(p.precio)}</strong>
+          <span class="pd-opt-add" aria-hidden="true">+</span>
+        </div>
       </button>`).join("");
       document.getElementById("modal-plato-dia").hidden = false;
       pushNavState("modal");

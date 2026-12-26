@@ -2235,3 +2235,88 @@ body[data-role="cliente"] .py-closed-pill {
 body[data-role="cliente"] .py-compact-right .py-closed-pill { position: static; }
 body[data-role="cliente"].cliente-browse-only .py-fab-add,
 body[data-role="cliente"].cliente-browse-only .py-fab-qty { display: none !important; }
+
+/* =====================================================================
+   PULIDO INICIO & MODAL PLATO DEL DÍA — v178
+   ===================================================================== */
+.ini-cat-tile span {
+  text-align: center;
+  line-height: 1.15;
+  padding: 6px 6px 7px;
+  font-size: 0.78rem;
+}
+.pd-modal { border-radius: 18px; overflow: hidden; }
+.pd-close-btn {
+  appearance: none;
+  border: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #111827;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pd-opt-card {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
+  background: #FFFFFF;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.pd-opt-card:active {
+  border-color: #111827;
+  background: #F8FAFC;
+}
+.pd-opt-main { flex: 1; min-width: 0; }
+.pd-opt-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.25;
+}
+.pd-opt-desc {
+  font-size: 0.81rem;
+  color: #6B7280;
+  line-height: 1.35;
+  margin-top: 3px;
+}
+.pd-opt-right {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.pd-opt-price {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #111827;
+  white-space: nowrap;
+}
+.pd-opt-add {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #111827;
+  color: #FFFFFF;
+  font-size: 1.05rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
