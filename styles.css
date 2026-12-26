@@ -2371,3 +2371,21 @@ body[data-role="cliente"] .py-filter-bar .beb-anchor-chip.active {
   color: #FFFFFF;
   border-color: #111827;
 }
+
+/* Quitar card dentro de card en Stock — v185 */
+#carta-stock-list .stock-list {
+  padding: 0 !important;
+  gap: 0 !important;
+}
+#carta-stock-list .stock-row {
+  border: 0 !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 12px 14px !important;
+  margin: 0 !important;
+  background: #FFFFFF;
+}
+#carta-stock-list .stock-row:last-child {
+  border-bottom: 0 !important;
+}

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=184" />
+  <link rel="stylesheet" href="/styles.css?v=185" />
   <!-- 🎄 COMPLEMENTO NAVIDEÑO (borrar esta línea y navidad.css después de las fiestas) -->
   <link rel="stylesheet" href="/navidad.css?v=3" />
 </head>
@@ -310,23 +310,17 @@
             <div id="carta-cats-list"></div>
           </div>
 
-          <div class="card" id="carta-panel-stock" hidden>
-            <div class="card-head">
-              <div>
-                <h2>Stock</h2>
-                <span class="card-desc">Solo productos con el ojo activo. Al llegar a 0 se ocultan sin apagar el ojo.</span>
-              </div>
-            </div>
-            <div class="com-tabs" id="stock-filter-tabs" style="padding:10px 14px 0">
+          <div id="carta-panel-stock" hidden>
+            <div class="com-tabs" id="stock-filter-tabs" style="margin-bottom:8px">
               <button type="button" class="com-tab active" data-stock-filter="limitados"><span>Limitados</span></button>
               <button type="button" class="com-tab" data-stock-filter="agotados"><span>Agotados</span></button>
               <button type="button" class="com-tab" data-stock-filter="todos"><span>Todos</span></button>
             </div>
-            <div style="display:flex;justify-content:flex-end;gap:6px;padding:8px 14px 0">
+            <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:10px">
               <button type="button" class="btn btn-ghost btn-sm" data-details-act="expand" data-details-target="carta-stock-list" style="padding:4px 9px;font-size:0.76rem">Expandir todo</button>
               <button type="button" class="btn btn-ghost btn-sm" data-details-act="collapse" data-details-target="carta-stock-list" style="padding:4px 9px;font-size:0.76rem">Colapsar todo</button>
             </div>
-            <div id="carta-stock-list" style="padding:10px 14px 14px"></div>
+            <div id="carta-stock-list" class="carta-cats-spaced"></div>
           </div>
         </section>
 
