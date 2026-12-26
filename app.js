@@ -1115,6 +1115,81 @@
       </button>`;
     };
 
+    let guestVarGroupsMap = new Map();
+    const buildGuestGroupedList = (prodsArr, catObj) => {
+      if (!IS_GUEST_MODE || !prodsArr.length) return { groups: [], singles: prodsArr };
+      const cn = (catObj?.nombre || "").toLowerCase();
+      const isTirada = cn.includes("tirada");
+      const isLatas = cn.includes("lata");
+      if (!isTirada && !isLatas) return { groups: [], singles: prodsArr };
+      const buckets = new Map();
+      const pushTo = (key, title, varLbl, p) => {
+        if (!buckets.has(key)) buckets.set(key, { key, title, items: [] });
+        buckets.get(key).items.push({ prod: p, varLbl });
+      };
+      if (isTirada) {
+        prodsArr.forEach((p) => {
+          const n = String(p.nombre || "");
+          if (/pinta/i.test(n)) pushTo(`tirada_pinta_${catObj.id}`, "Pinta", n.replace(/\s*\(pinta\)/i, "").trim(), p);
+          else if (/litro|1\s*lt/i.test(n)) pushTo(`tirada_litro_${catObj.id}`, "Botella 1 lt", n.replace(/\s*\(botella\s*1\s*lt\)/i, "").trim(), p);
+          else pushTo(`single_${p.id}`, n, n, p);
+        });
+      } else {
+        prodsArr.forEach((p) => {
+          const n = String(p.nombre || "").trim();
+          const m = /^Lata\s+([A-Za-zÁÉÍÓÚáéíóúñÑ0-9]+)(.*)$/i.exec(n);
+          if (m) {
+            const brand = m[1];
+            const rest = m[2].replace(/^\s*[-–·]?\s*/, "").trim() || "Común";
+            pushTo(`lata_${brand.toLowerCase()}_${catObj.id}`, `Lata ${brand}`, rest, p);
+          } else {
+            pushTo(`single_${p.id}`, n, n, p);
+          }
+        });
+      }
+      const groups = [];
+      const singles = [];
+      buckets.forEach((b) => {
+        if (b.items.length >= 2) {
+          guestVarGroupsMap.set(b.key, b);
+          groups.push(b);
+        } else {
+          singles.push(b.items[0].prod);
+        }
+      });
+      return { groups, singles };
+    };
+    const renderGuestGroupCard = (grp) => {
+      const varNames = grp.items.map((x) => x.varLbl).join(" · ");
+      const prices = grp.items.map((x) => Number(x.prod.precio || 0)).filter((v) => v > 0);
+      const minP = prices.length ? Math.min(...prices) : 0;
+      const maxP = prices.length ? Math.max(...prices) : 0;
+      const showPrices = localCfg.ocultar_precios !== true;
+      const priceHtml = !showPrices
+        ? ""
+        : prices.length
+          ? `<span class="py-dish-price money">${minP === maxP ? fmtARS(minP) : `Desde ${fmtARS(minP)}`}</span>`
+          : `<span class="dish-no-price">No disponible</span>`;
+      const inCartSum = grp.items.reduce((s, x) => s + cart.filter((c) => c.producto_id === x.prod.id).reduce((cs, c) => cs + Number(c.cantidad || 0), 0), 0);
+      const badge = inCartSum > 0 ? `<span class="py-var-badge">${inCartSum}</span>` : `<span class="py-var-chev">›</span>`;
+      return `<button type="button" class="dish-card py-compact barra ${inCartSum > 0 ? "in-cart" : ""}" data-open-vargroup="${esc(grp.key)}">
+        <div class="py-compact-info">
+          <div class="py-dish-name">${esc(grp.title)}</div>
+          <div class="dish-desc" style="font-size:0.79rem;color:#6B7280;margin-top:2px">${esc(varNames)}</div>
+        </div>
+        <div class="py-compact-right">
+          ${priceHtml}
+          ${badge}
+        </div>
+      </button>`;
+    };
+    const renderGuestCatItemsHtml = (prodsArr, catObj, cls) => {
+      if (!IS_GUEST_MODE || q) return `<div class="${cls}">${prodsArr.map(renderDishCard).join("")}</div>`;
+      const { groups, singles } = buildGuestGroupedList(prodsArr, catObj);
+      if (!groups.length) return `<div class="${cls}">${prodsArr.map(renderDishCard).join("")}</div>`;
+      return `<div class="${cls}">${groups.map(renderGuestGroupCard).join("")}${singles.map(renderDishCard).join("")}</div>`;
+    };
+
     const renderTopSection = (c) => {
       const subs = getSubCats(c.id);
       const directItems = list.filter((p) => p.categoria_id === c.id);
@@ -1128,13 +1203,13 @@
 
       let bodyHtml = "";
       if (directItems.length) {
-        bodyHtml += `<div class="${gridCls}">${directItems.map(renderDishCard).join("")}</div>`;
+        bodyHtml += renderGuestCatItemsHtml(directItems, c, gridCls);
       }
       subBlocks.forEach((b) => {
         const subCls = IS_GUEST_MODE ? (/helado|postre/i.test(b.sub.nombre || "") ? "menu-grid py-cards" : "menu-grid py-list") : "menu-grid";
         bodyHtml += `<div class="menu-subcat-section" id="sec-${esc(b.sub.id)}">
           <div class="menu-subcat-head"><span>${esc(b.sub.nombre)}</span><span class="pill">${b.items.length}</span></div>
-          <div class="${subCls}">${b.items.map(renderDishCard).join("")}</div>
+          ${renderGuestCatItemsHtml(b.items, b.sub, subCls)}
         </div>`;
       });
 
@@ -1207,7 +1282,7 @@
               <span>${esc(subObj.nombre)}</span>
               <span class="pill">${subProds.length}</span>
             </div>
-            <div class="${cls}">${subProds.map(renderDishCard).join("")}</div>
+            ${renderGuestCatItemsHtml(subProds, subObj, cls)}
           </div>`;
         }
       } else {
@@ -1227,6 +1302,7 @@
       if (subChipsEl) { subChipsEl.hidden = true; subChipsEl.innerHTML = ""; }
       grid.innerHTML = list.map(renderDishCard).join("");
     }
+    window.__lastVarGroups = guestVarGroupsMap;
     const stWrap = document.querySelector(".sticky-top-wrap");
     if (stWrap) document.documentElement.style.setProperty("--sticky-top-h", `${Math.ceil(stWrap.getBoundingClientRect().height)}px`);
 
@@ -3553,6 +3629,47 @@
       const shouldOpen = detAct.dataset.detailsAct === "expand";
       const box = document.getElementById(targetId);
       if (box) box.querySelectorAll("details").forEach((d) => { d.open = shouldOpen; });
+      return;
+    }
+
+    const openVg = e.target.closest("[data-open-vargroup]");
+    if (openVg) {
+      const grp = window.__lastVarGroups?.get(openVg.dataset.openVargroup);
+      if (!grp) return;
+      document.getElementById("vp-title").textContent = grp.title;
+      document.getElementById("vp-sub").textContent = "Elegí una variedad";
+      const body = document.getElementById("vp-opts");
+      const showPr = localCfg.ocultar_precios !== true;
+      const canOrderAny = isAnySectorOpenNow() && (localCfg.envios_activos !== false || localCfg.retiros_activos !== false) && !guestBrowseOnly;
+      body.innerHTML = grp.items.map(({ prod, varLbl }) => {
+        const hasP = Number(prod.precio || 0) > 0;
+        const canAdd = canOrderAny && hasP && canGuestOrderProd(prod);
+        const prTxt = !showPr ? "" : (hasP ? `<strong class="money pd-opt-price">${fmtARS(prod.precio)}</strong>` : `<span class="dish-no-price">No disponible</span>`);
+        return `<button type="button" class="pd-opt-card" data-vp-pick="${esc(prod.id)}" ${canAdd ? "" : "disabled"}>
+          <div class="pd-opt-main">
+            <div class="pd-opt-title">${esc(varLbl)}</div>
+          </div>
+          <div class="pd-opt-right">
+            ${prTxt}
+            ${canAdd ? `<span class="pd-opt-add" aria-hidden="true">+</span>` : ""}
+          </div>
+        </button>`;
+      }).join("");
+      document.getElementById("modal-variant-pick").hidden = false;
+      pushNavState("modal");
+      return;
+    }
+    const vpPick = e.target.closest("[data-vp-pick]");
+    if (vpPick) {
+      const p = state.productos.find((x) => x.id === vpPick.dataset.vpPick);
+      document.getElementById("modal-variant-pick").hidden = true;
+      if (!p || Number(p.precio || 0) <= 0) return;
+      if (!isAnySectorOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false) || guestBrowseOnly || !canGuestOrderProd(p)) return;
+      const ex = cart.find((c) => c.cartKey === p.id);
+      if (ex) ex.cantidad += 1;
+      else cart.push({ cartKey: p.id, producto_id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1, nota: "" });
+      renderPos();
+      toast(`${p.nombre} agregado ✓`);
       return;
     }
 

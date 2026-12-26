@@ -2467,3 +2467,24 @@ body[data-role="cliente"].hide-seguimiento.cliente-browse-only .bottom-nav {
 body[data-role="cliente"].hide-seguimiento:not(.cliente-browse-only) .bottom-nav {
   grid-template-columns: repeat(3, 1fr) !important;
 }
+
+/* Tarjetas agrupadas de Cerveza Artesanal / Latas — v207 */
+.py-var-chev {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #6B7280;
+  line-height: 1;
+}
+.py-var-badge {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #111827;
+  color: #FFFFFF;
+  font-size: 0.8rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
