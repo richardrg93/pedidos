@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "synaux_pedidos_state_v1";
-  const LOCAL_WA = "5491173697838"; // WhatsApp del local (formato internacional sin +)
+  const LOCAL_WA = "5492324474786"; // WhatsApp por defecto del local (formato internacional sin +)
   const ADMIN_EMAIL = "ricardogarci4@gmail.com";
   // Registro público para clientes nuevos: se conserva el código y queda deshabilitado hasta ampliar Supabase
   const CLIENT_SIGNUP_ENABLED = false;
@@ -41,7 +41,19 @@
     return h;
   };
   const DIAS_ORDER = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
-  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, mostrar_combos_inicio: false, ocultar_precios: false, loaded: !IS_GUEST_MODE };
+  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, mostrar_combos_inicio: false, ocultar_precios: false, mostrar_seguimiento: true, whatsapp_local: LOCAL_WA, loaded: !IS_GUEST_MODE };
+  const getLocalWa = () => String(localCfg.whatsapp_local || LOCAL_WA).replace(/\D/g, "") || LOCAL_WA;
+  const fmtWaDisplay = (raw) => {
+    const d = String(raw || getLocalWa()).replace(/\D/g, "");
+    const m = /^549(\d{2,4})(\d{6,8})$/.exec(d);
+    if (m) {
+      const rest = m[2];
+      const p1 = rest.slice(0, rest.length - 4);
+      const p2 = rest.slice(-4);
+      return `+54 9 ${m[1]} ${p1}-${p2}`;
+    }
+    return d ? `+${d}` : "+54 9 2324 47-4786";
+  };
   let guestBrowseOnly = false;
 
   const getArNowParts = () => {
@@ -139,6 +151,8 @@
     const btnsIniEl = document.getElementById("cfg-btns-inicio");
     const combosIniEl = document.getElementById("cfg-combos-inicio");
     const hidePrEl = document.getElementById("cfg-ocultar-precios");
+    const segEl = document.getElementById("cfg-seguimiento");
+    const waEl = document.getElementById("cfg-whatsapp");
     if (envEl) envEl.checked = localCfg.envios_activos !== false;
     if (retEl) retEl.checked = localCfg.retiros_activos !== false;
     if (bodEl) bodEl.checked = localCfg.bodegon_abierto !== false;
@@ -146,10 +160,13 @@
     if (btnsIniEl) btnsIniEl.checked = localCfg.mostrar_btns_inicio === true;
     if (combosIniEl) combosIniEl.checked = localCfg.mostrar_combos_inicio === true;
     if (hidePrEl) hidePrEl.checked = localCfg.ocultar_precios === true;
+    if (segEl) segEl.checked = localCfg.mostrar_seguimiento !== false;
+    if (waEl && document.activeElement !== waEl) waEl.value = fmtWaDisplay(getLocalWa());
     renderHorariosEditor();
 
     if (!IS_GUEST_MODE) return;
     document.body.classList.toggle("hide-prices", localCfg.ocultar_precios === true);
+    document.body.classList.toggle("hide-seguimiento", localCfg.mostrar_seguimiento === false);
     const isLoadingCfg = IS_GUEST_MODE && !localCfg.loaded;
     const anyDelivery = localCfg.envios_activos !== false || localCfg.retiros_activos !== false;
     const blocked = guestBrowseOnly || isLoadingCfg || !anyOpen || !anyDelivery;
@@ -684,6 +701,8 @@
           mostrar_btns_inicio: cfgRes.data.mostrar_btns_inicio === true,
           mostrar_combos_inicio: cfgRes.data.mostrar_combos_inicio === true,
           ocultar_precios: cfgRes.data.ocultar_precios === true,
+          mostrar_seguimiento: cfgRes.data.mostrar_seguimiento !== false,
+          whatsapp_local: cfgRes.data.whatsapp_local || LOCAL_WA,
           loaded: true,
         };
       }
@@ -2549,8 +2568,15 @@
               <div class="ini-horarios-list">${days.map(([k, l]) => fmtDay(k, l)).join("")}</div>
             </div>
           </div>
+          <div class="ini-info-row">
+            <span class="ini-info-ico">📱</span>
+            <div>
+              <div class="ini-info-lbl">WhatsApp</div>
+              <div class="ini-info-val"><a href="https://wa.me/${getLocalWa()}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;font-weight:800">${esc(fmtWaDisplay(getLocalWa()))}</a></div>
+            </div>
+          </div>
           <div class="ini-info-actions">
-            <a href="https://wa.me/${LOCAL_WA}" target="_blank" rel="noopener" class="ini-social-btn wa">WhatsApp</a>
+            <a href="https://wa.me/${getLocalWa()}" target="_blank" rel="noopener" class="ini-social-btn wa">WhatsApp</a>
             <a href="https://www.instagram.com/artesanobodegon" target="_blank" rel="noopener" class="ini-social-btn ig">Instagram</a>
             <a href="${mapsUrl}" target="_blank" rel="noopener" class="ini-social-btn">Cómo llegar</a>
           </div>
@@ -5178,6 +5204,8 @@
       mostrar_btns_inicio: localCfg.mostrar_btns_inicio === true,
       mostrar_combos_inicio: localCfg.mostrar_combos_inicio === true,
       ocultar_precios: localCfg.ocultar_precios === true,
+      mostrar_seguimiento: localCfg.mostrar_seguimiento !== false,
+      whatsapp_local: getLocalWa(),
       modo_horario: localCfg.modo_horario,
       horarios: localCfg.horarios || makeDefaultHorarios(),
       updated_at: new Date().toISOString(),
@@ -5217,6 +5245,12 @@
   document.getElementById("cfg-btns-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_btns_inicio: e.target.checked }));
   document.getElementById("cfg-combos-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_combos_inicio: e.target.checked }));
   document.getElementById("cfg-ocultar-precios")?.addEventListener("change", (e) => saveLocalCfg({ ocultar_precios: e.target.checked }));
+  document.getElementById("cfg-seguimiento")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_seguimiento: e.target.checked }));
+  document.getElementById("btn-save-wa")?.addEventListener("click", () => {
+    const raw = (document.getElementById("cfg-whatsapp")?.value || "").replace(/\D/g, "");
+    if (!raw || raw.length < 10) { toast("Ingresá un número de WhatsApp válido (ej. +54 9 2324 47-4786)."); return; }
+    saveLocalCfg({ whatsapp_local: raw });
+  });
 
   // QR de la carta (Arte-Sano Carta) — enlace editable + descarga PNG + impresión
   const QR_URL_KEY = "as_qr_url";
@@ -5534,6 +5568,8 @@
         mostrar_btns_inicio: data.config_local.mostrar_btns_inicio === true,
         mostrar_combos_inicio: data.config_local.mostrar_combos_inicio === true,
         ocultar_precios: data.config_local.ocultar_precios === true,
+        mostrar_seguimiento: data.config_local.mostrar_seguimiento !== false,
+        whatsapp_local: data.config_local.whatsapp_local || LOCAL_WA,
         modo_horario: data.config_local.modo_horario || "auto",
         horarios: data.config_local.horarios && Object.keys(data.config_local.horarios).length ? data.config_local.horarios : makeDefaultHorarios(),
         caja_abierta: data.config_local.caja_abierta === true,

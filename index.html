@@ -31,7 +31,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=191" />
+  <link rel="stylesheet" href="/styles.css?v=202" />
   <!-- 🎄 COMPLEMENTO NAVIDEÑO (borrar esta línea y navidad.css después de las fiestas) -->
   <link rel="stylesheet" href="/navidad.css?v=4" />
 </head>
@@ -444,6 +444,15 @@
                   <input type="checkbox" id="cfg-ocultar-precios" style="width:18px;height:18px;accent-color:var(--teal)" />
                   <span>Ocultar precios en clientes</span>
                 </label>
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                  <input type="checkbox" id="cfg-seguimiento" checked style="width:18px;height:18px;accent-color:var(--teal)" />
+                  <span>Mostrar pestaña "Seguimiento" en clientes</span>
+                </label>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <label for="cfg-whatsapp" style="font-size:13px;font-weight:800;color:var(--text)">WhatsApp del local:</label>
+                <input type="tel" id="cfg-whatsapp" class="input" placeholder="+54 9 2324 47-4786" style="flex:1;min-width:170px;max-width:260px" />
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-wa">Guardar</button>
               </div>
               <details class="grp-block" style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
                 <summary class="grp-head" style="padding:9px 14px;font-size:13px">
@@ -970,6 +979,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=198"></script>
+  <script src="/app.js?v=202"></script>
 </body>
 </html>

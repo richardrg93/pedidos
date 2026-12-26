@@ -2456,3 +2456,14 @@ html, body {
 @media (max-width: 900px) {
   #top-auth-lbl { display: none !important; }
 }
+
+/* Ocultar pestaña Seguimiento en clientes (modo solo carta) — v202 */
+body[data-role="cliente"].hide-seguimiento [data-view="micuenta"] {
+  display: none !important;
+}
+body[data-role="cliente"].hide-seguimiento.cliente-browse-only .bottom-nav {
+  grid-template-columns: repeat(2, 1fr) !important;
+}
+body[data-role="cliente"].hide-seguimiento:not(.cliente-browse-only) .bottom-nav {
+  grid-template-columns: repeat(3, 1fr) !important;
+}
