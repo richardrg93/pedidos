@@ -34,7 +34,7 @@
   };
   let myGuestOrders = loadMyOrders();
   let myGuestData = [];
-  const DEFAULT_DAY_HORARIO = { activo: true, t1_ini: "10:00", t1_fin: "14:00", t2_ini: "18:00", t2_fin: "02:00" };
+  const DEFAULT_DAY_HORARIO = { activo: true, t1_ini: "12:00", t1_fin: "14:00", t2_ini: "17:00", t2_fin: "02:00" };
   const makeDefaultHorarios = () => {
     const h = {};
     for (let i = 0; i < 7; i++) h[String(i)] = { ...DEFAULT_DAY_HORARIO };
