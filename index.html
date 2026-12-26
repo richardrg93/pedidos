@@ -1048,6 +1048,23 @@
     </div>
   </div>
 
-  <script src="/app.js?v=211"></script>
+  <!-- Modal agregar / editar sabor de helado -->
+  <div class="modal-backdrop" id="modal-sabor" hidden>
+    <div class="modal pd-modal" style="max-width:400px">
+      <div class="modal-head">
+        <h3 id="sabor-modal-title" style="margin:0;font-size:1.05rem">Nuevo sabor de helado</h3>
+        <button type="button" class="pd-close-btn" data-close="modal-sabor" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="form-sabor" class="modal-body" style="padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px">
+        <input type="text" id="sabor-nombre-inp" class="input" placeholder="Ej. Mascarpone" autocomplete="off" required />
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button type="button" class="btn btn-ghost btn-sm" data-close="modal-sabor">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="btn-sabor-save">Guardar sabor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js?v=212"></script>
 </body>
 </html>

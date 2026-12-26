@@ -4682,25 +4682,13 @@
 
     const newSaborBtn = e.target.closest("#btn-new-sabor");
     if (newSaborBtn) {
-      const raw = window.prompt("Nombre del nuevo sabor de helado:");
-      const nombre = (raw || "").trim();
-      if (!nombre) return;
-      if (!state.heladoSabores) state.heladoSabores = [];
-      const orden = state.heladoSabores.reduce((m, s) => Math.max(m, Number(s.orden || 0)), 0) + 1;
-      if (sbClient && sbUser) {
-        const { data, error } = await sbClient
-          .from("helado_sabores")
-          .insert({ nombre, disponible: true, orden, owner_id: sbUser.id })
-          .select()
-          .single();
-        if (error || !data) { toast(error?.message || "No se pudo agregar el sabor."); return; }
-        state.heladoSabores.push(data);
-      } else {
-        state.heladoSabores.push({ id: `sab_${Date.now()}`, nombre, disponible: true, orden });
-      }
-      saveLocal();
-      renderCarta();
-      toast(`Sabor "${nombre}" agregado ✓`);
+      window.__editingSaborId = null;
+      document.getElementById("sabor-modal-title").textContent = "Nuevo sabor de helado";
+      const inp = document.getElementById("sabor-nombre-inp");
+      if (inp) inp.value = "";
+      document.getElementById("modal-sabor").hidden = false;
+      pushNavState("modal");
+      setTimeout(() => inp?.focus(), 60);
       return;
     }
     const saborToggle = e.target.closest("[data-sabor-toggle]");
@@ -4726,17 +4714,13 @@
       const id = saborEdit.dataset.saborEdit;
       const s = (state.heladoSabores || []).find((x) => String(x.id) === String(id));
       if (!s) return;
-      const raw = window.prompt("Editar nombre del sabor:", s.nombre);
-      const nombre = (raw || "").trim();
-      if (!nombre || nombre === s.nombre) return;
-      if (sbClient && sbUser && isUuid(s.id)) {
-        const { error } = await sbClient.from("helado_sabores").update({ nombre }).eq("id", s.id);
-        if (error) { toast(`Error: ${error.message}`); return; }
-      }
-      s.nombre = nombre;
-      saveLocal();
-      renderCarta();
-      toast("Sabor actualizado ✓");
+      window.__editingSaborId = s.id;
+      document.getElementById("sabor-modal-title").textContent = "Editar sabor";
+      const inp = document.getElementById("sabor-nombre-inp");
+      if (inp) inp.value = s.nombre || "";
+      document.getElementById("modal-sabor").hidden = false;
+      pushNavState("modal");
+      setTimeout(() => inp?.focus(), 60);
       return;
     }
     const saborDel = e.target.closest("[data-sabor-del]");
@@ -5541,6 +5525,45 @@
   });
 
   // Reservas de mesas
+  document.getElementById("form-sabor")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nombre = (document.getElementById("sabor-nombre-inp")?.value || "").trim();
+    if (!nombre) return;
+    if (!state.heladoSabores) state.heladoSabores = [];
+    const editId = window.__editingSaborId;
+    if (editId) {
+      const s = state.heladoSabores.find((x) => String(x.id) === String(editId));
+      if (s) {
+        if (sbClient && sbUser && isUuid(s.id)) {
+          const { error } = await sbClient.from("helado_sabores").update({ nombre }).eq("id", s.id);
+          if (error) { toast(`Error: ${error.message}`); return; }
+        }
+        s.nombre = nombre;
+      }
+      document.getElementById("modal-sabor").hidden = true;
+      saveLocal();
+      renderCarta();
+      toast("Sabor actualizado ✓");
+      return;
+    }
+    const orden = state.heladoSabores.reduce((m, s) => Math.max(m, Number(s.orden || 0)), 0) + 1;
+    if (sbClient && sbUser) {
+      const { data, error } = await sbClient
+        .from("helado_sabores")
+        .insert({ nombre, disponible: true, orden, user_id: sbUser.id })
+        .select()
+        .single();
+      if (error || !data) { toast(`Error: ${error?.message || "No se pudo agregar el sabor."}`); return; }
+      state.heladoSabores.push(data);
+    } else {
+      state.heladoSabores.push({ id: `sab_${Date.now()}`, nombre, disponible: true, orden });
+    }
+    document.getElementById("modal-sabor").hidden = true;
+    saveLocal();
+    renderCarta();
+    toast(`Sabor "${nombre}" agregado ✓`);
+  });
+
   document.getElementById("btn-open-reservas")?.addEventListener("click", () => {
     const fEl = document.getElementById("res-fecha-filter");
     if (fEl && !fEl.value) fEl.value = todayIso();
