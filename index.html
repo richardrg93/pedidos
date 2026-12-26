@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=185" />
+  <link rel="stylesheet" href="/styles.css?v=187" />
   <!-- 🎄 COMPLEMENTO NAVIDEÑO (borrar esta línea y navidad.css después de las fiestas) -->
   <link rel="stylesheet" href="/navidad.css?v=3" />
 </head>
@@ -409,6 +409,10 @@
                   <input type="checkbox" id="cfg-btns-inicio" style="width:18px;height:18px;accent-color:var(--teal)" />
                   <span>Mostrar botones "Retiro / Envío" y "Ver carta" en Inicio (clientes)</span>
                 </label>
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                  <input type="checkbox" id="cfg-ocultar-precios" style="width:18px;height:18px;accent-color:var(--teal)" />
+                  <span>Ocultar precios en clientes</span>
+                </label>
               </div>
               <details class="grp-block" style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
                 <summary class="grp-head" style="padding:9px 14px;font-size:13px">
@@ -432,6 +436,27 @@
             </div>
             <div id="usuarios-list"></div>
           </div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>QR de la carta</h2>
+                <span class="card-desc">Escanealo o imprimilo para las mesas y el mostrador</span>
+              </div>
+            </div>
+            <div style="padding:14px 16px;display:flex;flex-direction:column;align-items:center;gap:12px">
+              <div id="qr-card-preview" style="background:#FFFFFF;border:2px solid #111827;border-radius:16px;padding:16px 20px;text-align:center;max-width:260px;width:100%">
+                <div style="font-family:'Playfair Display',Georgia,serif;font-size:1.45rem;font-weight:700;color:#111827;line-height:1.1">Arte-Sano</div>
+                <div style="font-size:0.82rem;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#E86A17;margin:3px 0 12px">Carta</div>
+                <img id="qr-carta-img" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&format=png&margin=4&data=https%3A%2F%2Fpedidos-navy-three.vercel.app%2F" alt="QR Arte-Sano Carta" crossorigin="anonymous" style="width:190px;height:190px;display:block;margin:0 auto" />
+                <div style="font-size:0.72rem;color:#6B7280;margin-top:10px;word-break:break-all">pedidos-navy-three.vercel.app</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-qr-download">Descargar PNG</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-qr-print">Imprimir cartel</button>
+              </div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-head">
               <div>
@@ -905,6 +930,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=186"></script>
+  <script src="/app.js?v=187"></script>
 </body>
 </html>

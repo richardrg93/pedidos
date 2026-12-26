@@ -41,7 +41,7 @@
     return h;
   };
   const DIAS_ORDER = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
-  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, loaded: !IS_GUEST_MODE };
+  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, ocultar_precios: false, loaded: !IS_GUEST_MODE };
   let guestBrowseOnly = false;
 
   const getArNowParts = () => {
@@ -137,14 +137,17 @@
     const bodEl = document.getElementById("cfg-bodegon");
     const helEl = document.getElementById("cfg-helados");
     const btnsIniEl = document.getElementById("cfg-btns-inicio");
+    const hidePrEl = document.getElementById("cfg-ocultar-precios");
     if (envEl) envEl.checked = localCfg.envios_activos !== false;
     if (retEl) retEl.checked = localCfg.retiros_activos !== false;
     if (bodEl) bodEl.checked = localCfg.bodegon_abierto !== false;
     if (helEl) helEl.checked = localCfg.helados_abierto !== false;
     if (btnsIniEl) btnsIniEl.checked = localCfg.mostrar_btns_inicio === true;
+    if (hidePrEl) hidePrEl.checked = localCfg.ocultar_precios === true;
     renderHorariosEditor();
 
     if (!IS_GUEST_MODE) return;
+    document.body.classList.toggle("hide-prices", localCfg.ocultar_precios === true);
     const isLoadingCfg = IS_GUEST_MODE && !localCfg.loaded;
     const anyDelivery = localCfg.envios_activos !== false || localCfg.retiros_activos !== false;
     const blocked = guestBrowseOnly || isLoadingCfg || !anyOpen || !anyDelivery;
@@ -677,6 +680,7 @@
           bodegon_abierto: cfgRes.data.bodegon_abierto !== false,
           helados_abierto: cfgRes.data.helados_abierto !== false,
           mostrar_btns_inicio: cfgRes.data.mostrar_btns_inicio === true,
+          ocultar_precios: cfgRes.data.ocultar_precios === true,
           loaded: true,
         };
       }
@@ -5138,6 +5142,7 @@
       bodegon_abierto: localCfg.bodegon_abierto !== false,
       helados_abierto: localCfg.helados_abierto !== false,
       mostrar_btns_inicio: localCfg.mostrar_btns_inicio === true,
+      ocultar_precios: localCfg.ocultar_precios === true,
       modo_horario: localCfg.modo_horario,
       horarios: localCfg.horarios || makeDefaultHorarios(),
       updated_at: new Date().toISOString(),
@@ -5175,6 +5180,56 @@
   document.getElementById("cfg-bodegon")?.addEventListener("change", (e) => saveLocalCfg({ bodegon_abierto: e.target.checked }));
   document.getElementById("cfg-helados")?.addEventListener("change", (e) => saveLocalCfg({ helados_abierto: e.target.checked }));
   document.getElementById("cfg-btns-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_btns_inicio: e.target.checked }));
+  document.getElementById("cfg-ocultar-precios")?.addEventListener("change", (e) => saveLocalCfg({ ocultar_precios: e.target.checked }));
+
+  // QR de la carta (Arte-Sano Carta) — descarga PNG con título + impresión
+  document.getElementById("btn-qr-download")?.addEventListener("click", () => {
+    const img = document.getElementById("qr-carta-img");
+    if (!img) return;
+    const draw = () => {
+      const c = document.createElement("canvas");
+      c.width = 600;
+      c.height = 760;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(20, 20, c.width - 40, c.height - 40);
+      ctx.fillStyle = "#111827";
+      ctx.textAlign = "center";
+      ctx.font = "bold 56px Georgia, serif";
+      ctx.fillText("Arte-Sano", c.width / 2, 112);
+      ctx.fillStyle = "#E86A17";
+      ctx.font = "bold 28px Arial, sans-serif";
+      ctx.fillText("CARTA", c.width / 2, 158);
+      ctx.drawImage(img, 100, 195, 400, 400);
+      ctx.fillStyle = "#4B5563";
+      ctx.font = "22px Arial, sans-serif";
+      ctx.fillText("Escaneá para ver nuestra carta", c.width / 2, 650);
+      ctx.fillStyle = "#6B7280";
+      ctx.font = "18px Arial, sans-serif";
+      ctx.fillText("pedidos-navy-three.vercel.app", c.width / 2, 690);
+      const a = document.createElement("a");
+      a.download = "Arte-Sano-Carta-QR.png";
+      a.href = c.toDataURL("image/png");
+      a.click();
+    };
+    try {
+      draw();
+      toast("QR descargado ✓");
+    } catch (_) {
+      window.open(img.src, "_blank");
+    }
+  });
+  document.getElementById("btn-qr-print")?.addEventListener("click", () => {
+    const img = document.getElementById("qr-carta-img");
+    if (!img) return;
+    const w = window.open("", "_blank", "width=520,height=680");
+    if (!w) { toast("Permití ventanas emergentes para imprimir."); return; }
+    w.document.write(`<!doctype html><html><head><title>Arte-Sano Carta QR</title><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:Arial,sans-serif;background:#fff}.card{border:4px solid #111827;border-radius:20px;padding:28px 36px;text-align:center}.t{font-family:Georgia,serif;font-size:40px;font-weight:700;color:#111827;margin:0}.s{font-size:18px;font-weight:800;letter-spacing:.18em;color:#E86A17;margin:6px 0 20px;text-transform:uppercase}.u{font-size:13px;color:#6B7280;margin-top:14px}</style></head><body><div class="card"><div class="t">Arte-Sano</div><div class="s">Carta</div><img src="${img.src}" width="260" height="260" onload="window.print()" /><div class="u">pedidos-navy-three.vercel.app</div></div></body></html>`);
+    w.document.close();
+  });
 
   // Respaldo de carta en Supabase + mantenimiento (solo admin)
   const calcFakePriceFor = (prod) => {
@@ -5416,6 +5471,7 @@
         bodegon_abierto: data.config_local.bodegon_abierto !== false,
         helados_abierto: data.config_local.helados_abierto !== false,
         mostrar_btns_inicio: data.config_local.mostrar_btns_inicio === true,
+        ocultar_precios: data.config_local.ocultar_precios === true,
         modo_horario: data.config_local.modo_horario || "auto",
         horarios: data.config_local.horarios && Object.keys(data.config_local.horarios).length ? data.config_local.horarios : makeDefaultHorarios(),
         caja_abierta: data.config_local.caja_abierta === true,

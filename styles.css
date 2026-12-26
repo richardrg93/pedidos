@@ -2389,3 +2389,13 @@ body[data-role="cliente"] .py-filter-bar .beb-anchor-chip.active {
 #carta-stock-list .stock-row:last-child {
   border-bottom: 0 !important;
 }
+
+/* Ocultar precios en clientes (solo visual) — v187 */
+body[data-role="cliente"].hide-prices .py-dish-price,
+body[data-role="cliente"].hide-prices .py-sizes-row,
+body[data-role="cliente"].hide-prices .dish-price,
+body[data-role="cliente"].hide-prices .ini-daily-price,
+body[data-role="cliente"].hide-prices .ini-feat-price,
+body[data-role="cliente"].hide-prices .pd-opt-price {
+  display: none !important;
+}
