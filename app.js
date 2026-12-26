@@ -1986,6 +1986,10 @@
       </div>`;
       };
 
+      const existingDetails = [...prodsEl.querySelectorAll("details[data-cat-id]")];
+      const hasExisting = existingDetails.length > 0;
+      const openIds = new Set(existingDetails.filter((d) => d.open).map((d) => d.dataset.catId));
+      const prevScrollY = window.scrollY;
       const blocks = [];
       topCats.forEach((c, idx) => {
         const direct = filteredProds.filter((p) => p.categoria_id === c.id);
@@ -2000,7 +2004,8 @@
           inner += `<div class="grp-subhead"><span>${esc(x.sub.nombre)}</span><span class="pill neutral">${x.items.length}</span></div>` + x.items.map(renderProdRow).join("");
           if (/helado/i.test(x.sub.nombre)) inner += buildSaboresBlockHtml(cartaQ, prodsFilter);
         });
-        blocks.push(`<details class="grp-block" ${cartaQ || idx < 2 ? "open" : ""}>
+        const isOpen = cartaQ ? true : (hasExisting ? openIds.has(String(c.id)) : idx < 2);
+        blocks.push(`<details class="grp-block" data-cat-id="${esc(c.id)}" ${isOpen ? "open" : ""}>
           <summary class="grp-head">
             <span class="grp-head-left"><span>${esc(c.nombre)}</span><span class="pill neutral">${total}</span></span>
           </summary>
@@ -2010,7 +2015,8 @@
 
       const uncat = filteredProds.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
       if (uncat.length) {
-        blocks.push(`<details class="grp-block">
+        const isOpenUnc = hasExisting ? openIds.has("__uncat__") : false;
+        blocks.push(`<details class="grp-block" data-cat-id="__uncat__" ${isOpenUnc ? "open" : ""}>
           <summary class="grp-head">
             <span class="grp-head-left"><span>Sin categoría</span><span class="pill neutral">${uncat.length}</span></span>
           </summary>
@@ -2018,6 +2024,9 @@
         </details>`);
       }
       prodsEl.innerHTML = blocks.join("");
+      if (hasExisting && Math.abs(window.scrollY - prevScrollY) > 4) {
+        window.scrollTo(0, prevScrollY);
+      }
     }
 
     // Selector de categoría en modal Producto (incluye subcategorías con prefijo padre)
