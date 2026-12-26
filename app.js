@@ -5117,6 +5117,31 @@
     toast(`${heladoProd.nombre} agregado ✓`);
   });
 
+  // Gesto swipe horizontal en Cocina para cambiar entre Pendientes y Preparación
+  (() => {
+    const viewCom = document.getElementById("view-comandas");
+    if (!viewCom) return;
+    let sx = 0, sy = 0;
+    viewCom.addEventListener("touchstart", (e) => {
+      const t = e.touches?.[0];
+      if (!t) return;
+      sx = t.clientX;
+      sy = t.clientY;
+    }, { passive: true });
+    viewCom.addEventListener("touchend", (e) => {
+      const t = e.changedTouches?.[0];
+      if (!t) return;
+      const dx = t.clientX - sx;
+      const dy = t.clientY - sy;
+      if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      const next = dx < 0 ? "en_cocina" : "pendiente";
+      if (next === comEstadoFilter) return;
+      comEstadoFilter = next;
+      document.querySelectorAll("#com-estado-chips button").forEach((x) => x.classList.toggle("active", x.dataset.comFilter === comEstadoFilter));
+      renderComandas();
+    }, { passive: true });
+  })();
+
   // Botón sonido alarma cocina (requiere 1 clic por política del navegador)
   const btnSound = document.getElementById("btn-kitchen-sound");
   if (btnSound) {
