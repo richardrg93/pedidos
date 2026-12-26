@@ -41,7 +41,7 @@
     return h;
   };
   const DIAS_ORDER = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
-  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, loaded: !IS_GUEST_MODE };
+  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, loaded: !IS_GUEST_MODE };
   let guestBrowseOnly = false;
 
   const getArNowParts = () => {
@@ -136,10 +136,12 @@
     const retEl = document.getElementById("cfg-retiros");
     const bodEl = document.getElementById("cfg-bodegon");
     const helEl = document.getElementById("cfg-helados");
+    const btnsIniEl = document.getElementById("cfg-btns-inicio");
     if (envEl) envEl.checked = localCfg.envios_activos !== false;
     if (retEl) retEl.checked = localCfg.retiros_activos !== false;
     if (bodEl) bodEl.checked = localCfg.bodegon_abierto !== false;
     if (helEl) helEl.checked = localCfg.helados_abierto !== false;
+    if (btnsIniEl) btnsIniEl.checked = localCfg.mostrar_btns_inicio === true;
     renderHorariosEditor();
 
     if (!IS_GUEST_MODE) return;
@@ -669,6 +671,7 @@
           horarios: cfgRes.data.horarios && Object.keys(cfgRes.data.horarios).length ? cfgRes.data.horarios : makeDefaultHorarios(),
           bodegon_abierto: cfgRes.data.bodegon_abierto !== false,
           helados_abierto: cfgRes.data.helados_abierto !== false,
+          mostrar_btns_inicio: cfgRes.data.mostrar_btns_inicio === true,
           loaded: true,
         };
       }
@@ -2303,17 +2306,18 @@
           ? "⏸ Pedidos online pausados · Podés ver la carta"
           : fmtOpenStatusLabel();
 
-    const avail = state.productos.filter((p) => p.disponible && Number(p.precio) > 0);
-    const findProd = (kw) => avail.find((p) => p.nombre.toLowerCase().includes(kw));
-    const daily = findProd("arte-nesa") || findProd("arte-pollo") || avail[0] || null;
+    const avail = state.productos.filter((p) => p.disponible && !isStockOut(p) && Number(p.precio) > 0);
+    const platoDiaCat = state.categorias.find((c) => /^plato del d[ií]a$/i.test((c.nombre || "").trim()));
+    const dailyList = platoDiaCat ? avail.filter((p) => p.categoria_id === platoDiaCat.id) : [];
+    const daily = dailyList.length === 1 ? dailyList[0] : null;
     const featNames = ["reyna", "especial", "arte-sano"];
     const featured = [];
     featNames.forEach((kw) => {
-      const f = avail.find((p) => p.nombre.toLowerCase().includes(kw) && !featured.includes(p) && p !== daily);
+      const f = avail.find((p) => p.nombre.toLowerCase().includes(kw) && !featured.includes(p) && !dailyList.includes(p));
       if (f) featured.push(f);
     });
     avail.forEach((p) => {
-      if (featured.length < 3 && !featured.includes(p) && p !== daily) featured.push(p);
+      if (featured.length < 3 && !featured.includes(p) && !dailyList.includes(p)) featured.push(p);
     });
 
     const catImgs = [
@@ -2352,7 +2356,23 @@
     };
     const logoSvg = `<svg viewBox="0 0 640 220" fill="none" role="img" aria-label="Arte-Sano Bodegón"><path d="M22 68 V22 H188" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><path d="M452 22 H618 V192" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><path d="M22 142 V192 H346" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><text x="320" y="132" text-anchor="middle" fill="currentColor" font-family="'Playfair Display', Georgia, serif" font-size="112" font-weight="500" letter-spacing="1">Arte-Sano</text><text x="486" y="199" text-anchor="middle" fill="currentColor" font-family="'Space Grotesk', Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="5">BODEGÓN</text></svg>`;
 
-    const dailyHtml = daily
+    const dailyHtml = dailyList.length > 1
+      ? `<section>
+          <div class="ini-sec-head"><h2 class="ini-sec-title">Plato del día</h2></div>
+          <div class="ini-daily-card" data-open-plato-dia="1">
+            <img src="${esc(prodImgFor(dailyList[0]))}" alt="Plato del día" class="ini-daily-img" />
+            <div class="ini-daily-body">
+              <span class="ini-daily-tag">⭐ ${dailyList.length} opciones hoy</span>
+              <div class="ini-daily-name">Elegí tu Plato del día</div>
+              <div class="ini-daily-desc">${esc(dailyList.map((x) => x.nombre).join(" · "))}</div>
+              <div class="ini-daily-foot">
+                <span class="ini-daily-price money">Desde ${fmtARS(Math.min(...dailyList.map((x) => Number(x.precio || 0))))}</span>
+                <span style="font-size:0.78rem;font-weight:800;color:#FFFFFF">Elegir opción ›</span>
+              </div>
+            </div>
+          </div>
+        </section>`
+      : daily
       ? `<section>
           <div class="ini-sec-head"><h2 class="ini-sec-title">Plato del día</h2></div>
           <div class="ini-daily-card" data-ini-add="${esc(daily.id)}">
@@ -2398,10 +2418,10 @@
           <div class="ini-logo-box">${logoSvg}</div>
           <span class="ini-status-pill ${statusCls}">${statusTxt}</span>
           <p class="ini-hero-sub">Cocina casera y abundante. Pedí para retirar, envío a domicilio o mirá la carta en el local.</p>
-          <div class="ini-hero-btns">
+          ${localCfg.mostrar_btns_inicio === true ? `<div class="ini-hero-btns">
             <button type="button" class="ini-btn-main" id="btn-ini-pedir">Retiro / Envío</button>
             <button type="button" class="ini-btn-ghost" id="btn-ini-carta">Ver carta (Comer aquí)</button>
-          </div>
+          </div>` : ""}
         </div>
       </div>
 
@@ -3356,6 +3376,49 @@
       toast("Modo Retiro / Envío activado ✓");
       return;
     }
+    const detAct = e.target.closest("[data-details-act]");
+    if (detAct) {
+      const targetId = detAct.dataset.detailsTarget;
+      const shouldOpen = detAct.dataset.detailsAct === "expand";
+      const box = document.getElementById(targetId);
+      if (box) box.querySelectorAll("details").forEach((d) => { d.open = shouldOpen; });
+      return;
+    }
+
+    const openPd = e.target.closest("[data-open-plato-dia]");
+    if (openPd) {
+      const pdCat = state.categorias.find((c) => /^plato del d[ií]a$/i.test((c.nombre || "").trim()));
+      const opts = pdCat ? state.productos.filter((p) => p.categoria_id === pdCat.id && p.disponible && !isStockOut(p) && Number(p.precio) > 0) : [];
+      const body = document.getElementById("plato-dia-opts");
+      if (!body || !opts.length) return;
+      body.innerHTML = opts.map((p) => `<button type="button" class="grp-row" data-pd-pick="${esc(p.id)}" style="width:100%;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#FFFFFF;cursor:pointer;text-align:left;justify-content:space-between;align-items:center">
+        <div class="grp-row-main">
+          <div class="grp-row-title"><span>${esc(p.nombre)}</span></div>
+          ${p.descripcion ? `<div style="font-size:0.8rem;color:var(--muted);margin-top:2px">${esc(p.descripcion)}</div>` : ""}
+        </div>
+        <strong class="money" style="font-size:0.95rem;flex-shrink:0">${fmtARS(p.precio)}</strong>
+      </button>`).join("");
+      document.getElementById("modal-plato-dia").hidden = false;
+      pushNavState("modal");
+      return;
+    }
+    const pdPick = e.target.closest("[data-pd-pick]");
+    if (pdPick) {
+      const p = state.productos.find((x) => x.id === pdPick.dataset.pdPick);
+      document.getElementById("modal-plato-dia").hidden = true;
+      if (!p) return;
+      if (!isAnySectorOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false) || guestBrowseOnly || !canGuestOrderProd(p)) {
+        activeCatFilter = "__comidas__";
+        renderPos();
+        goView("pos");
+        return;
+      }
+      cart.push({ cartKey: p.id, producto_id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1, nota: "" });
+      renderPos();
+      toast(`${p.nombre} agregado al pedido ✓`);
+      return;
+    }
+
     const toggleSec = e.target.closest("[data-toggle-sector]");
     if (toggleSec) {
       const sec = toggleSec.dataset.toggleSector;
@@ -4970,6 +5033,7 @@
       retiros_activos: localCfg.retiros_activos,
       bodegon_abierto: localCfg.bodegon_abierto !== false,
       helados_abierto: localCfg.helados_abierto !== false,
+      mostrar_btns_inicio: localCfg.mostrar_btns_inicio === true,
       modo_horario: localCfg.modo_horario,
       horarios: localCfg.horarios || makeDefaultHorarios(),
       updated_at: new Date().toISOString(),
@@ -5006,6 +5070,7 @@
   document.getElementById("cfg-retiros")?.addEventListener("change", (e) => saveLocalCfg({ retiros_activos: e.target.checked }));
   document.getElementById("cfg-bodegon")?.addEventListener("change", (e) => saveLocalCfg({ bodegon_abierto: e.target.checked }));
   document.getElementById("cfg-helados")?.addEventListener("change", (e) => saveLocalCfg({ helados_abierto: e.target.checked }));
+  document.getElementById("cfg-btns-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_btns_inicio: e.target.checked }));
 
   // Funciones seguras para Cliente (visitante sin login)
   const loadGuestMenu = async () => {
@@ -5018,6 +5083,7 @@
         retiros_activos: data.config_local.retiros_activos !== false,
         bodegon_abierto: data.config_local.bodegon_abierto !== false,
         helados_abierto: data.config_local.helados_abierto !== false,
+        mostrar_btns_inicio: data.config_local.mostrar_btns_inicio === true,
         modo_horario: data.config_local.modo_horario || "auto",
         horarios: data.config_local.horarios && Object.keys(data.config_local.horarios).length ? data.config_local.horarios : makeDefaultHorarios(),
         caja_abierta: data.config_local.caja_abierta === true,

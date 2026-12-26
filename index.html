@@ -289,6 +289,10 @@
               <button type="button" class="com-tab" data-prods-filter="inactivos"><span>Inactivos</span><span class="tab-cnt" id="pf-cnt-inact">0</span></button>
               <button type="button" class="com-tab" data-prods-filter="todos"><span>Todos</span><span class="tab-cnt" id="pf-cnt-all">0</span></button>
             </div>
+            <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px">
+              <button type="button" class="btn btn-ghost btn-sm" data-details-act="expand" data-details-target="carta-prods-list" style="padding:4px 9px;font-size:0.76rem">Expandir todo</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-details-act="collapse" data-details-target="carta-prods-list" style="padding:4px 9px;font-size:0.76rem">Colapsar todo</button>
+            </div>
             <div id="carta-prods-list" class="carta-cats-spaced"></div>
           </div>
 
@@ -314,6 +318,10 @@
               <button type="button" class="com-tab active" data-stock-filter="limitados"><span>Limitados</span></button>
               <button type="button" class="com-tab" data-stock-filter="agotados"><span>Agotados</span></button>
               <button type="button" class="com-tab" data-stock-filter="todos"><span>Todos</span></button>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:6px;padding:8px 14px 0">
+              <button type="button" class="btn btn-ghost btn-sm" data-details-act="expand" data-details-target="carta-stock-list" style="padding:4px 9px;font-size:0.76rem">Expandir todo</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-details-act="collapse" data-details-target="carta-stock-list" style="padding:4px 9px;font-size:0.76rem">Colapsar todo</button>
             </div>
             <div id="carta-stock-list" style="padding:10px 14px 14px"></div>
           </div>
@@ -399,6 +407,10 @@
                 <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
                   <input type="checkbox" id="cfg-retiros" checked style="width:18px;height:18px;accent-color:var(--teal)" />
                   <span>Retiros en local habilitados</span>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                  <input type="checkbox" id="cfg-btns-inicio" style="width:18px;height:18px;accent-color:var(--teal)" />
+                  <span>Mostrar botones "Retiro / Envío" y "Ver carta" en Inicio (clientes)</span>
                 </label>
               </div>
               <details class="grp-block" style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
@@ -851,6 +863,20 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script src="/supabase-config.js?v=1"></script>
-  <script src="/app.js?v=174"></script>
+  <!-- Modal selector Plato del día -->
+  <div class="modal-backdrop" id="modal-plato-dia" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3>Plato del día</h3>
+          <span class="card-desc">Elegí la opción que querés agregar</span>
+        </div>
+        <button type="button" class="icon-btn" data-close="modal-plato-dia">✕</button>
+      </div>
+      <div class="modal-body" id="plato-dia-opts" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=177"></script>
 </body>
 </html>
