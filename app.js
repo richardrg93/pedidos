@@ -3767,13 +3767,14 @@
       return;
     }
 
-    const openVg = e.target.closest("[data-open-vargroup]");
-    if (openVg) {
-      const grp = window.__lastVarGroups?.get(openVg.dataset.openVargroup);
+    const renderVarModal = (grpKey) => {
+      const grp = window.__lastVarGroups?.get(grpKey);
       if (!grp) return;
+      window.__activeVarGroupKey = grpKey;
       document.getElementById("vp-title").textContent = grp.title;
       const subEl = document.getElementById("vp-sub");
-      if (subEl) subEl.textContent = `${grp.items.length} opciones · Elegí variedad y tamaño`;
+      const totalInGrp = grp.items.reduce((s, x) => s + cart.filter((c) => c.producto_id === x.prod.id).reduce((cs, c) => cs + Number(c.cantidad || 0), 0), 0);
+      if (subEl) subEl.textContent = totalInGrp > 0 ? `${totalInGrp} en tu pedido · Tocá para sumar o quitar` : `${grp.items.length} opciones · Elegí variedad`;
       const body = document.getElementById("vp-opts");
       const showPr = localCfg.ocultar_precios !== true;
       const canOrderAny = isAnySectorOpenNow() && (localCfg.envios_activos !== false || localCfg.retiros_activos !== false) && !guestBrowseOnly;
@@ -3783,7 +3784,11 @@
         const sb = SIZE_RE.exec(b.varLbl)?.[1] || "";
         return sa.localeCompare(sb) || a.varLbl.localeCompare(b.varLbl);
       });
-      body.innerHTML = sorted.map(({ prod, varLbl }) => {
+      const qtyFor = (pid, sz = "") => {
+        const ck = sz ? `${pid}__p${sz}` : pid;
+        return cart.filter((c) => c.cartKey === ck).reduce((s, c) => s + Number(c.cantidad || 0), 0);
+      };
+      const rowsHtml = sorted.map(({ prod, varLbl }) => {
         const hasP = Number(prod.precio || 0) > 0;
         const canAdd = canOrderAny && hasP && canGuestOrderProd(prod);
         const sizeMatch = SIZE_RE.exec(varLbl);
@@ -3798,34 +3803,63 @@
           return `<div class="vp-mila-block">
             <div class="vp-mila-head">${esc(cleanLbl)}</div>
             <div class="vp-mila-sizes">
-              ${mSizes.map((s) => `<button type="button" class="vp-size-btn" data-vp-pick="${esc(prod.id)}" data-vp-size="${s.k}" ${canAdd ? "" : "disabled"}>
-                <span class="vp-sb-lbl">${s.lbl}</span>
-                ${showPr ? `<strong class="money vp-sb-price">${fmtARS(s.price)}</strong>` : ""}
-              </button>`).join("")}
+              ${mSizes.map((s) => {
+                const qSz = qtyFor(prod.id, s.k);
+                return `<div class="vp-size-wrap ${qSz > 0 ? "is-picked" : ""}">
+                  <button type="button" class="vp-size-btn ${qSz > 0 ? "active" : ""}" data-vp-pick="${esc(prod.id)}" data-vp-size="${s.k}" ${canAdd ? "" : "disabled"}>
+                    ${qSz > 0 ? `<span class="vp-sb-qty">${qSz}</span>` : ""}
+                    <span class="vp-sb-lbl">${s.lbl}</span>
+                    ${showPr ? `<strong class="money vp-sb-price">${fmtARS(s.price)}</strong>` : ""}
+                  </button>
+                  ${qSz > 0 ? `<button type="button" class="vp-sb-minus" data-vp-dec="${esc(prod.id)}" data-vp-size="${s.k}" aria-label="Quitar uno">−</button>` : ""}
+                </div>`;
+              }).join("")}
             </div>
           </div>`;
         }
+        const qOne = qtyFor(prod.id, "");
         const prTxt = !showPr ? "" : (hasP ? `<strong class="money vp-opt-price">${fmtARS(prod.precio)}</strong>` : `<span class="dish-no-price">No disponible</span>`);
-        return `<button type="button" class="vp-opt-row" data-vp-pick="${esc(prod.id)}" ${canAdd ? "" : "disabled"}>
+        return `<div class="vp-opt-row ${qOne > 0 ? "is-picked" : ""}">
           <div class="vp-opt-left">
             <span class="vp-opt-name">${esc(cleanLbl)}</span>
             ${sizeTxt ? `<span class="vp-size-pill">${esc(sizeTxt)}</span>` : ""}
           </div>
           <div class="vp-opt-right">
             ${prTxt}
-            ${canAdd ? `<span class="vp-opt-add" aria-hidden="true">+</span>` : ""}
+            ${canAdd ? (qOne > 0
+              ? `<div class="vp-qty-ctrl"><button type="button" data-vp-dec="${esc(prod.id)}" data-vp-size="">−</button><strong>${qOne}</strong><button type="button" data-vp-pick="${esc(prod.id)}" data-vp-size="">+</button></div>`
+              : `<button type="button" class="vp-opt-add" data-vp-pick="${esc(prod.id)}" data-vp-size="" aria-label="Agregar">+</button>`) : ""}
           </div>
-        </button>`;
+        </div>`;
       }).join("");
+      body.innerHTML = rowsHtml + (canOrderAny ? `<button type="button" class="btn btn-primary" data-close="modal-variant-pick" style="width:100%;justify-content:center;margin-top:4px;border-radius:12px;padding:11px">${totalInGrp > 0 ? `Listo (${totalInGrp} en tu pedido)` : "Cerrar"}</button>` : "");
+    };
+
+    const openVg = e.target.closest("[data-open-vargroup]");
+    if (openVg) {
+      renderVarModal(openVg.dataset.openVargroup);
       document.getElementById("modal-variant-pick").hidden = false;
       pushNavState("modal");
+      return;
+    }
+    const vpDec = e.target.closest("[data-vp-dec]");
+    if (vpDec) {
+      const pid = vpDec.dataset.vpDec;
+      const sz = vpDec.dataset.vpSize || "";
+      const cartKey = sz ? `${pid}__p${sz}` : pid;
+      const idx = cart.findIndex((c) => c.cartKey === cartKey);
+      if (idx >= 0) {
+        if (cart[idx].cantidad > 1) cart[idx].cantidad -= 1;
+        else cart.splice(idx, 1);
+      }
+      renderPos();
+      if (window.__activeVarGroupKey) renderVarModal(window.__activeVarGroupKey);
       return;
     }
     const vpPick = e.target.closest("[data-vp-pick]");
     if (vpPick) {
       const p = state.productos.find((x) => x.id === vpPick.dataset.vpPick);
       const sz = vpPick.dataset.vpSize || "";
-      document.getElementById("modal-variant-pick").hidden = true;
       if (!p || Number(p.precio || 0) <= 0) return;
       if (!isAnySectorOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false) || guestBrowseOnly || !canGuestOrderProd(p)) return;
       const szPrice = sz === "1" ? Number(p.precio_p1 || p.precio) : sz === "2" ? Number(p.precio_p2 || p.precio) : sz === "4" ? Number(p.precio_p4 || p.precio) : Number(p.precio);
@@ -3836,6 +3870,7 @@
       if (ex) ex.cantidad += 1;
       else cart.push({ cartKey, producto_id: p.id, nombre: finalName, precio: szPrice, cantidad: 1, nota: "", tamano: sz });
       renderPos();
+      if (window.__activeVarGroupKey) renderVarModal(window.__activeVarGroupKey);
       toast(`${finalName} agregado ✓`);
       return;
     }

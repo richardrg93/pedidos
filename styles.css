@@ -2679,3 +2679,86 @@ body[data-role="cliente"] .menu-subcat-head .pill {
   color: #111827;
   white-space: nowrap;
 }
+
+/* Controles en vivo (cantidad y quitar '−') en modal de variedades — v215 */
+.vp-size-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+}
+.vp-size-btn.active {
+  background: #111827 !important;
+  border-color: #111827 !important;
+  color: #FFFFFF !important;
+}
+.vp-size-btn.active .vp-sb-lbl,
+.vp-size-btn.active .vp-sb-price {
+  color: #FFFFFF !important;
+}
+.vp-sb-qty {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #E86A17;
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #FFFFFF;
+}
+.vp-sb-minus {
+  appearance: none;
+  border: 1px solid #FCA5A5;
+  background: #FEF2F2;
+  color: #DC2626;
+  border-radius: 8px;
+  padding: 3px 0;
+  font-size: 0.9rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.vp-opt-row.is-picked {
+  border-color: #111827;
+  background: #F8FAFC;
+}
+.vp-opt-add {
+  border: 0;
+  cursor: pointer;
+}
+.vp-qty-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #111827;
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 3px 6px;
+}
+.vp-qty-ctrl button {
+  appearance: none;
+  border: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.vp-qty-ctrl strong {
+  min-width: 16px;
+  text-align: center;
+  font-size: 0.84rem;
+}
