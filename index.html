@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=183" />
+  <link rel="stylesheet" href="/styles.css?v=184" />
   <!-- 🎄 COMPLEMENTO NAVIDEÑO (borrar esta línea y navidad.css después de las fiestas) -->
   <link rel="stylesheet" href="/navidad.css?v=3" />
 </head>
@@ -176,7 +176,10 @@
                 <input type="search" id="pos-search" class="input" placeholder="Buscar plato..." style="flex:1;min-width:0" />
                 <button type="button" class="btn btn-sm btn-primary staff-only" id="btn-open-item-libre" style="white-space:nowrap;flex-shrink:0">+ Ítem libre</button>
               </div>
-              <div class="cat-chips" id="pos-cat-chips"></div>
+              <div id="pos-sticky-bar" class="pos-sticky-bar">
+                <div class="cat-chips" id="pos-cat-chips"></div>
+                <div id="pos-sub-chips" hidden></div>
+              </div>
               <div class="menu-grid" id="pos-menu-grid"></div>
             </div>
 
@@ -908,6 +911,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=183"></script>
+  <script src="/app.js?v=184"></script>
 </body>
 </html>

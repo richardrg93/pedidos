@@ -313,6 +313,7 @@
     draftReady = true;
   };
   let activeCatFilter = "";
+  let activeSubCatFilter = "";
   let comEstadoFilter = "pendiente";
   let ctaEstadoFilter = "todas";
   let stockFilter = "limitados";
@@ -1085,10 +1086,12 @@
     };
 
     const grid = document.getElementById("pos-menu-grid");
+    const subChipsEl = document.getElementById("pos-sub-chips");
     if (!list.length) {
+      if (subChipsEl) { subChipsEl.hidden = true; subChipsEl.innerHTML = ""; }
       grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">No hay platos para mostrar.</div>`;
     } else if (!q) {
-      const targetCats = activeCatFilter === "__bebidas__"
+      const targetCatsAll = activeCatFilter === "__bebidas__"
         ? drinkTopCats
         : activeCatFilter === "__postres__"
           ? postreTopCats
@@ -1097,23 +1100,57 @@
             : activeCatFilter
               ? topCats.filter((c) => c.id === activeCatFilter)
               : topCats;
-      let anchorHtml = "";
+
+      // Construir chips filtro de subcategoría (Cliente)
+      const subFilterItems = [];
       if (IS_GUEST_MODE && (activeCatFilter === "__comidas__" || activeCatFilter === "__bebidas__" || activeCatFilter === "__postres__")) {
-        const group = activeCatFilter === "__bebidas__" ? drinkTopCats : activeCatFilter === "__postres__" ? postreTopCats : otherTopCats;
-        const anchors = [];
-        group.forEach((dc) => {
+        targetCatsAll.forEach((dc) => {
           const subs = getSubCats(dc.id).filter((s) => list.some((p) => p.categoria_id === s.id));
           if (subs.length) {
-            subs.forEach((s) => anchors.push({ id: `sec-${s.id}`, label: s.nombre }));
+            subs.forEach((s) => subFilterItems.push({ id: s.id, label: s.nombre }));
           } else if (list.some((p) => p.categoria_id === dc.id)) {
-            anchors.push({ id: `sec-${dc.id}`, label: dc.nombre });
+            subFilterItems.push({ id: dc.id, label: dc.nombre });
           }
         });
-        if (anchors.length > 1) {
-          anchorHtml = `<div class="beb-anchor-bar">${anchors.map((a) => `<button type="button" class="beb-anchor-chip" data-scroll-sec="${esc(a.id)}">${esc(a.label)}</button>`).join("")}</div>`;
+      }
+      if (activeSubCatFilter && !subFilterItems.some((x) => x.id === activeSubCatFilter)) {
+        activeSubCatFilter = "";
+      }
+      if (subChipsEl) {
+        if (IS_GUEST_MODE && subFilterItems.length > 1) {
+          subChipsEl.hidden = false;
+          subChipsEl.className = "beb-anchor-bar py-filter-bar";
+          subChipsEl.innerHTML =
+            `<button type="button" class="beb-anchor-chip ${activeSubCatFilter === "" ? "active" : ""}" data-sub-filter="">Todas</button>` +
+            subFilterItems.map((a) => `<button type="button" class="beb-anchor-chip ${activeSubCatFilter === a.id ? "active" : ""}" data-sub-filter="${esc(a.id)}">${esc(a.label)}</button>`).join("");
+        } else {
+          subChipsEl.hidden = true;
+          subChipsEl.innerHTML = "";
         }
       }
-      let html = anchorHtml + targetCats.map(renderTopSection).filter(Boolean).join("");
+
+      const targetCats = (IS_GUEST_MODE && activeSubCatFilter)
+        ? targetCatsAll.filter((c) => c.id === activeSubCatFilter || getSubCats(c.id).some((s) => s.id === activeSubCatFilter))
+        : targetCatsAll;
+
+      let html = "";
+      if (IS_GUEST_MODE && activeSubCatFilter) {
+        const subObj = state.categorias.find((c) => c.id === activeSubCatFilter);
+        const subProds = list.filter((p) => p.categoria_id === activeSubCatFilter || getSubCats(activeSubCatFilter).some((s) => s.id === p.categoria_id));
+        if (subObj && subProds.length) {
+          const isPostreSec = /helado|postre/i.test(subObj.nombre || "");
+          const cls = isPostreSec ? "menu-grid py-cards" : "menu-grid py-list";
+          html = `<div class="menu-cat-section" id="sec-${esc(subObj.id)}">
+            <div class="menu-cat-head ${subObj.destino === "barra" ? "barra" : ""}">
+              <span>${esc(subObj.nombre)}</span>
+              <span class="pill">${subProds.length}</span>
+            </div>
+            <div class="${cls}">${subProds.map(renderDishCard).join("")}</div>
+          </div>`;
+        }
+      } else {
+        html = targetCats.map(renderTopSection).filter(Boolean).join("");
+      }
       if (!activeCatFilter) {
         const uncat = list.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
         if (uncat.length) {
@@ -1125,8 +1162,11 @@
       }
       grid.innerHTML = html || `<div class="empty-state" style="grid-column:1/-1">No hay platos para mostrar.</div>`;
     } else {
+      if (subChipsEl) { subChipsEl.hidden = true; subChipsEl.innerHTML = ""; }
       grid.innerHTML = list.map(renderDishCard).join("");
     }
+    const stWrap = document.querySelector(".sticky-top-wrap");
+    if (stWrap) document.documentElement.style.setProperty("--sticky-top-h", `${Math.ceil(stWrap.getBoundingClientRect().height)}px`);
 
     renderCart();
   };
@@ -3710,7 +3750,21 @@
     }
 
     const catPick = e.target.closest("[data-cat-pick]");
-    if (catPick) { activeCatFilter = catPick.dataset.catPick; renderPos(); return; }
+    if (catPick) {
+      activeCatFilter = catPick.dataset.catPick;
+      activeSubCatFilter = "";
+      renderPos();
+      document.getElementById("pos-menu-grid")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    }
+    const subFilt = e.target.closest("[data-sub-filter]");
+    if (subFilt) {
+      const val = subFilt.dataset.subFilter;
+      activeSubCatFilter = (val && val === activeSubCatFilter) ? "" : val;
+      renderPos();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
 
     const ctaToggle = e.target.closest("[data-toggle-cta]");
     if (ctaToggle) {

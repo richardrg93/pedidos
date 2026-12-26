@@ -2345,3 +2345,29 @@ body[data-role="cliente"].cliente-browse-only .py-fab-qty { display: none !impor
   color: #475569;
   font-weight: 800;
 }
+
+/* Barra sticky conjunta (tabs + chips filtro) — v184 */
+body[data-role="cliente"] .pos-sticky-bar {
+  position: sticky;
+  top: var(--sticky-top-h, 60px);
+  z-index: 20;
+  background: var(--bg, #F6F7F9);
+  margin: 0 -4px 8px;
+  padding: 2px 4px 6px;
+}
+body[data-role="cliente"] .pos-sticky-bar .py-tabs {
+  position: static;
+  margin-bottom: 6px;
+  background: transparent;
+}
+body[data-role="cliente"] .pos-sticky-bar .py-filter-bar {
+  position: static;
+  margin: 0;
+  padding: 2px 0 2px;
+  background: transparent;
+}
+body[data-role="cliente"] .py-filter-bar .beb-anchor-chip.active {
+  background: #111827;
+  color: #FFFFFF;
+  border-color: #111827;
+}
