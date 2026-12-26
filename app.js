@@ -1203,13 +1203,16 @@
       if (grp.key.startsWith("mila_")) {
         const firstP = grp.items[0].prod;
         const mImg = firstP.imagen_url || "/img/cat-milanesas.webp";
+        const mDesc = String(firstP.descripcion || "").replace(/^Milanesa de (carne|pollo),?\s*/i, "").trim();
+        const mDescCap = mDesc ? (mDesc.charAt(0).toUpperCase() + mDesc.slice(1)) : "";
         const fabHtml = inCartSum > 0
           ? `<span class="py-fab-qty"><strong>${inCartSum}</strong></span>`
           : `<span class="py-fab-add" aria-hidden="true">+</span>`;
         return `<button type="button" class="dish-card py-row ${inCartSum > 0 ? "in-cart" : ""}" data-open-vargroup="${esc(grp.key)}">
           <div class="py-row-info">
             <div class="py-dish-name">${esc(grp.title)}</div>
-            <div class="dish-desc" style="font-size:0.8rem;color:#6B7280">${esc(varNames)} · 1, 2 o 4 personas</div>
+            ${mDescCap ? `<div class="dish-desc">${esc(mDescCap)}</div>` : ""}
+            <div class="dish-desc" style="font-size:0.76rem;color:#475569;font-weight:700">${esc(varNames)} · 1, 2 o 4 personas</div>
             ${priceHtml}
           </div>
           <div class="py-row-media">
