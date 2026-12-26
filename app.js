@@ -466,6 +466,7 @@
   let sbUser = null;
   let staffUsuarios = [];
   let cartaBackups = [];
+  let reservasList = [];
   let activeStaff = localStorage.getItem(STAFF_KEY) || "Richard";
   let pendingOpUser = null;
   const isAdminUser = () => Boolean(sbUser && String(sbUser.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase());
@@ -666,7 +667,7 @@
   const getOpenCaja = () => (state.cajas || []).find((c) => c.estado === "abierta") || null;
   const loadFromCloud = async () => {
     if (!sbClient || !sbUser) return;
-    const [cats, prods, peds, items, cajas, sgrps, sabores] = await Promise.all([
+    const [cats, prods, peds, items, cajas, sgrps, sabores, rsvs] = await Promise.all([
       sbClient.from("categorias").select("*").order("orden").order("nombre"),
       sbClient.from("productos").select("*").order("nombre"),
       sbClient.from("pedidos").select("*").order("created_at", { ascending: false }).limit(200),
@@ -674,6 +675,7 @@
       sbClient.from("cajas").select("*").order("abierta_at", { ascending: false }).limit(60),
       sbClient.from("stock_grupos").select("*").order("nombre"),
       sbClient.from("helado_sabores").select("*").order("orden").order("nombre"),
+      sbClient.from("reservas").select("*").order("fecha").order("hora"),
     ]);
     if (!cats.error) state.categorias = cats.data || [];
     if (!prods.error) state.productos = prods.data || [];
@@ -682,6 +684,7 @@
     if (!cajas.error) state.cajas = cajas.data || [];
     if (!sgrps.error) state.stockGrupos = sgrps.data || [];
     if (!sabores.error) state.heladoSabores = sabores.data || [];
+    if (!rsvs.error) reservasList = rsvs.data || [];
     if (isAdminUser()) {
       const [usrsRes, cfgRes, bkpRes] = await Promise.all([
         sbClient.from("staff_usuarios").select("*").order("created_at"),
@@ -2750,6 +2753,66 @@
     renderResumen();
     renderUsuarios();
     renderBackups();
+    renderReservas();
+  };
+
+  const renderReservas = () => {
+    const today = todayIso();
+    const todayActive = reservasList.filter((r) => r.fecha === today && r.estado !== "cancelada");
+    const todayPers = todayActive.reduce((s, r) => s + Number(r.personas || 0), 0);
+    const badge = document.getElementById("res-today-badge");
+    if (badge) {
+      badge.textContent = todayActive.length ? `${todayActive.length} res. · ${todayPers} pers.` : "0 pers.";
+      badge.className = `pill ${todayActive.length ? "ok" : "neutral"}`;
+    }
+    const fEl = document.getElementById("res-fecha-filter");
+    const selDate = (fEl?.value || today);
+    if (fEl && !fEl.value) fEl.value = today;
+    const dayAll = reservasList.filter((r) => r.fecha === selDate).slice().sort((a, b) => String(a.hora || "").localeCompare(String(b.hora || "")));
+    const dayAct = dayAll.filter((r) => r.estado !== "cancelada");
+    const dayPers = dayAct.reduce((s, r) => s + Number(r.personas || 0), 0);
+    const kpiEl = document.getElementById("res-kpi-bar");
+    if (kpiEl) {
+      kpiEl.innerHTML = `
+        <div class="split-box" style="text-align:center;background:#F0FDFA;border:1px solid #99F6E4">
+          <div class="split-box-lbl">Total personas</div>
+          <div class="split-box-val" style="color:#0F766E;font-size:1.45rem">${dayPers}</div>
+        </div>
+        <div class="split-box" style="text-align:center;background:#F8FAFC;border:1px solid var(--border)">
+          <div class="split-box-lbl">Reservas activas</div>
+          <div class="split-box-val" style="font-size:1.45rem">${dayAct.length}</div>
+        </div>`;
+    }
+    const listEl = document.getElementById("reservas-list");
+    if (!listEl) return;
+    if (!dayAll.length) {
+      listEl.innerHTML = `<div class="empty-state" style="padding:14px 0">No hay reservas cargadas para este día.</div>`;
+      return;
+    }
+    listEl.innerHTML = dayAll.map((r) => {
+      const isCanc = r.estado === "cancelada";
+      const isSent = r.estado === "sentada";
+      const pillCls = isCanc ? "danger" : isSent ? "ok" : "warn";
+      const pillTxt = isCanc ? "Cancelada" : isSent ? "Sentada" : "Confirmada";
+      const waDigits = String(r.telefono || "").replace(/\D/g, "");
+      return `<div style="border:1px solid var(--border);border-radius:12px;padding:11px 12px;background:${isCanc ? "#F8FAFC" : "#FFFFFF"};opacity:${isCanc ? "0.65" : "1"}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <div style="min-width:0">
+            <div style="font-weight:800;font-size:0.96rem;color:#111827${isCanc ? ";text-decoration:line-through" : ""}">${esc(r.hora)} hs · ${esc(r.nombre)}</div>
+            <div style="font-size:0.82rem;color:var(--muted);margin-top:2px"><strong>${Number(r.personas)} pers.</strong>${r.mesa ? ` · ${esc(r.mesa)}` : ""}${r.telefono ? ` · ${esc(r.telefono)}` : ""}</div>
+            ${r.nota ? `<div style="font-size:0.79rem;color:#475569;margin-top:3px">📝 ${esc(r.nota)}</div>` : ""}
+          </div>
+          <span class="pill ${pillCls}">${pillTxt}</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px">
+          ${!isCanc && !isSent ? `<button type="button" class="btn btn-ok btn-sm" data-res-est="${esc(r.id)}" data-est="sentada" style="padding:4px 9px;font-size:0.76rem">✓ Llegaron</button>` : ""}
+          ${isSent ? `<button type="button" class="btn btn-ghost btn-sm" data-res-est="${esc(r.id)}" data-est="confirmada" style="padding:4px 9px;font-size:0.76rem">↩ Deshacer</button>` : ""}
+          ${waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="padding:4px 9px;font-size:0.76rem;text-decoration:none">WhatsApp</a>` : ""}
+          ${!isCanc ? `<button type="button" class="btn btn-ghost btn-sm" data-res-est="${esc(r.id)}" data-est="cancelada" style="padding:4px 9px;font-size:0.76rem;color:#B45309">Cancelar</button>` : ""}
+          <button type="button" class="btn btn-ghost btn-sm" data-res-del="${esc(r.id)}" style="padding:4px 9px;font-size:0.76rem;color:#DC2626;margin-left:auto">Eliminar</button>
+        </div>
+      </div>`;
+    }).join("");
   };
 
   const renderBackups = () => {
@@ -5456,6 +5519,78 @@
     const raw = (document.getElementById("cfg-whatsapp")?.value || "").replace(/\D/g, "");
     if (!raw || raw.length < 10) { toast("Ingresá un número de WhatsApp válido (ej. +54 9 2324 47-4786)."); return; }
     saveLocalCfg({ whatsapp_local: raw });
+  });
+
+  // Reservas de mesas
+  document.getElementById("btn-open-reservas")?.addEventListener("click", () => {
+    const fEl = document.getElementById("res-fecha-filter");
+    if (fEl && !fEl.value) fEl.value = todayIso();
+    renderReservas();
+    document.getElementById("modal-reservas").hidden = false;
+    pushNavState("modal");
+  });
+  document.getElementById("res-fecha-filter")?.addEventListener("change", renderReservas);
+  document.getElementById("btn-toggle-res-form")?.addEventListener("click", () => {
+    const form = document.getElementById("form-reserva");
+    if (form) form.hidden = !form.hidden;
+  });
+  document.getElementById("btn-cancel-res-form")?.addEventListener("click", () => {
+    const form = document.getElementById("form-reserva");
+    if (form) { form.reset(); form.hidden = true; }
+  });
+  document.getElementById("form-reserva")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!sbClient || !sbUser) { toast("Conectate a la nube para guardar reservas."); return; }
+    const nombre = (document.getElementById("res-nombre")?.value || "").trim();
+    const personas = Math.max(1, parseInt(document.getElementById("res-personas")?.value || "2", 10) || 2);
+    const fecha = document.getElementById("res-fecha-filter")?.value || todayIso();
+    const hora = document.getElementById("res-hora")?.value || "21:00";
+    const mesa = (document.getElementById("res-mesa")?.value || "").trim();
+    const telefono = (document.getElementById("res-tel")?.value || "").trim();
+    const nota = (document.getElementById("res-nota")?.value || "").trim();
+    if (!nombre) { toast("Completá el nombre de la reserva."); return; }
+    const { data, error } = await sbClient
+      .from("reservas")
+      .insert({ user_id: sbUser.id, nombre, personas, fecha, hora, mesa, telefono, nota, estado: "confirmada" })
+      .select()
+      .single();
+    if (error || !data) { toast(`Error al guardar: ${error?.message || "desconocido"}`); return; }
+    reservasList.push(data);
+    e.target.reset();
+    document.getElementById("res-personas").value = "2";
+    document.getElementById("res-hora").value = "21:00";
+    e.target.hidden = true;
+    renderReservas();
+    toast(`Reserva guardada (${nombre} · ${personas} pers.) ✓`);
+  });
+  document.getElementById("reservas-list")?.addEventListener("click", async (e) => {
+    const estBtn = e.target.closest("[data-res-est]");
+    if (estBtn) {
+      const id = estBtn.dataset.resEst;
+      const estado = estBtn.dataset.est;
+      const r = reservasList.find((x) => x.id === id);
+      if (!r) return;
+      if (sbClient && sbUser) {
+        const { error } = await sbClient.from("reservas").update({ estado }).eq("id", id);
+        if (error) { toast(`Error: ${error.message}`); return; }
+      }
+      r.estado = estado;
+      renderReservas();
+      toast(estado === "sentada" ? "Reserva marcada como sentada ✓" : estado === "cancelada" ? "Reserva cancelada" : "Reserva confirmada");
+      return;
+    }
+    const delBtn = e.target.closest("[data-res-del]");
+    if (delBtn) {
+      const id = delBtn.dataset.resDel;
+      const r = reservasList.find((x) => x.id === id);
+      if (!r) return;
+      openConfirm("Eliminar reserva", `¿Eliminar la reserva de "${r.nombre}" (${r.personas} pers.)?`, async () => {
+        if (!(await sbDelete("reservas", id))) return;
+        reservasList = reservasList.filter((x) => x.id !== id);
+        renderReservas();
+        toast("Reserva eliminada");
+      });
+    }
   });
 
   // QR de la carta (Arte-Sano Carta) — enlace editable + descarga PNG + impresión
