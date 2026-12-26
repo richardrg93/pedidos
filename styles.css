@@ -2488,3 +2488,25 @@ body[data-role="cliente"].hide-seguimiento:not(.cliente-browse-only) .bottom-nav
   align-items: center;
   justify-content: center;
 }
+
+/* Pulido estricto subheaders y modal de variedades — v208 */
+body[data-role="cliente"] .menu-subcat-head {
+  background: #F1F5F9 !important;
+  border-left: 3px solid #111827 !important;
+  color: #111827 !important;
+  border-radius: 8px;
+  padding: 7px 12px;
+  margin-bottom: 8px;
+}
+body[data-role="cliente"] .menu-subcat-head .pill {
+  background: #FFFFFF !important;
+  color: #111827 !important;
+  border: 1px solid #E2E8F0;
+}
+#modal-variant-pick .pd-opt-card {
+  padding: 11px 14px;
+}
+#modal-variant-pick .pd-opt-card:disabled {
+  opacity: 1;
+  cursor: default;
+}

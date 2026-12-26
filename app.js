@@ -1121,7 +1121,8 @@
       const cn = (catObj?.nombre || "").toLowerCase();
       const isTirada = cn.includes("tirada");
       const isLatas = cn.includes("lata");
-      if (!isTirada && !isLatas) return { groups: [], singles: prodsArr };
+      const isBrandBeb = /cerveza|coca|seven|agua|jugo/.test(cn) && !isTirada && !cn.includes("sin alcohol");
+      if (!isTirada && !isLatas && !isBrandBeb) return { groups: [], singles: prodsArr };
       const buckets = new Map();
       const pushTo = (key, title, varLbl, p) => {
         if (!buckets.has(key)) buckets.set(key, { key, title, items: [] });
@@ -1134,14 +1135,26 @@
           else if (/litro|1\s*lt/i.test(n)) pushTo(`tirada_litro_${catObj.id}`, "Botella 1 lt", n.replace(/\s*\(botella\s*1\s*lt\)/i, "").trim(), p);
           else pushTo(`single_${p.id}`, n, n, p);
         });
-      } else {
+      } else if (isLatas) {
         prodsArr.forEach((p) => {
           const n = String(p.nombre || "").trim();
           const m = /^Lata\s+([A-Za-zÁÉÍÓÚáéíóúñÑ0-9]+)(.*)$/i.exec(n);
           if (m) {
             const brand = m[1];
             const rest = m[2].replace(/^\s*[-–·]?\s*/, "").trim() || "Común";
-            pushTo(`lata_${brand.toLowerCase()}_${catObj.id}`, `Lata ${brand}`, rest, p);
+            pushTo(`lata_${brand.toLowerCase()}_${catObj.id}`, brand, rest, p);
+          } else {
+            pushTo(`single_${p.id}`, n, n, p);
+          }
+        });
+      } else {
+        prodsArr.forEach((p) => {
+          const n = String(p.nombre || "").trim();
+          const mc = /^(Coca Cola|Fanta|Sprite|Seven Up|Placer|Agua|Heineken|Stella|Brahma|Corona)\b(.*)$/i.exec(n);
+          if (mc) {
+            const brand = mc[1];
+            const rest = mc[2].replace(/^\s*[-–·]?\s*/, "").trim() || "Común";
+            pushTo(`beb_${brand.toLowerCase()}_${catObj.id}`, brand, rest, p);
           } else {
             pushTo(`single_${p.id}`, n, n, p);
           }
@@ -1184,10 +1197,13 @@
       </button>`;
     };
     const renderGuestCatItemsHtml = (prodsArr, catObj, cls) => {
-      if (!IS_GUEST_MODE || q) return `<div class="${cls}">${prodsArr.map(renderDishCard).join("")}</div>`;
+      if (!IS_GUEST_MODE || q) return { html: `<div class="${cls}">${prodsArr.map(renderDishCard).join("")}</div>`, count: prodsArr.length };
       const { groups, singles } = buildGuestGroupedList(prodsArr, catObj);
-      if (!groups.length) return `<div class="${cls}">${prodsArr.map(renderDishCard).join("")}</div>`;
-      return `<div class="${cls}">${groups.map(renderGuestGroupCard).join("")}${singles.map(renderDishCard).join("")}</div>`;
+      if (!groups.length) return { html: `<div class="${cls}">${prodsArr.map(renderDishCard).join("")}</div>`, count: prodsArr.length };
+      return {
+        html: `<div class="${cls}">${groups.map(renderGuestGroupCard).join("")}${singles.map(renderDishCard).join("")}</div>`,
+        count: groups.length + singles.length,
+      };
     };
 
     const renderTopSection = (c) => {
@@ -1202,21 +1218,26 @@
       const gridCls = IS_GUEST_MODE ? (isPostreSec ? "menu-grid py-cards" : "menu-grid py-list") : "menu-grid";
 
       let bodyHtml = "";
+      let visibleTotal = 0;
       if (directItems.length) {
-        bodyHtml += renderGuestCatItemsHtml(directItems, c, gridCls);
+        const res = renderGuestCatItemsHtml(directItems, c, gridCls);
+        bodyHtml += res.html;
+        visibleTotal += res.count;
       }
       subBlocks.forEach((b) => {
         const subCls = IS_GUEST_MODE ? (/helado|postre/i.test(b.sub.nombre || "") ? "menu-grid py-cards" : "menu-grid py-list") : "menu-grid";
+        const res = renderGuestCatItemsHtml(b.items, b.sub, subCls);
+        visibleTotal += res.count;
         bodyHtml += `<div class="menu-subcat-section" id="sec-${esc(b.sub.id)}">
-          <div class="menu-subcat-head"><span>${esc(b.sub.nombre)}</span><span class="pill">${b.items.length}</span></div>
-          ${renderGuestCatItemsHtml(b.items, b.sub, subCls)}
+          <div class="menu-subcat-head"><span>${esc(b.sub.nombre)}</span><span class="pill">${res.count}</span></div>
+          ${res.html}
         </div>`;
       });
 
       return `<div class="menu-cat-section" id="sec-${esc(c.id)}">
         <div class="menu-cat-head ${c.destino === "barra" ? "barra" : ""}">
           <span>${esc(c.nombre)}</span>
-          <span class="pill">${totalItems}</span>
+          <span class="pill">${visibleTotal}</span>
         </div>
         ${bodyHtml}
       </div>`;
@@ -1277,12 +1298,13 @@
         if (subObj && subProds.length) {
           const isPostreSec = /helado|postre/i.test(subObj.nombre || "");
           const cls = isPostreSec ? "menu-grid py-cards" : "menu-grid py-list";
+          const res = renderGuestCatItemsHtml(subProds, subObj, cls);
           html = `<div class="menu-cat-section" id="sec-${esc(subObj.id)}">
             <div class="menu-cat-head ${subObj.destino === "barra" ? "barra" : ""}">
               <span>${esc(subObj.nombre)}</span>
-              <span class="pill">${subProds.length}</span>
+              <span class="pill">${res.count}</span>
             </div>
-            ${renderGuestCatItemsHtml(subProds, subObj, cls)}
+            ${res.html}
           </div>`;
         }
       } else {
