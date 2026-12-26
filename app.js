@@ -544,12 +544,13 @@
     return true;
   };
 
-  const openConfirm = (title, msg, onYes, okLabel = "Eliminar", isDanger = true) => {
+  const openConfirm = (title, msg, onYes, okLabel = "Eliminar", isDanger = true, busyLabel = "") => {
     document.getElementById("confirm-title").textContent = title;
     document.getElementById("confirm-msg").textContent = msg;
     const okBtn = document.getElementById("confirm-ok");
     okBtn.textContent = okLabel;
     okBtn.className = isDanger ? "btn btn-danger" : "btn btn-primary";
+    okBtn.dataset.busy = busyLabel || (isDanger ? "Eliminando…" : "Aplicando…");
     confirmCallback = onYes;
     document.getElementById("modal-confirm").hidden = false;
   };
@@ -557,7 +558,7 @@
     const fn = confirmCallback;
     const okBtn = document.getElementById("confirm-ok");
     if (!fn) { document.getElementById("modal-confirm").hidden = true; return; }
-    await runLocked("confirm", okBtn, "Eliminando…", async () => {
+    await runLocked("confirm", okBtn, okBtn.dataset.busy || "Procesando…", async () => {
       confirmCallback = null;
       await fn();
       document.getElementById("modal-confirm").hidden = true;
@@ -5230,7 +5231,7 @@
         }
         await loadFromCloud();
         toast("Respaldo restaurado correctamente ✓");
-      });
+      }, "Restaurar", false, "Restaurando…");
     }
   });
 
@@ -5261,7 +5262,7 @@
       if (error) { toast(`Error: ${error.message}`); return; }
       await loadFromCloud();
       toast("Todos los precios quedaron en $0 ✓");
-    });
+    }, "Poner en $0", true, "Actualizando…");
   });
 
   document.getElementById("btn-maint-fake-prices")?.addEventListener("click", () => {
@@ -5269,13 +5270,20 @@
     const zeros = state.productos.filter((p) => Number(p.precio || 0) <= 0);
     if (!zeros.length) { toast("No hay productos en $0."); return; }
     openConfirm("Precios ficticios", `¿Asignar precios ficticios a ${zeros.length} producto(s) que están en $0?`, async () => {
-      for (const p of zeros) {
+      const byPrice = new Map();
+      zeros.forEach((p) => {
         const fake = calcFakePriceFor(p);
-        await sbClient.from("productos").update({ precio: fake }).eq("id", p.id);
-      }
+        if (!byPrice.has(fake)) byPrice.set(fake, []);
+        byPrice.get(fake).push(p.id);
+      });
+      await Promise.all(
+        [...byPrice.entries()].map(([price, ids]) =>
+          sbClient.from("productos").update({ precio: price }).in("id", ids)
+        )
+      );
       await loadFromCloud();
       toast(`Precios ficticios aplicados a ${zeros.length} producto(s) ✓`);
-    });
+    }, "Aplicar precios", false, "Aplicando…");
   });
 
   document.getElementById("btn-maint-two-per-cat")?.addEventListener("click", () => {
@@ -5298,7 +5306,7 @@
       if (offIds.length) await sbClient.from("productos").update({ disponible: false }).in("id", offIds);
       await loadFromCloud();
       toast(`Listo: ${onIds.length} activos (2 por categoría), ${offIds.length} ocultos ✓`);
-    });
+    }, "Aplicar", false, "Aplicando…");
   });
 
   // Funciones seguras para Cliente (visitante sin login)
