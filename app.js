@@ -41,7 +41,7 @@
     return h;
   };
   const DIAS_ORDER = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
-  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, ocultar_precios: false, loaded: !IS_GUEST_MODE };
+  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, mostrar_combos_inicio: false, ocultar_precios: false, loaded: !IS_GUEST_MODE };
   let guestBrowseOnly = false;
 
   const getArNowParts = () => {
@@ -137,12 +137,14 @@
     const bodEl = document.getElementById("cfg-bodegon");
     const helEl = document.getElementById("cfg-helados");
     const btnsIniEl = document.getElementById("cfg-btns-inicio");
+    const combosIniEl = document.getElementById("cfg-combos-inicio");
     const hidePrEl = document.getElementById("cfg-ocultar-precios");
     if (envEl) envEl.checked = localCfg.envios_activos !== false;
     if (retEl) retEl.checked = localCfg.retiros_activos !== false;
     if (bodEl) bodEl.checked = localCfg.bodegon_abierto !== false;
     if (helEl) helEl.checked = localCfg.helados_abierto !== false;
     if (btnsIniEl) btnsIniEl.checked = localCfg.mostrar_btns_inicio === true;
+    if (combosIniEl) combosIniEl.checked = localCfg.mostrar_combos_inicio === true;
     if (hidePrEl) hidePrEl.checked = localCfg.ocultar_precios === true;
     renderHorariosEditor();
 
@@ -680,6 +682,7 @@
           bodegon_abierto: cfgRes.data.bodegon_abierto !== false,
           helados_abierto: cfgRes.data.helados_abierto !== false,
           mostrar_btns_inicio: cfgRes.data.mostrar_btns_inicio === true,
+          mostrar_combos_inicio: cfgRes.data.mostrar_combos_inicio === true,
           ocultar_precios: cfgRes.data.ocultar_precios === true,
           loaded: true,
         };
@@ -2508,7 +2511,7 @@
       ${dailyHtml}
       ${featHtml}
 
-      <section>
+      ${localCfg.mostrar_combos_inicio === true ? `<section>
         <div class="ini-sec-head"><h2 class="ini-sec-title">Combos</h2></div>
         <div class="ini-combos-grid">
           <div class="ini-combo-card">
@@ -2527,7 +2530,7 @@
             <div class="ini-combo-sub">Combo para la mesa o para llevar.</div>
           </div>
         </div>
-      </section>
+      </section>` : ""}
 
       <section>
         <div class="ini-sec-head"><h2 class="ini-sec-title">Dónde estamos</h2></div>
@@ -5173,6 +5176,7 @@
       bodegon_abierto: localCfg.bodegon_abierto !== false,
       helados_abierto: localCfg.helados_abierto !== false,
       mostrar_btns_inicio: localCfg.mostrar_btns_inicio === true,
+      mostrar_combos_inicio: localCfg.mostrar_combos_inicio === true,
       ocultar_precios: localCfg.ocultar_precios === true,
       modo_horario: localCfg.modo_horario,
       horarios: localCfg.horarios || makeDefaultHorarios(),
@@ -5211,6 +5215,7 @@
   document.getElementById("cfg-bodegon")?.addEventListener("change", (e) => saveLocalCfg({ bodegon_abierto: e.target.checked }));
   document.getElementById("cfg-helados")?.addEventListener("change", (e) => saveLocalCfg({ helados_abierto: e.target.checked }));
   document.getElementById("cfg-btns-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_btns_inicio: e.target.checked }));
+  document.getElementById("cfg-combos-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_combos_inicio: e.target.checked }));
   document.getElementById("cfg-ocultar-precios")?.addEventListener("change", (e) => saveLocalCfg({ ocultar_precios: e.target.checked }));
 
   // QR de la carta (Arte-Sano Carta) — enlace editable + descarga PNG + impresión
@@ -5527,6 +5532,7 @@
         bodegon_abierto: data.config_local.bodegon_abierto !== false,
         helados_abierto: data.config_local.helados_abierto !== false,
         mostrar_btns_inicio: data.config_local.mostrar_btns_inicio === true,
+        mostrar_combos_inicio: data.config_local.mostrar_combos_inicio === true,
         ocultar_precios: data.config_local.ocultar_precios === true,
         modo_horario: data.config_local.modo_horario || "auto",
         horarios: data.config_local.horarios && Object.keys(data.config_local.horarios).length ? data.config_local.horarios : makeDefaultHorarios(),
