@@ -442,6 +442,7 @@
   let sbClient = null;
   let sbUser = null;
   let staffUsuarios = [];
+  let cartaBackups = [];
   let activeStaff = localStorage.getItem(STAFF_KEY) || "Richard";
   let pendingOpUser = null;
   const isAdminUser = () => Boolean(sbUser && String(sbUser.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase());
@@ -658,11 +659,13 @@
     if (!sgrps.error) state.stockGrupos = sgrps.data || [];
     if (!sabores.error) state.heladoSabores = sabores.data || [];
     if (isAdminUser()) {
-      const [usrsRes, cfgRes] = await Promise.all([
+      const [usrsRes, cfgRes, bkpRes] = await Promise.all([
         sbClient.from("staff_usuarios").select("*").order("created_at"),
         sbClient.from("config_local").select("*").eq("owner_id", sbUser.id).maybeSingle(),
+        sbClient.from("carta_backups").select("*").order("created_at", { ascending: false }).limit(20),
       ]);
       if (!usrsRes.error) staffUsuarios = usrsRes.data || [];
+      if (!bkpRes.error) cartaBackups = bkpRes.data || [];
       if (!cfgRes.error && cfgRes.data) {
         localCfg = {
           envios_activos: cfgRes.data.envios_activos !== false,
@@ -2512,6 +2515,36 @@
     renderCarta();
     renderResumen();
     renderUsuarios();
+    renderBackups();
+  };
+
+  const renderBackups = () => {
+    const el = document.getElementById("backups-list");
+    if (!el) return;
+    if (!isAdminUser()) { el.innerHTML = ""; return; }
+    if (!cartaBackups.length) {
+      el.innerHTML = `<div class="empty-state" style="padding:10px 0;font-size:0.84rem">Todavía no guardaste ningún respaldo en Supabase.</div>`;
+      return;
+    }
+    el.innerHTML = cartaBackups.map((b) => {
+      const cntP = Array.isArray(b.datos?.productos) ? b.datos.productos.length : 0;
+      const cntC = Array.isArray(b.datos?.categorias) ? b.datos.categorias.length : 0;
+      const d = b.created_at ? new Date(b.created_at) : null;
+      const when = d && !Number.isNaN(d.getTime())
+        ? `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+        : "";
+      return `<div class="grp-row" style="padding:9px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+        <div class="grp-row-main">
+          <div class="grp-row-title"><span>${esc(b.nombre)}</span></div>
+          <div style="font-size:0.78rem;color:var(--muted)">${esc(when)} · ${cntC} cat · ${cntP} prod</div>
+        </div>
+        <div class="grp-row-right" style="gap:6px">
+          <button type="button" class="btn btn-primary btn-sm" data-backup-restore="${esc(b.id)}" style="padding:4px 9px;font-size:0.76rem">Restaurar</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-backup-dl="${esc(b.id)}" style="padding:4px 8px;font-size:0.76rem">JSON</button>
+          <button type="button" class="act-btn danger" data-backup-del="${esc(b.id)}" title="Eliminar">✕</button>
+        </div>
+      </div>`;
+    }).join("");
   };
 
   const applyRole = (role, navigate = true) => {
@@ -5076,6 +5109,197 @@
   document.getElementById("cfg-bodegon")?.addEventListener("change", (e) => saveLocalCfg({ bodegon_abierto: e.target.checked }));
   document.getElementById("cfg-helados")?.addEventListener("change", (e) => saveLocalCfg({ helados_abierto: e.target.checked }));
   document.getElementById("cfg-btns-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_btns_inicio: e.target.checked }));
+
+  // Respaldo de carta en Supabase + mantenimiento (solo admin)
+  const calcFakePriceFor = (prod) => {
+    const cname = catNameOf(prod.categoria_id);
+    const n = String(prod.nombre || "");
+    if (cname === "Pizzas") {
+      if (/Triple Fugazzeta|Reina Boom|Bondiola|Arte-Sano/i.test(n)) return 17500;
+      if (/Roquefort|Palmitos|Champiñones|Anchoas|Calabresa/i.test(n)) return 16000;
+      if (/Capresse|Primavera|Pollo|Napolitana|Mortadela/i.test(n)) return 15000;
+      return 14000;
+    }
+    if (cname === "Milanesas XXL") return 25000;
+    if (cname === "Hamburguesas") return 12500;
+    if (cname === "Empanadas") return 1800;
+    if (cname === "Postres") return 6500;
+    if (cname === "Infusiones") return 2800;
+    if (cname === "Cervezas") {
+      if (/1 lt/i.test(n)) return 6500;
+      if (/750/i.test(n)) return 5800;
+      if (/artesanal/i.test(n)) return 5500;
+      return 4500;
+    }
+    if (cname === "Latas") return 3800;
+    if (cname === "Tragos") return 7200;
+    if (cname === "Línea Coca-Cola") return /1,5|1,75/.test(n) ? 4800 : 2800;
+    if (cname === "Aguas y Jugos") return 2500;
+    if (/plato del d[ií]a/i.test(cname)) return 14500;
+    if (cname === "Helados") return /1 KG/i.test(n) ? 21000 : /1\/2/i.test(n) ? 13000 : 7000;
+    return 5000;
+  };
+
+  document.getElementById("btn-backup-save")?.addEventListener("click", async () => {
+    if (!isAdminUser() || !sbClient || !sbUser) return;
+    const d = new Date();
+    const defName = `Respaldo ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const raw = window.prompt("Nombre del respaldo:", defName);
+    const nombre = (raw || "").trim();
+    if (!nombre) return;
+    const datos = {
+      version: 1,
+      fecha: d.toISOString(),
+      categorias: state.categorias || [],
+      productos: state.productos || [],
+      stock_grupos: state.stockGrupos || [],
+      helado_sabores: state.heladoSabores || [],
+      config_local: {
+        envios_activos: localCfg.envios_activos,
+        retiros_activos: localCfg.retiros_activos,
+        bodegon_abierto: localCfg.bodegon_abierto,
+        helados_abierto: localCfg.helados_abierto,
+        mostrar_btns_inicio: localCfg.mostrar_btns_inicio,
+        modo_horario: localCfg.modo_horario,
+        horarios: localCfg.horarios,
+      },
+    };
+    const { data, error } = await sbClient
+      .from("carta_backups")
+      .insert({ user_id: sbUser.id, nombre, datos })
+      .select()
+      .single();
+    if (error || !data) { toast(`Error al guardar respaldo: ${error?.message || "desconocido"}`); return; }
+    cartaBackups.unshift(data);
+    renderBackups();
+    toast("Respaldo guardado en Supabase ✓");
+  });
+
+  document.getElementById("backups-list")?.addEventListener("click", async (e) => {
+    if (!isAdminUser() || !sbClient || !sbUser) return;
+    const dlBtn = e.target.closest("[data-backup-dl]");
+    if (dlBtn) {
+      const b = cartaBackups.find((x) => x.id === dlBtn.dataset.backupDl);
+      if (!b) return;
+      const blob = new Blob([JSON.stringify(b.datos || {}, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `artesano-${String(b.nombre || "respaldo").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      return;
+    }
+    const delBtn = e.target.closest("[data-backup-del]");
+    if (delBtn) {
+      const id = delBtn.dataset.backupDel;
+      const b = cartaBackups.find((x) => x.id === id);
+      if (!b) return;
+      openConfirm("Eliminar respaldo", `¿Eliminar "${b.nombre}" de Supabase?`, async () => {
+        const { error } = await sbClient.from("carta_backups").delete().eq("id", id);
+        if (error) { toast(`Error: ${error.message}`); return; }
+        cartaBackups = cartaBackups.filter((x) => x.id !== id);
+        renderBackups();
+        toast("Respaldo eliminado");
+      });
+      return;
+    }
+    const resBtn = e.target.closest("[data-backup-restore]");
+    if (resBtn) {
+      const b = cartaBackups.find((x) => x.id === resBtn.dataset.backupRestore);
+      if (!b || !b.datos) return;
+      openConfirm("Restaurar respaldo", `¿Restaurar "${b.nombre}"? Se actualizarán categorías, productos, stock y sabores según esa copia.`, async () => {
+        const d = b.datos;
+        if (Array.isArray(d.stock_grupos) && d.stock_grupos.length) {
+          const { error } = await sbClient.from("stock_grupos").upsert(d.stock_grupos);
+          if (error) { toast(`Error stock: ${error.message}`); return; }
+        }
+        if (Array.isArray(d.categorias) && d.categorias.length) {
+          const { error } = await sbClient.from("categorias").upsert(d.categorias);
+          if (error) { toast(`Error categorías: ${error.message}`); return; }
+        }
+        if (Array.isArray(d.productos) && d.productos.length) {
+          const { error } = await sbClient.from("productos").upsert(d.productos);
+          if (error) { toast(`Error productos: ${error.message}`); return; }
+        }
+        if (Array.isArray(d.helado_sabores) && d.helado_sabores.length) {
+          const { error } = await sbClient.from("helado_sabores").upsert(d.helado_sabores);
+          if (error) { toast(`Error sabores: ${error.message}`); return; }
+        }
+        if (d.config_local) {
+          await sbClient.from("config_local").upsert({ owner_id: sbUser.id, ...d.config_local, updated_at: new Date().toISOString() });
+        }
+        await loadFromCloud();
+        toast("Respaldo restaurado correctamente ✓");
+      });
+    }
+  });
+
+  document.getElementById("btn-maint-reset-orders")?.addEventListener("click", async () => {
+    if (!isAdminUser() || !sbClient || !sbUser) return;
+    const chk = window.prompt("Esta acción borra TODOS los pedidos y cajas.\nPara confirmar, escribí BORRAR:");
+    if (String(chk || "").trim().toUpperCase() !== "BORRAR") {
+      if (chk !== null) toast("Cancelado (tenés que escribir BORRAR).");
+      return;
+    }
+    const { data, error } = await sbClient.rpc("admin_reiniciar_pedidos");
+    if (error) { toast(`Error: ${error.message}`); return; }
+    state.pedidos = [];
+    state.items = [];
+    state.cajas = [];
+    saveLocal();
+    renderAll();
+    toast(`Pedidos reiniciados a 0 (${data?.pedidos_borrados ?? 0} pedidos, ${data?.cajas_borradas ?? 0} cajas) ✓`);
+  });
+
+  document.getElementById("btn-maint-zero-prices")?.addEventListener("click", () => {
+    if (!isAdminUser() || !sbClient || !sbUser) return;
+    openConfirm("Poner precios en $0", "¿Dejar todos los productos en $0? (Sugerencia: guardá un respaldo antes.)", async () => {
+      const { error } = await sbClient
+        .from("productos")
+        .update({ precio: 0, precio_p1: null, precio_p2: null, precio_p4: null })
+        .eq("user_id", sbUser.id);
+      if (error) { toast(`Error: ${error.message}`); return; }
+      await loadFromCloud();
+      toast("Todos los precios quedaron en $0 ✓");
+    });
+  });
+
+  document.getElementById("btn-maint-fake-prices")?.addEventListener("click", () => {
+    if (!isAdminUser() || !sbClient || !sbUser) return;
+    const zeros = state.productos.filter((p) => Number(p.precio || 0) <= 0);
+    if (!zeros.length) { toast("No hay productos en $0."); return; }
+    openConfirm("Precios ficticios", `¿Asignar precios ficticios a ${zeros.length} producto(s) que están en $0?`, async () => {
+      for (const p of zeros) {
+        const fake = calcFakePriceFor(p);
+        await sbClient.from("productos").update({ precio: fake }).eq("id", p.id);
+      }
+      await loadFromCloud();
+      toast(`Precios ficticios aplicados a ${zeros.length} producto(s) ✓`);
+    });
+  });
+
+  document.getElementById("btn-maint-two-per-cat")?.addEventListener("click", () => {
+    if (!isAdminUser() || !sbClient || !sbUser) return;
+    openConfirm("Activar 2 por categoría", "¿Dejar activos solo 2 productos por cada categoría y ocultar el resto?", async () => {
+      const countByCat = new Map();
+      const onIds = [];
+      const offIds = [];
+      state.productos.forEach((p) => {
+        const cid = p.categoria_id || "_none";
+        const cur = countByCat.get(cid) || 0;
+        if (cur < 2) {
+          onIds.push(p.id);
+          countByCat.set(cid, cur + 1);
+        } else {
+          offIds.push(p.id);
+        }
+      });
+      if (onIds.length) await sbClient.from("productos").update({ disponible: true }).in("id", onIds);
+      if (offIds.length) await sbClient.from("productos").update({ disponible: false }).in("id", offIds);
+      await loadFromCloud();
+      toast(`Listo: ${onIds.length} activos (2 por categoría), ${offIds.length} ocultos ✓`);
+    });
+  });
 
   // Funciones seguras para Cliente (visitante sin login)
   const loadGuestMenu = async () => {
