@@ -2671,7 +2671,7 @@
     carta: ["Carta", "Productos, precios, categorías y stock"],
     resumen: ["Resumen", "Total vendido y cobrado por medio de pago"],
     "caja-detalle": ["Historial", "Detalle completo del turno"],
-    usuarios: ["Usuarios", "Cuentas del local (solo administrador)"],
+    usuarios: ["Ajustes", "Estado del local, QR, equipo y respaldos (solo admin)"],
   };
   let currentView = "pos";
   const viewHistory = [];
@@ -3684,6 +3684,17 @@
       if (currentView === "caja-detalle") renderCajaDetalle();
       document.getElementById("modal-caja-detalle").hidden = true;
       toast(`Pedido #${p.numero} pasado a la caja de hoy ✓`);
+      return;
+    }
+
+    const ajTabBtn = e.target.closest("[data-aj-tab]");
+    if (ajTabBtn) {
+      const tab = ajTabBtn.dataset.ajTab;
+      document.querySelectorAll("#ajustes-tabs button").forEach((x) => x.classList.toggle("active", x === ajTabBtn));
+      ["local", "qr", "equipo", "respaldo"].forEach((k) => {
+        const el = document.getElementById(`aj-panel-${k}`);
+        if (el) el.hidden = k !== tab;
+      });
       return;
     }
 
