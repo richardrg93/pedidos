@@ -993,19 +993,7 @@
       if (!hasPrice) {
         if (IS_GUEST_MODE) {
           const noPrPill = localCfg.ocultar_precios === true ? "" : `<span class="dish-no-price">No disponible</span>`;
-          if (bucket === "postre") {
-            return `<button type="button" class="dish-card py-grid no-price" disabled aria-disabled="true">
-              <div class="py-grid-media">
-                <img src="${esc(imgSrc)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='/img/no-image.svg'" />
-              </div>
-              <div class="py-grid-body">
-                <div class="py-dish-name">${esc(p.nombre)}</div>
-                ${noPrPill}
-                ${catHtml}
-              </div>
-            </button>`;
-          }
-          if (bucket === "comida") {
+          if (bucket === "comida" || bucket === "postre") {
             return `<button type="button" class="dish-card py-row no-price" disabled aria-disabled="true">
               <div class="py-row-info">
                 <div class="py-dish-name">${esc(p.nombre)}</div>
@@ -1059,21 +1047,7 @@
           : inCartQty > 0
             ? `<span class="py-fab-qty"><span class="dish-quick-del" data-quick-del="${esc(p.id)}" title="Quitar del carrito">✕</span><strong>${inCartQty}</strong></span>`
             : `<span class="py-fab-add" aria-hidden="true">+</span>`;
-        if (bucket === "postre") {
-          return `<button type="button" class="dish-card py-grid ${sectorClosed ? "no-price" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
-            <div class="py-grid-media">
-              <img src="${esc(imgSrc)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='/img/no-image.svg'" />
-              ${fabHtml}
-            </div>
-            <div class="py-grid-body">
-              <div class="py-dish-name">${esc(p.nombre)}</div>
-              ${stockTag}
-              ${priceDisplayHtml}
-              ${catHtml}
-            </div>
-          </button>`;
-        }
-        if (bucket === "comida") {
+        if (bucket === "comida" || bucket === "postre") {
           return `<button type="button" class="dish-card py-row ${sectorClosed ? "no-price" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
             <div class="py-row-info">
               <div class="py-dish-name">${esc(p.nombre)}</div>
@@ -1269,7 +1243,7 @@
       const totalItems = directItems.length + subBlocks.reduce((sum, b) => sum + b.items.length, 0);
       if (!totalItems) return "";
       const isPostreSec = /helado|postre/i.test(c.nombre || "");
-      const gridCls = IS_GUEST_MODE ? (isPostreSec ? "menu-grid py-cards" : "menu-grid py-list") : "menu-grid";
+      const gridCls = IS_GUEST_MODE ? "menu-grid py-list" : "menu-grid";
 
       let bodyHtml = "";
       let visibleTotal = 0;
@@ -1279,7 +1253,7 @@
         visibleTotal += res.count;
       }
       subBlocks.forEach((b) => {
-        const subCls = IS_GUEST_MODE ? (/helado|postre/i.test(b.sub.nombre || "") ? "menu-grid py-cards" : "menu-grid py-list") : "menu-grid";
+        const subCls = IS_GUEST_MODE ? "menu-grid py-list" : "menu-grid";
         const res = renderGuestCatItemsHtml(b.items, b.sub, subCls);
         visibleTotal += res.count;
         bodyHtml += `<div class="menu-subcat-section" id="sec-${esc(b.sub.id)}">
@@ -1352,7 +1326,7 @@
         const subProds = list.filter((p) => p.categoria_id === activeSubCatFilter || getSubCats(activeSubCatFilter).some((s) => s.id === p.categoria_id));
         if (subObj && subProds.length) {
           const isPostreSec = /helado|postre/i.test(subObj.nombre || "");
-          const cls = isPostreSec ? "menu-grid py-cards" : "menu-grid py-list";
+          const cls = "menu-grid py-list";
           const res = renderGuestCatItemsHtml(subProds, subObj, cls);
           html = `<div class="menu-cat-section" id="sec-${esc(subObj.id)}">
             <div class="menu-cat-head ${subObj.destino === "barra" ? "barra" : ""}">
