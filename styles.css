@@ -2627,3 +2627,55 @@ body[data-role="cliente"] .menu-subcat-head .pill {
   border-radius: 999px;
   padding: 5px 10px;
 }
+
+/* Selector Carne/Pollo + 1/2/4 pers en modal de Milanesas — v214 */
+.vp-mila-block {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 12px;
+}
+.vp-mila-head {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #111827;
+  margin-bottom: 8px;
+}
+.vp-mila-sizes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.vp-size-btn {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 9px 4px;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 10px;
+  background: #F8FAFC;
+  cursor: pointer;
+}
+.vp-size-btn:active:not(:disabled) {
+  border-color: #111827;
+  background: #111827;
+  color: #FFFFFF;
+}
+.vp-size-btn:active:not(:disabled) .vp-sb-lbl,
+.vp-size-btn:active:not(:disabled) .vp-sb-price {
+  color: #FFFFFF;
+}
+.vp-sb-lbl {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #475569;
+}
+.vp-sb-price {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #111827;
+  white-space: nowrap;
+}

@@ -1200,6 +1200,24 @@
           ? `<span class="py-dish-price money">${minP === maxP ? fmtARS(minP) : `Desde ${fmtARS(minP)}`}</span>`
           : `<span class="dish-no-price">No disponible</span>`;
       const inCartSum = grp.items.reduce((s, x) => s + cart.filter((c) => c.producto_id === x.prod.id).reduce((cs, c) => cs + Number(c.cantidad || 0), 0), 0);
+      if (grp.key.startsWith("mila_")) {
+        const firstP = grp.items[0].prod;
+        const mImg = firstP.imagen_url || "/img/cat-milanesas.webp";
+        const fabHtml = inCartSum > 0
+          ? `<span class="py-fab-qty"><strong>${inCartSum}</strong></span>`
+          : `<span class="py-fab-add" aria-hidden="true">+</span>`;
+        return `<button type="button" class="dish-card py-row ${inCartSum > 0 ? "in-cart" : ""}" data-open-vargroup="${esc(grp.key)}">
+          <div class="py-row-info">
+            <div class="py-dish-name">${esc(grp.title)}</div>
+            <div class="dish-desc" style="font-size:0.8rem;color:#6B7280">${esc(varNames)} · 1, 2 o 4 personas</div>
+            ${priceHtml}
+          </div>
+          <div class="py-row-media">
+            <img src="${esc(mImg)}" alt="${esc(grp.title)}" loading="lazy" onerror="this.src='/img/cat-milanesas.webp'" />
+            ${fabHtml}
+          </div>
+        </button>`;
+      }
       const badge = inCartSum > 0 ? `<span class="py-var-badge">${inCartSum}</span>` : `<span class="py-var-chev">›</span>`;
       return `<button type="button" class="dish-card py-compact barra ${inCartSum > 0 ? "in-cart" : ""}" data-open-vargroup="${esc(grp.key)}">
         <div class="py-compact-info">
@@ -3772,24 +3790,22 @@
         const sizeTxt = sizeMatch ? sizeMatch[1].replace(/\s+/g, " ") : "";
         const cleanLbl = sizeMatch ? (varLbl.replace(SIZE_RE, "").replace(/\s{2,}/g, " ").trim() || "Común") : varLbl;
         const mSizes = [
-          Number(prod.precio_p1 || 0) > 0 ? `1p ${fmtARS(prod.precio_p1)}` : "",
-          Number(prod.precio_p2 || 0) > 0 ? `2p ${fmtARS(prod.precio_p2)}` : "",
-          Number(prod.precio_p4 || 0) > 0 ? `4p ${fmtARS(prod.precio_p4)}` : "",
+          Number(prod.precio_p1 || 0) > 0 ? { k: "1", lbl: "1 pers", price: Number(prod.precio_p1) } : null,
+          Number(prod.precio_p2 || 0) > 0 ? { k: "2", lbl: "2 pers", price: Number(prod.precio_p2) } : null,
+          Number(prod.precio_p4 || 0) > 0 ? { k: "4", lbl: "4 pers", price: Number(prod.precio_p4) } : null,
         ].filter(Boolean);
-        const prTxt = !showPr
-          ? ""
-          : mSizes.length
-            ? `<div class="py-sizes-row" style="margin-top:4px">${mSizes.map((s) => `<span class="py-size-pill">${esc(s)}</span>`).join("")}</div>`
-            : (hasP ? `<strong class="money vp-opt-price">${fmtARS(prod.precio)}</strong>` : `<span class="dish-no-price">No disponible</span>`);
         if (mSizes.length) {
-          return `<button type="button" class="vp-opt-row" data-vp-pick="${esc(prod.id)}" ${canAdd ? "" : "disabled"} style="flex-direction:column;align-items:stretch;gap:4px">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-              <span class="vp-opt-name">${esc(cleanLbl)}</span>
-              ${canAdd ? `<span class="vp-opt-add" aria-hidden="true">+</span>` : ""}
+          return `<div class="vp-mila-block">
+            <div class="vp-mila-head">${esc(cleanLbl)}</div>
+            <div class="vp-mila-sizes">
+              ${mSizes.map((s) => `<button type="button" class="vp-size-btn" data-vp-pick="${esc(prod.id)}" data-vp-size="${s.k}" ${canAdd ? "" : "disabled"}>
+                <span class="vp-sb-lbl">${s.lbl}</span>
+                ${showPr ? `<strong class="money vp-sb-price">${fmtARS(s.price)}</strong>` : ""}
+              </button>`).join("")}
             </div>
-            ${prTxt}
-          </button>`;
+          </div>`;
         }
+        const prTxt = !showPr ? "" : (hasP ? `<strong class="money vp-opt-price">${fmtARS(prod.precio)}</strong>` : `<span class="dish-no-price">No disponible</span>`);
         return `<button type="button" class="vp-opt-row" data-vp-pick="${esc(prod.id)}" ${canAdd ? "" : "disabled"}>
           <div class="vp-opt-left">
             <span class="vp-opt-name">${esc(cleanLbl)}</span>
@@ -3808,14 +3824,19 @@
     const vpPick = e.target.closest("[data-vp-pick]");
     if (vpPick) {
       const p = state.productos.find((x) => x.id === vpPick.dataset.vpPick);
+      const sz = vpPick.dataset.vpSize || "";
       document.getElementById("modal-variant-pick").hidden = true;
       if (!p || Number(p.precio || 0) <= 0) return;
       if (!isAnySectorOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false) || guestBrowseOnly || !canGuestOrderProd(p)) return;
-      const ex = cart.find((c) => c.cartKey === p.id);
+      const szPrice = sz === "1" ? Number(p.precio_p1 || p.precio) : sz === "2" ? Number(p.precio_p2 || p.precio) : sz === "4" ? Number(p.precio_p4 || p.precio) : Number(p.precio);
+      const szLbl = sz === "1" ? "Para 1" : sz === "2" ? "Para 2" : sz === "4" ? "Para 4" : "";
+      const finalName = szLbl ? `${p.nombre} (${szLbl})` : p.nombre;
+      const cartKey = sz ? `${p.id}__p${sz}` : p.id;
+      const ex = cart.find((c) => c.cartKey === cartKey);
       if (ex) ex.cantidad += 1;
-      else cart.push({ cartKey: p.id, producto_id: p.id, nombre: p.nombre, precio: p.precio, cantidad: 1, nota: "" });
+      else cart.push({ cartKey, producto_id: p.id, nombre: finalName, precio: szPrice, cantidad: 1, nota: "", tamano: sz });
       renderPos();
-      toast(`${p.nombre} agregado ✓`);
+      toast(`${finalName} agregado ✓`);
       return;
     }
 
