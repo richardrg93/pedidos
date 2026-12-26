@@ -116,7 +116,8 @@
   const isHeladoProd = (p) => {
     if (!p) return false;
     const cat = state.categorias.find((c) => c.id === p.categoria_id);
-    return /helado/i.test(cat?.nombre || "") || /pote de helado|helado/i.test(p.nombre || "");
+    const parent = cat?.parent_id ? state.categorias.find((c) => c.id === cat.parent_id) : null;
+    return /helado/i.test(cat?.nombre || "") || /helado/i.test(parent?.nombre || "") || /pote de helado|helado/i.test(p.nombre || "");
   };
   const isBodegonOpenNow = () => isLocalOpenNow() && localCfg.bodegon_abierto !== false;
   const isHeladosOpenNow = () => isLocalOpenNow() && localCfg.helados_abierto !== false;
@@ -195,9 +196,7 @@
         banner.className = "local-banner";
         banner.innerHTML = `<span>🍽️ <strong>Bodegón abierto</strong> · Helados cerrado por el momento.</span>`;
       } else if (!anyDelivery) {
-        banner.hidden = false;
-        banner.className = "local-banner closed";
-        banner.innerHTML = `<span>⏸️ Por el momento no tomamos pedidos online. Podés ver la carta.</span>`;
+        banner.hidden = true;
       } else if (guestBrowseOnly) {
         banner.hidden = false;
         banner.className = "local-banner";
@@ -762,7 +761,9 @@
     if (cIt) return cIt.destinoCustom === "barra" ? "bebida" : "comida";
     const p = state.productos.find((x) => x.id === prodId);
     if (!p) return "comida";
-    const cName = catNameOf(p.categoria_id).toLowerCase();
+    const catObj = state.categorias.find((c) => c.id === p.categoria_id);
+    const parentObj = catObj?.parent_id ? state.categorias.find((c) => c.id === catObj.parent_id) : null;
+    const cName = `${catObj?.nombre || ""} ${parentObj?.nombre || ""}`.toLowerCase();
     if (cName.includes("postre") || cName.includes("helado")) return "postre";
     return catDestinoOf(p.categoria_id) === "barra" ? "bebida" : "comida";
   };
@@ -2563,7 +2564,7 @@
       : !anyOpenNow
         ? "🔴 Cerrado ahora · Podés ver la carta"
         : !anyDelivery
-          ? "⏸ Pedidos online pausados · Podés ver la carta"
+          ? ""
           : fmtOpenStatusLabel();
 
     const avail = state.productos.filter((p) => p.disponible && !isStockOut(p) && Number(p.precio) > 0);
@@ -2678,7 +2679,7 @@
       <div class="ini-hero">
         <div class="ini-hero-in">
           <div class="ini-logo-box">${logoSvg}</div>
-          <span class="ini-status-pill ${statusCls}">${statusTxt}</span>
+          ${statusTxt ? `<span class="ini-status-pill ${statusCls}">${statusTxt}</span>` : ""}
           <p class="ini-hero-sub">Cocina casera y abundante. Pedí para retirar, envío a domicilio o mirá la carta en el local.</p>
           ${localCfg.mostrar_btns_inicio === true ? `<div class="ini-hero-btns">
             <button type="button" class="ini-btn-main" id="btn-ini-pedir">Retiro / Envío</button>
