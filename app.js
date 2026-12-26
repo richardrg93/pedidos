@@ -3659,21 +3659,32 @@
       const grp = window.__lastVarGroups?.get(openVg.dataset.openVargroup);
       if (!grp) return;
       document.getElementById("vp-title").textContent = grp.title;
-      document.getElementById("vp-sub").textContent = "Elegí una variedad";
+      const subEl = document.getElementById("vp-sub");
+      if (subEl) subEl.textContent = `${grp.items.length} opciones · Elegí variedad y tamaño`;
       const body = document.getElementById("vp-opts");
       const showPr = localCfg.ocultar_precios !== true;
       const canOrderAny = isAnySectorOpenNow() && (localCfg.envios_activos !== false || localCfg.retiros_activos !== false) && !guestBrowseOnly;
-      body.innerHTML = grp.items.map(({ prod, varLbl }) => {
+      const SIZE_RE = /\b(\d+(?:[.,]\d+)?\s*(?:ml|lts?|lt|l|cc))\b/i;
+      const sorted = grp.items.slice().sort((a, b) => {
+        const sa = SIZE_RE.exec(a.varLbl)?.[1] || "";
+        const sb = SIZE_RE.exec(b.varLbl)?.[1] || "";
+        return sa.localeCompare(sb) || a.varLbl.localeCompare(b.varLbl);
+      });
+      body.innerHTML = sorted.map(({ prod, varLbl }) => {
         const hasP = Number(prod.precio || 0) > 0;
         const canAdd = canOrderAny && hasP && canGuestOrderProd(prod);
-        const prTxt = !showPr ? "" : (hasP ? `<strong class="money pd-opt-price">${fmtARS(prod.precio)}</strong>` : `<span class="dish-no-price">No disponible</span>`);
-        return `<button type="button" class="pd-opt-card" data-vp-pick="${esc(prod.id)}" ${canAdd ? "" : "disabled"}>
-          <div class="pd-opt-main">
-            <div class="pd-opt-title">${esc(varLbl)}</div>
+        const sizeMatch = SIZE_RE.exec(varLbl);
+        const sizeTxt = sizeMatch ? sizeMatch[1].replace(/\s+/g, " ") : "";
+        const cleanLbl = sizeMatch ? (varLbl.replace(SIZE_RE, "").replace(/\s{2,}/g, " ").trim() || "Común") : varLbl;
+        const prTxt = !showPr ? "" : (hasP ? `<strong class="money vp-opt-price">${fmtARS(prod.precio)}</strong>` : `<span class="dish-no-price">No disponible</span>`);
+        return `<button type="button" class="vp-opt-row" data-vp-pick="${esc(prod.id)}" ${canAdd ? "" : "disabled"}>
+          <div class="vp-opt-left">
+            <span class="vp-opt-name">${esc(cleanLbl)}</span>
+            ${sizeTxt ? `<span class="vp-size-pill">${esc(sizeTxt)}</span>` : ""}
           </div>
-          <div class="pd-opt-right">
+          <div class="vp-opt-right">
             ${prTxt}
-            ${canAdd ? `<span class="pd-opt-add" aria-hidden="true">+</span>` : ""}
+            ${canAdd ? `<span class="vp-opt-add" aria-hidden="true">+</span>` : ""}
           </div>
         </button>`;
       }).join("");

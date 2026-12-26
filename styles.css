@@ -2510,3 +2510,84 @@ body[data-role="cliente"] .menu-subcat-head .pill {
   opacity: 1;
   cursor: default;
 }
+
+/* Modal selector de variedades mejorado (sabor + pill tamaño + precio + '+') — v209 */
+#modal-variant-pick .modal-head {
+  padding: 16px 16px 12px !important;
+  border-bottom: 1px solid #F1F5F9;
+  align-items: center;
+}
+#modal-variant-pick .modal-body {
+  padding: 12px 14px 16px !important;
+  gap: 8px !important;
+  background: #F8FAFC;
+}
+.vp-opt-row {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  cursor: pointer;
+  text-align: left;
+}
+.vp-opt-row:active:not(:disabled) {
+  border-color: #111827;
+  background: #F1F5F9;
+}
+.vp-opt-row:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.vp-opt-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.vp-opt-name {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #111827;
+}
+.vp-size-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #334155;
+  background: #E2E8F0;
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.vp-opt-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.vp-opt-price {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #111827;
+  white-space: nowrap;
+}
+.vp-opt-add {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #111827;
+  color: #FFFFFF;
+  font-size: 1.05rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
