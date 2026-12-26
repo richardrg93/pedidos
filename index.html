@@ -7,15 +7,17 @@
   <link rel="icon" type="image/svg+xml" href="/icon.svg?v=78" />
   <link rel="apple-touch-icon" href="/icon.svg?v=78" />
   <link rel="manifest" href="/manifest.json?v=78" />
-  <meta name="theme-color" content="#E86A17" id="meta-theme-color" />
   <script>
     (function(){
       var p = location.pathname.replace(/\/+$/, "") || "/";
       var q = new URLSearchParams(location.search);
       var isStaff = /^\/(admin|login|local)$/i.test(p) || q.get("admin") === "1";
       window.__IS_GUEST_PRE = !isStaff && (Boolean(q.get("seguir") && q.get("t")) || q.get("cliente") === "1" || p === "/" || p === "/pedir" || /^\/mesa\//i.test(p) || p === "/index.html");
-      var m = document.getElementById("meta-theme-color");
-      if (m) m.setAttribute("content", window.__IS_GUEST_PRE ? "#E86A17" : "#2496A7");
+      var m = document.createElement("meta");
+      m.name = "theme-color";
+      m.id = "meta-theme-color";
+      m.content = window.__IS_GUEST_PRE ? "#E86A17" : "#2496A7";
+      document.head.appendChild(m);
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -26,7 +28,13 @@
   <link rel="stylesheet" href="/navidad.css?v=4" />
 </head>
 <body>
-  <script>if(window.__IS_GUEST_PRE){document.body.dataset.role="cliente";}</script>
+  <script>
+    if (window.__IS_GUEST_PRE) {
+      document.body.dataset.role = "cliente";
+    } else {
+      try { document.body.dataset.role = localStorage.getItem("synaux_pedidos_role_v1") || "encargado"; } catch (_) { document.body.dataset.role = "encargado"; }
+    }
+  </script>
   <!-- PANTALLA COMPLETA DE INICIO DE SESIÓN (solo staff/admin del local) -->
   <div class="auth-screen" id="auth-screen" hidden>
     <div class="auth-card">
