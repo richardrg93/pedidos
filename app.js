@@ -5286,16 +5286,16 @@
     }, "Aplicar precios", false, "Aplicando…");
   });
 
-  document.getElementById("btn-maint-two-per-cat")?.addEventListener("click", () => {
+  const activateNPerCat = (limit) => {
     if (!isAdminUser() || !sbClient || !sbUser) return;
-    openConfirm("Activar 2 por categoría", "¿Dejar activos solo 2 productos por cada categoría y ocultar el resto?", async () => {
+    openConfirm(`Activar ${limit} por categoría`, `¿Dejar activos solo ${limit} productos por cada categoría y ocultar el resto?`, async () => {
       const countByCat = new Map();
       const onIds = [];
       const offIds = [];
       state.productos.forEach((p) => {
         const cid = p.categoria_id || "_none";
         const cur = countByCat.get(cid) || 0;
-        if (cur < 2) {
+        if (cur < limit) {
           onIds.push(p.id);
           countByCat.set(cid, cur + 1);
         } else {
@@ -5305,8 +5305,19 @@
       if (onIds.length) await sbClient.from("productos").update({ disponible: true }).in("id", onIds);
       if (offIds.length) await sbClient.from("productos").update({ disponible: false }).in("id", offIds);
       await loadFromCloud();
-      toast(`Listo: ${onIds.length} activos (2 por categoría), ${offIds.length} ocultos ✓`);
+      toast(`Listo: ${onIds.length} activos (${limit} por categoría), ${offIds.length} ocultos ✓`);
     }, "Aplicar", false, "Aplicando…");
+  };
+  document.getElementById("btn-maint-two-per-cat")?.addEventListener("click", () => activateNPerCat(2));
+  document.getElementById("btn-maint-four-per-cat")?.addEventListener("click", () => activateNPerCat(4));
+  document.getElementById("btn-maint-hide-all")?.addEventListener("click", () => {
+    if (!isAdminUser() || !sbClient || !sbUser) return;
+    openConfirm("Ocultar todos los productos", "¿Apagar el ojo (no disponible) de todos los productos de la carta?", async () => {
+      const { error } = await sbClient.from("productos").update({ disponible: false }).eq("user_id", sbUser.id);
+      if (error) { toast(`Error: ${error.message}`); return; }
+      await loadFromCloud();
+      toast("Todos los productos quedaron ocultos ✓");
+    }, "Ocultar todos", false, "Ocultando…");
   });
 
   // Funciones seguras para Cliente (visitante sin login)
