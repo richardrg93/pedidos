@@ -2591,3 +2591,39 @@ body[data-role="cliente"] .menu-subcat-head .pill {
   justify-content: center;
   line-height: 1;
 }
+
+/* Sabores disponibles de helado visibles en Carta cliente — v211 */
+.hel-flavors-card {
+  margin-top: 10px;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.hel-flavors-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #111827;
+  margin-bottom: 10px;
+}
+.hel-flavors-head .pill {
+  background: #F1F5F9;
+  color: #111827;
+}
+.hel-flavors-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hel-flavor-chip {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 999px;
+  padding: 5px 10px;
+}

@@ -1209,6 +1209,23 @@
       };
     };
 
+    const renderGuestHeladoFlavorsHtml = (catNombre) => {
+      if (!IS_GUEST_MODE || q || !/helado/i.test(catNombre || "")) return "";
+      const activeSabores = (state.heladoSabores && state.heladoSabores.length)
+        ? state.heladoSabores.filter((s) => s.disponible !== false).map((s) => s.nombre)
+        : HELADO_SABORES;
+      if (!activeSabores.length) return "";
+      return `<div class="hel-flavors-card">
+        <div class="hel-flavors-head">
+          <span>Sabores disponibles</span>
+          <span class="pill">${activeSabores.length}</span>
+        </div>
+        <div class="hel-flavors-grid">
+          ${activeSabores.map((s) => `<span class="hel-flavor-chip">${esc(s)}</span>`).join("")}
+        </div>
+      </div>`;
+    };
+
     const renderTopSection = (c) => {
       const subs = getSubCats(c.id);
       const directItems = list.filter((p) => p.categoria_id === c.id);
@@ -1243,6 +1260,7 @@
           <span class="pill">${visibleTotal}</span>
         </div>
         ${bodyHtml}
+        ${renderGuestHeladoFlavorsHtml(c.nombre)}
       </div>`;
     };
 
@@ -1308,6 +1326,7 @@
               <span class="pill">${res.count}</span>
             </div>
             ${res.html}
+            ${renderGuestHeladoFlavorsHtml(subObj.nombre)}
           </div>`;
         }
       } else {
