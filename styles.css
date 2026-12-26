@@ -2362,6 +2362,57 @@ body[data-role="cliente"] .pos-sticky-bar .py-tabs {
   margin-bottom: 6px;
   background: transparent;
 }
+/* Reutiliza tiles visuales de "Explorá la carta" dentro de Carta — v230 */
+body[data-role="cliente"] .py-cat-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 6px;
+}
+body[data-role="cliente"] .py-cat-tile {
+  position: relative;
+  border-radius: 11px;
+  overflow: hidden;
+  height: 54px;
+  border: 2px solid transparent;
+  padding: 0;
+  cursor: pointer;
+  background: #1F2937;
+  transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+body[data-role="cliente"] .py-cat-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0.62;
+  transition: opacity 0.15s ease;
+}
+body[data-role="cliente"] .py-cat-tile span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  text-align: center;
+  line-height: 1.1;
+  background: rgba(17, 24, 39, 0.42);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+body[data-role="cliente"] .py-cat-tile.active {
+  border-color: #E86A17;
+  box-shadow: 0 0 0 1.5px rgba(232, 106, 23, 0.25), 0 3px 10px rgba(232, 106, 23, 0.22);
+}
+body[data-role="cliente"] .py-cat-tile.active img {
+  opacity: 0.92;
+}
+body[data-role="cliente"] .py-cat-tile.active span {
+  background: linear-gradient(180deg, rgba(17, 24, 39, 0.18) 0%, rgba(17, 24, 39, 0.62) 100%);
+}
 body[data-role="cliente"] .pos-sticky-bar .py-filter-bar {
   position: static;
   margin: 0;

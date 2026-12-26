@@ -922,13 +922,16 @@
       if (activeCatFilter !== "__comidas__" && activeCatFilter !== "__postres__" && activeCatFilter !== "__bebidas__") {
         activeCatFilter = "__comidas__";
       }
-      const mkTab = (val, label) =>
-        `<button type="button" class="py-tab ${activeCatFilter === val ? "active" : ""}" data-cat-pick="${esc(val)}">${esc(label)}</button>`;
-      chipsEl.className = "py-tabs";
+      const mkTab = (val, label, img) =>
+        `<button type="button" class="py-cat-tile ${activeCatFilter === val ? "active" : ""}" data-cat-pick="${esc(val)}" aria-label="Ver ${esc(label)}">
+          <img src="${esc(img)}" alt="${esc(label)}" />
+          <span>${esc(label)}</span>
+        </button>`;
+      chipsEl.className = "py-cat-tiles";
       let tabsHtml = "";
-      if (otherTopCats.length) tabsHtml += mkTab("__comidas__", "Comidas");
-      if (postreTopCats.length) tabsHtml += mkTab("__postres__", "Helados y Postres");
-      if (drinkTopCats.length) tabsHtml += mkTab("__bebidas__", "Bebidas");
+      if (otherTopCats.length) tabsHtml += mkTab("__comidas__", "Comidas", "/img/cat-pizzas.webp");
+      if (postreTopCats.length) tabsHtml += mkTab("__postres__", "Helados y Postres", "/img/helado-kilo.jpg");
+      if (drinkTopCats.length) tabsHtml += mkTab("__bebidas__", "Bebidas", "/img/cat-bebidas.jpg");
       chipsEl.innerHTML = tabsHtml;
     } else {
       chipsEl.className = "cat-chips";
