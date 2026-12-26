@@ -1708,10 +1708,12 @@
         const isDeliveredAll = p.estado === "entregado" && allItemsReady;
         const cardCls = isDeliveredAll && p.pagado
           ? "entregado"
-          : paidWait
-            ? "pendiente"
-            : (p.estado === "enviando" && allItemsReady ? "en_cocina" : (progEst || "en_cocina"));
-        const headPillCls = paidWait ? "warn" : (p.estado === "enviando" && allItemsReady) ? "info" : isDeliveredAll ? "ok" : p.pagado ? "ok" : (progEst === "pendiente" ? "warn" : progEst === "en_cocina" ? "info" : "ok");
+          : (p.estado === "enviando" && allItemsReady ? "en_cocina" : (progEst || "en_cocina"));
+        const headPillCls = (p.estado === "enviando" && allItemsReady)
+          ? "info"
+          : isDeliveredAll
+            ? "ok"
+            : (progEst === "pendiente" ? "warn" : progEst === "en_cocina" ? "info" : "ok");
         const headPillTxt = paidWait ? paidWait.pill : (p.estado === "enviando" && allItemsReady) ? "Enviando" : isDeliveredAll ? "Entregado" : p.pagado ? "Cobrada" : (progEst === "pendiente" ? "Pendiente" : progEst === "en_cocina" ? "Preparación" : "Abierta");
         return `<div class="comanda-card cta-collapsible ${isOpen ? "" : "is-collapsed"} ${cardCls}">
           <div class="comanda-head" data-toggle-cta="${esc(p.id)}" role="button" tabindex="0" aria-expanded="${isOpen ? "true" : "false"}">
