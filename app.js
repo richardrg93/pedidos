@@ -5319,6 +5319,15 @@
       toast("Todos los productos quedaron ocultos ✓");
     }, "Ocultar todos", false, "Ocultando…");
   });
+  document.getElementById("btn-maint-show-all")?.addEventListener("click", () => {
+    if (!isAdminUser() || !sbClient || !sbUser) return;
+    openConfirm("Mostrar todos los productos", "¿Activar el ojo (disponible) de todos los productos de la carta?", async () => {
+      const { error } = await sbClient.from("productos").update({ disponible: true }).eq("user_id", sbUser.id);
+      if (error) { toast(`Error: ${error.message}`); return; }
+      await loadFromCloud();
+      toast("Todos los productos quedaron visibles ✓");
+    }, "Mostrar todos", false, "Activando…");
+  });
 
   // Funciones seguras para Cliente (visitante sin login)
   const loadGuestMenu = async () => {
