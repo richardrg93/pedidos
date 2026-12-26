@@ -1219,20 +1219,20 @@
     };
 
     const renderGuestHeladoFlavorsHtml = (catNombre) => {
-      if (!IS_GUEST_MODE || q || !/helado/i.test(catNombre || "")) return "";
+      if (!IS_GUEST_MODE || q || !/^potes$/i.test((catNombre || "").trim())) return "";
       const activeSabores = (state.heladoSabores && state.heladoSabores.length)
         ? state.heladoSabores.filter((s) => s.disponible !== false).map((s) => s.nombre)
         : HELADO_SABORES;
       if (!activeSabores.length) return "";
-      return `<div class="hel-flavors-card">
-        <div class="hel-flavors-head">
-          <span>Sabores disponibles</span>
+      return `<details class="hel-flavors-card">
+        <summary class="hel-flavors-head">
+          <span class="hel-flavors-title"><span class="hel-flavors-caret" aria-hidden="true">▸</span> Ver sabores disponibles</span>
           <span class="pill">${activeSabores.length}</span>
-        </div>
+        </summary>
         <div class="hel-flavors-grid">
           ${activeSabores.map((s) => `<span class="hel-flavor-chip">${esc(s)}</span>`).join("")}
         </div>
-      </div>`;
+      </details>`;
     };
 
     const renderTopSection = (c) => {
@@ -1260,6 +1260,7 @@
         bodyHtml += `<div class="menu-subcat-section" id="sec-${esc(b.sub.id)}">
           <div class="menu-subcat-head"><span>${esc(b.sub.nombre)}</span><span class="pill">${res.count}</span></div>
           ${res.html}
+          ${renderGuestHeladoFlavorsHtml(b.sub.nombre)}
         </div>`;
       });
 
@@ -1269,7 +1270,6 @@
           <span class="pill">${visibleTotal}</span>
         </div>
         ${bodyHtml}
-        ${renderGuestHeladoFlavorsHtml(c.nombre)}
       </div>`;
     };
 

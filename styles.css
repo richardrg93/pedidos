@@ -2592,7 +2592,7 @@ body[data-role="cliente"] .menu-subcat-head .pill {
   line-height: 1;
 }
 
-/* Sabores disponibles de helado visibles en Carta cliente — v211 */
+/* Sabores disponibles de helado visibles en Carta cliente — v211 / colapsable bajo Potes v227 */
 .hel-flavors-card {
   margin-top: 10px;
   background: #FFFFFF;
@@ -2607,7 +2607,26 @@ body[data-role="cliente"] .menu-subcat-head .pill {
   font-size: 0.9rem;
   font-weight: 800;
   color: #111827;
-  margin-bottom: 10px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.hel-flavors-head::-webkit-details-marker {
+  display: none;
+}
+.hel-flavors-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hel-flavors-caret {
+  display: inline-block;
+  font-size: 0.85rem;
+  color: #6B7280;
+  transition: transform 0.16s ease;
+}
+.hel-flavors-card[open] .hel-flavors-caret {
+  transform: rotate(90deg);
 }
 .hel-flavors-head .pill {
   background: #F1F5F9;
@@ -2617,6 +2636,7 @@ body[data-role="cliente"] .menu-subcat-head .pill {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: 10px;
 }
 .hel-flavor-chip {
   font-size: 0.8rem;
