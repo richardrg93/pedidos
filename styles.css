@@ -2434,3 +2434,25 @@ body[data-role="cliente"].hide-prices .pd-opt-price {
     align-items: start !important;
   }
 }
+
+/* Evitar scroll horizontal en vertical y horizontal — v191 */
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden !important;
+}
+.app-shell, .main-col, .content, .view, #comandas-grid, .com-group, .comandas-grid {
+  max-width: 100%;
+  min-width: 0;
+}
+.topbar-right {
+  min-width: 0;
+  overflow: hidden;
+}
+.kds-alert-bar {
+  max-width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+}
+@media (max-width: 900px) {
+  #top-auth-lbl { display: none !important; }
+}
