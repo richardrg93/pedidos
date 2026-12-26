@@ -6285,7 +6285,10 @@
     try { localStorage.setItem(FONT_SCALE_KEY, String(n)); } catch (_) {}
     if (notify) toast(n === 0 ? "Texto normal" : n === 1 ? "Texto grande ✓" : "Texto muy grande ✓");
   };
-  applyFontScale(localStorage.getItem(FONT_SCALE_KEY) || 0, false);
+  const savedFontScale = (() => {
+    try { return localStorage.getItem(FONT_SCALE_KEY); } catch (_) { return null; }
+  })();
+  applyFontScale(savedFontScale === null ? 1 : savedFontScale, false);
   document.getElementById("btn-font-scale")?.addEventListener("click", () => {
     const cur = Number(document.documentElement.getAttribute("data-font-scale") || 0);
     applyFontScale((cur + 1) % 3, true);
