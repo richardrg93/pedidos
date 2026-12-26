@@ -988,6 +988,42 @@
         ? `<div class="dish-img-wrap"><img class="dish-img" src="${esc(imgSrc)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='/img/no-image.svg'" />${isCatDefaultImg ? `<span class="dish-img-tag">Foto sin imagen</span>` : ""}</div>`
         : "";
       if (!hasPrice) {
+        if (IS_GUEST_MODE) {
+          const noPrPill = localCfg.ocultar_precios === true ? "" : `<span class="dish-no-price">No disponible</span>`;
+          if (bucket === "postre") {
+            return `<button type="button" class="dish-card py-grid no-price" disabled aria-disabled="true">
+              <div class="py-grid-media">
+                <img src="${esc(imgSrc)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='/img/no-image.svg'" />
+              </div>
+              <div class="py-grid-body">
+                <div class="py-dish-name">${esc(p.nombre)}</div>
+                ${noPrPill}
+                ${catHtml}
+              </div>
+            </button>`;
+          }
+          if (bucket === "comida") {
+            return `<button type="button" class="dish-card py-row no-price" disabled aria-disabled="true">
+              <div class="py-row-info">
+                <div class="py-dish-name">${esc(p.nombre)}</div>
+                ${descHtml}
+                ${noPrPill}
+                ${catHtml}
+              </div>
+              <div class="py-row-media">
+                <img src="${esc(imgSrc)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.src='/img/no-image.svg'" />
+              </div>
+            </button>`;
+          }
+          return `<button type="button" class="dish-card py-compact barra no-price" disabled aria-disabled="true">
+            <div class="py-compact-info">
+              <div class="py-dish-name">${esc(p.nombre)}</div>
+              ${descHtml}
+              ${catHtml}
+            </div>
+            <div class="py-compact-right">${noPrPill}</div>
+          </button>`;
+        }
         return `<button type="button" class="dish-card ${isBarra ? "barra" : ""} no-price" disabled aria-disabled="true">
           ${imgHtml}
           <div class="dish-name">${esc(p.nombre)}</div>
