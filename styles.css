@@ -2320,3 +2320,28 @@ body[data-role="cliente"].cliente-browse-only .py-fab-qty { display: none !impor
   justify-content: center;
   line-height: 1;
 }
+
+/* Precios 1p / 2p / 4p visibles en tarjetas de Cliente — v183 */
+.py-sizes-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+.py-size-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #111827;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.py-size-pill strong {
+  color: #475569;
+  font-weight: 800;
+}

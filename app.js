@@ -975,6 +975,17 @@
       const stockTag = stkSrc && stkSrc.stock_ilimitado === false && Number(stkSrc.stock || 0) > 0 && Number(stkSrc.stock || 0) <= 5
         ? `<span class="dish-stock-tag">Quedan ${Number(stkSrc.stock)}</span>`
         : "";
+      const sizesArr = [
+        Number(p.precio_p1 || 0) > 0 ? { lbl: "1 pers", val: Number(p.precio_p1) } : null,
+        Number(p.precio_p2 || 0) > 0 ? { lbl: "2 pers", val: Number(p.precio_p2) } : null,
+        Number(p.precio_p4 || 0) > 0 ? { lbl: "4 pers", val: Number(p.precio_p4) } : null,
+      ].filter(Boolean);
+      const sizesChipsHtml = sizesArr.length
+        ? `<div class="py-sizes-row">${sizesArr.map((s) => `<span class="py-size-pill"><strong>${s.lbl}:</strong> ${fmtARS(s.val)}</span>`).join("")}</div>`
+        : "";
+      const priceDisplayHtml = sizesArr.length
+        ? sizesChipsHtml
+        : `<div class="py-dish-price money">${fmtARS(p.precio)}</div>`;
       const sectorClosed = IS_GUEST_MODE && localCfg.loaded && isAnySectorOpenNow() && !canGuestOrderProd(p);
       if (IS_GUEST_MODE) {
         const fabHtml = sectorClosed
@@ -991,7 +1002,7 @@
             <div class="py-grid-body">
               <div class="py-dish-name">${esc(p.nombre)}</div>
               ${stockTag}
-              <div class="py-dish-price money">${fmtARS(p.precio)}</div>
+              ${priceDisplayHtml}
               ${catHtml}
             </div>
           </button>`;
@@ -1002,7 +1013,7 @@
               <div class="py-dish-name">${esc(p.nombre)}</div>
               ${descHtml}
               ${stockTag}
-              <div class="py-dish-price money">${fmtARS(p.precio)}</div>
+              ${priceDisplayHtml}
               ${catHtml}
             </div>
             <div class="py-row-media">
@@ -5271,16 +5282,26 @@
     if (!zeros.length) { toast("No hay productos en $0."); return; }
     openConfirm("Precios ficticios", `¿Asignar precios ficticios a ${zeros.length} producto(s) que están en $0?`, async () => {
       const byPrice = new Map();
+      const milaUpdates = [];
       zeros.forEach((p) => {
+        const cname = catNameOf(p.categoria_id);
+        if (/milanesa/i.test(cname)) {
+          const p1 = /Americana/i.test(p.nombre) ? 19000 : /Pollo/i.test(p.nombre) ? 14500 : /Fugazzeta/i.test(p.nombre) ? 16500 : 15500;
+          const p2 = /Americana/i.test(p.nombre) ? 32000 : /Pollo/i.test(p.nombre) ? 24000 : /Fugazzeta/i.test(p.nombre) ? 28000 : 26000;
+          const p4 = /Americana/i.test(p.nombre) ? 57500 : /Pollo/i.test(p.nombre) ? 43000 : /Fugazzeta/i.test(p.nombre) ? 50000 : 47000;
+          milaUpdates.push(sbClient.from("productos").update({ precio: p1, precio_p1: p1, precio_p2: p2, precio_p4: p4 }).eq("id", p.id));
+          return;
+        }
         const fake = calcFakePriceFor(p);
         if (!byPrice.has(fake)) byPrice.set(fake, []);
         byPrice.get(fake).push(p.id);
       });
-      await Promise.all(
-        [...byPrice.entries()].map(([price, ids]) =>
+      await Promise.all([
+        ...milaUpdates,
+        ...[...byPrice.entries()].map(([price, ids]) =>
           sbClient.from("productos").update({ precio: price }).in("id", ids)
-        )
-      );
+        ),
+      ]);
       await loadFromCloud();
       toast(`Precios ficticios aplicados a ${zeros.length} producto(s) ✓`);
     }, "Aplicar precios", false, "Aplicando…");
