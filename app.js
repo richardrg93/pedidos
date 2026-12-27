@@ -468,6 +468,7 @@
   let staffUsuarios = [];
   let cartaBackups = [];
   let reservasList = [];
+  let visitasDiarias = [];
   let activeStaff = localStorage.getItem(STAFF_KEY) || "Richard";
   let pendingOpUser = null;
   const isAdminUser = () => Boolean(sbUser && String(sbUser.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase());
@@ -687,13 +688,15 @@
     if (!sabores.error) state.heladoSabores = sabores.data || [];
     if (!rsvs.error) reservasList = rsvs.data || [];
     if (isAdminUser()) {
-      const [usrsRes, cfgRes, bkpRes] = await Promise.all([
+      const [usrsRes, cfgRes, bkpRes, visRes] = await Promise.all([
         sbClient.from("staff_usuarios").select("*").order("created_at"),
         sbClient.from("config_local").select("*").eq("owner_id", sbUser.id).maybeSingle(),
         sbClient.from("carta_backups").select("*").order("created_at", { ascending: false }).limit(20),
+        sbClient.from("visitas_diarias").select("fecha, visitas").order("fecha", { ascending: false }).limit(90),
       ]);
       if (!usrsRes.error) staffUsuarios = usrsRes.data || [];
       if (!bkpRes.error) cartaBackups = bkpRes.data || [];
+      if (!visRes.error) visitasDiarias = visRes.data || [];
       if (!cfgRes.error && cfgRes.data) {
         localCfg = {
           envios_activos: cfgRes.data.envios_activos !== false,
@@ -2335,11 +2338,27 @@
     const totalCobrado = cobrados.reduce((s, p) => s + Number(p.total || 0), 0);
     const totalPend = totalVendido - totalCobrado;
 
+    const visHoy = (() => {
+      const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+      const row = visitasDiarias.find((v) => String(v.fecha || "").slice(0, 10) === todayKey);
+      return Number(row?.visitas || 0);
+    })();
+    const vis7d = (() => {
+      const cutoff = new Date(Date.now() - 6 * 86400000);
+      const cutKey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(cutoff);
+      return visitasDiarias.filter((v) => String(v.fecha || "").slice(0, 10) >= cutKey).reduce((s, v) => s + Number(v.visitas || 0), 0);
+    })();
+    const visTotal = visitasDiarias.reduce((s, v) => s + Number(v.visitas || 0), 0);
+    const visKpiHtml = isAdminUser()
+      ? `<div class="kpi"><div class="kpi-lbl">Visitas hoy</div><div class="kpi-val">${visHoy}</div><div class="kpi-sub">7 días: ${vis7d} · Total: ${visTotal}</div></div>`
+      : "";
+
     document.getElementById("res-kpis").innerHTML = `
       <div class="kpi mint"><div class="kpi-lbl">${openC ? "Vendido en turno" : "Total vendido"}</div><div class="kpi-val money">${fmtARS(totalVendido)}</div><div class="kpi-sub">${turnoPeds.length} pedido(s)</div></div>
       <div class="kpi navy"><div class="kpi-lbl">Cobrado</div><div class="kpi-val money">${fmtARS(totalCobrado)}</div><div class="kpi-sub">${cobrados.length} pagado(s)</div></div>
       <div class="kpi amber"><div class="kpi-lbl">Sin cobrar</div><div class="kpi-val money">${fmtARS(totalPend)}</div><div class="kpi-sub">${turnoPeds.length - cobrados.length} pendiente(s)</div></div>
       <div class="kpi"><div class="kpi-lbl">Ticket promedio</div><div class="kpi-val money">${fmtARS(turnoPeds.length ? totalVendido / turnoPeds.length : 0)}</div><div class="kpi-sub">Promedio por orden</div></div>
+      ${visKpiHtml}
     `;
 
     const medios = [
@@ -6006,6 +6025,14 @@
   // Funciones seguras para Cliente (visitante sin login)
   const loadGuestMenu = async () => {
     if (!sbClient) return;
+    if (IS_GUEST_MODE) {
+      try {
+        if (!sessionStorage.getItem("as_visita_ok")) {
+          sessionStorage.setItem("as_visita_ok", "1");
+          sbClient.rpc("registrar_visita_cliente").then(() => {}, () => {});
+        }
+      } catch (_) {}
+    }
     const { data, error } = await sbClient.rpc("cliente_obtener_carta");
     if (error || !data) return;
     if (data.config_local) {
