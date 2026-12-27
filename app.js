@@ -41,7 +41,7 @@
     return h;
   };
   const DIAS_ORDER = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
-  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, mostrar_combos_inicio: false, ocultar_precios: false, mostrar_seguimiento: true, whatsapp_local: LOCAL_WA, loaded: !IS_GUEST_MODE };
+  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, mostrar_combos_inicio: false, mostrar_mas_pedidos_inicio: false, ocultar_precios: false, mostrar_seguimiento: true, whatsapp_local: LOCAL_WA, loaded: !IS_GUEST_MODE };
   const getLocalWa = () => String(localCfg.whatsapp_local || LOCAL_WA).replace(/\D/g, "") || LOCAL_WA;
   const fmtWaDisplay = (raw) => {
     const d = String(raw || getLocalWa()).replace(/\D/g, "");
@@ -160,6 +160,8 @@
     if (helEl) helEl.checked = localCfg.helados_abierto !== false;
     if (btnsIniEl) btnsIniEl.checked = localCfg.mostrar_btns_inicio === true;
     if (combosIniEl) combosIniEl.checked = localCfg.mostrar_combos_inicio === true;
+    const masPedIniEl = document.getElementById("cfg-mas-pedidos-inicio");
+    if (masPedIniEl) masPedIniEl.checked = localCfg.mostrar_mas_pedidos_inicio === true;
     if (hidePrEl) hidePrEl.checked = localCfg.ocultar_precios === true;
     if (segEl) segEl.checked = localCfg.mostrar_seguimiento !== false;
     if (waEl && document.activeElement !== waEl) waEl.value = fmtWaDisplay(getLocalWa());
@@ -702,6 +704,7 @@
           helados_abierto: cfgRes.data.helados_abierto !== false,
           mostrar_btns_inicio: cfgRes.data.mostrar_btns_inicio === true,
           mostrar_combos_inicio: cfgRes.data.mostrar_combos_inicio === true,
+          mostrar_mas_pedidos_inicio: cfgRes.data.mostrar_mas_pedidos_inicio === true,
           ocultar_precios: cfgRes.data.ocultar_precios === true,
           mostrar_seguimiento: cfgRes.data.mostrar_seguimiento !== false,
           whatsapp_local: cfgRes.data.whatsapp_local || LOCAL_WA,
@@ -2705,7 +2708,7 @@
       </section>
 
       ${dailyHtml}
-      ${featHtml}
+      ${localCfg.mostrar_mas_pedidos_inicio === true ? featHtml : ""}
 
       ${localCfg.mostrar_combos_inicio === true ? `<section>
         <div class="ini-sec-head"><h2 class="ini-sec-title">Combos</h2></div>
@@ -5536,6 +5539,7 @@
       helados_abierto: localCfg.helados_abierto !== false,
       mostrar_btns_inicio: localCfg.mostrar_btns_inicio === true,
       mostrar_combos_inicio: localCfg.mostrar_combos_inicio === true,
+      mostrar_mas_pedidos_inicio: localCfg.mostrar_mas_pedidos_inicio === true,
       ocultar_precios: localCfg.ocultar_precios === true,
       mostrar_seguimiento: localCfg.mostrar_seguimiento !== false,
       whatsapp_local: getLocalWa(),
@@ -5577,6 +5581,7 @@
   document.getElementById("cfg-helados")?.addEventListener("change", (e) => saveLocalCfg({ helados_abierto: e.target.checked }));
   document.getElementById("cfg-btns-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_btns_inicio: e.target.checked }));
   document.getElementById("cfg-combos-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_combos_inicio: e.target.checked }));
+  document.getElementById("cfg-mas-pedidos-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_mas_pedidos_inicio: e.target.checked }));
   document.getElementById("cfg-ocultar-precios")?.addEventListener("change", (e) => saveLocalCfg({ ocultar_precios: e.target.checked }));
   document.getElementById("cfg-seguimiento")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_seguimiento: e.target.checked }));
   document.getElementById("btn-save-wa")?.addEventListener("click", () => {
@@ -6011,6 +6016,7 @@
         helados_abierto: data.config_local.helados_abierto !== false,
         mostrar_btns_inicio: data.config_local.mostrar_btns_inicio === true,
         mostrar_combos_inicio: data.config_local.mostrar_combos_inicio === true,
+        mostrar_mas_pedidos_inicio: data.config_local.mostrar_mas_pedidos_inicio === true,
         ocultar_precios: data.config_local.ocultar_precios === true,
         mostrar_seguimiento: data.config_local.mostrar_seguimiento !== false,
         whatsapp_local: data.config_local.whatsapp_local || LOCAL_WA,
