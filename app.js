@@ -4370,18 +4370,11 @@
           pImg.hidden = true;
         }
       }
-      const ings = parseIngredientes(p);
       const listEl = document.getElementById("pers-opts-list");
       const titleEl = document.getElementById("pers-opts-title");
-      if (ings.length) {
-        titleEl.hidden = false;
-        listEl.innerHTML = ings
-          .map((ing) => `<label class="pers-opt-row"><span>Sin ${esc(ing)}</span><input type="checkbox" data-pers-ing="${esc(ing)}" /></label>`)
-          .join("");
-      } else {
-        titleEl.hidden = true;
-        listEl.innerHTML = "";
-      }
+      // v233: sin checkboxes "Sin ..." — solo queda el campo de nota libre
+      if (titleEl) titleEl.hidden = true;
+      if (listEl) listEl.innerHTML = "";
       const sizeWrap = document.getElementById("pers-size-wrap");
       const sizeTabs = document.getElementById("pers-size-tabs");
       persChosenSize = null;
