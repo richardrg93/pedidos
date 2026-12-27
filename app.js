@@ -1150,7 +1150,7 @@
       } else {
         prodsArr.forEach((p) => {
           const n = String(p.nombre || "").trim();
-          const mc = /^(Coca Cola|Fanta|Sprite|Seven Up|Placer|Agua|Heineken|Stella|Brahma|Corona)\b(.*)$/i.exec(n);
+          const mc = /^(Coca Cola Zero|Coca Cola|Fanta|Sprite|Seven Up|Placer|Agua|Heineken|Stella|Brahma|Corona)\b(.*)$/i.exec(n);
           if (mc) {
             const brand = mc[1];
             const rest = mc[2].replace(/^\s*[-–·]?\s*/, "").trim() || "Común";
