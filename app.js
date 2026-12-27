@@ -1918,12 +1918,15 @@
         const cardCls = isDeliveredAll && p.pagado
           ? "entregado"
           : (p.estado === "enviando" && allItemsReady ? "en_cocina" : (progEst || "en_cocina"));
-        const headPillCls = (p.estado === "enviando" && allItemsReady)
-          ? "info"
-          : isDeliveredAll
-            ? "ok"
-            : (progEst === "pendiente" ? "warn" : progEst === "en_cocina" ? "info" : "ok");
-        const headPillTxt = paidWait ? paidWait.pill : (p.estado === "enviando" && allItemsReady) ? "Enviando" : isDeliveredAll ? "Entregado" : p.pagado ? "Cobrada" : (progEst === "pendiente" ? "Pendiente" : progEst === "en_cocina" ? "Preparación" : "Abierta");
+        const isEmptyRes = items.length === 0;
+        const headPillCls = isEmptyRes
+          ? "neutral"
+          : (p.estado === "enviando" && allItemsReady)
+            ? "info"
+            : isDeliveredAll
+              ? "ok"
+              : (progEst === "pendiente" ? "warn" : progEst === "en_cocina" ? "info" : "ok");
+        const headPillTxt = isEmptyRes ? "Sin ítems" : paidWait ? paidWait.pill : (p.estado === "enviando" && allItemsReady) ? "Enviando" : isDeliveredAll ? "Entregado" : p.pagado ? "Cobrada" : (progEst === "pendiente" ? "Pendiente" : progEst === "en_cocina" ? "Preparación" : "Abierta");
         return `<div class="comanda-card cta-collapsible ${isOpen ? "" : "is-collapsed"} ${cardCls}">
           <div class="comanda-head" data-toggle-cta="${esc(p.id)}" role="button" tabindex="0" aria-expanded="${isOpen ? "true" : "false"}">
             <div style="min-width:0;flex:1">
@@ -1943,7 +1946,7 @@
           ${paidWait ? `<div class="comanda-note" style="background:#FEF3C7;color:#92400E;border-left:4px solid #F59E0B;font-weight:700">⚠️ ${paidWait.msg}</div>` : ""}
           ${getHoraBannerHtml(p, p.pagado || p.estado === "entregado")}
           ${dirBannerHtml(p)}
-          ${buildAccountBodyHtml(items, { isGuest: false, pedId: p.id, tipo: p.tipo, pedEstado: p.estado })}
+          ${isEmptyRes ? `<div class="comanda-note" style="background:#F1F5F9;color:#334155;border-left:4px solid var(--teal);font-weight:700">🪑 Mesa reservada · Sin ítems todavía. Tocá <strong>+ Agregar</strong> para cargar el primer pedido.</div>` : buildAccountBodyHtml(items, { isGuest: false, pedId: p.id, tipo: p.tipo, pedEstado: p.estado })}
           ${!p.pagado && /esperando comprobante/i.test(p.nota || "") ? `<div class="comanda-note">⏳ Esperando comprobante · ${esc((p.nota || "").replace(/\s*\(esperando comprobante\)/i, ""))}</div>` : renderNotasHtml(p.nota, "all")}
           <div class="comanda-total-bar">
             <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `✓ Pagado (${pmLabel(p.medio_pago)})` : "⚠️ Falta cobrar"}</span>
@@ -1954,7 +1957,7 @@
             ${envioBtn}
             ${canEditFull ? `<button type="button" class="btn btn-sm" data-edit-ped="${esc(p.id)}">✎ Editar</button>` : ""}
             ${!p.pagado && p.tipo !== "mesa" ? `<button type="button" class="btn btn-sm" data-edit-hora="${esc(p.id)}">✎ Hora</button>` : ""}
-            ${!p.pagado && !canEditFull ? `<button type="button" class="btn btn-sm" data-add-to-ped="${esc(p.id)}">+ Agregar</button>` : ""}
+            ${!p.pagado && (isEmptyRes || !canEditFull) ? `<button type="button" class="btn btn-primary btn-sm" data-add-to-ped="${esc(p.id)}">+ Agregar</button>` : ""}
             ${!p.pagado ? `<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>` : ""}
             ${rehacerToggleBtn}
             <button type="button" class="btn btn-sm" data-ver-comanda="${esc(p.id)}">Ticket</button>
@@ -2346,8 +2349,9 @@
       turnoPeds = state.pedidos.filter((p) => p.estado !== "cancelado" && !p.caja_id && String(p.created_at || "").slice(0, 10) === today);
     }
 
-    const totalVendido = turnoPeds.reduce((s, p) => s + Number(p.total || 0), 0);
-    const cobrados = turnoPeds.filter((p) => p.pagado);
+    const turnoPedsNonEmpty = turnoPeds.filter((p) => Number(p.total || 0) > 0 || state.items.some((i) => i.pedido_id === p.id));
+    const totalVendido = turnoPedsNonEmpty.reduce((s, p) => s + Number(p.total || 0), 0);
+    const cobrados = turnoPedsNonEmpty.filter((p) => p.pagado);
     const totalCobrado = cobrados.reduce((s, p) => s + Number(p.total || 0), 0);
     const totalPend = totalVendido - totalCobrado;
 
@@ -2367,10 +2371,10 @@
       : "";
 
     document.getElementById("res-kpis").innerHTML = `
-      <div class="kpi mint"><div class="kpi-lbl">${openC ? "Vendido en turno" : "Total vendido"}</div><div class="kpi-val money">${fmtARS(totalVendido)}</div><div class="kpi-sub">${turnoPeds.length} pedido(s)</div></div>
+      <div class="kpi mint"><div class="kpi-lbl">${openC ? "Vendido en turno" : "Total vendido"}</div><div class="kpi-val money">${fmtARS(totalVendido)}</div><div class="kpi-sub">${turnoPedsNonEmpty.length} pedido(s)</div></div>
       <div class="kpi navy"><div class="kpi-lbl">Cobrado</div><div class="kpi-val money">${fmtARS(totalCobrado)}</div><div class="kpi-sub">${cobrados.length} pagado(s)</div></div>
-      <div class="kpi amber"><div class="kpi-lbl">Sin cobrar</div><div class="kpi-val money">${fmtARS(totalPend)}</div><div class="kpi-sub">${turnoPeds.length - cobrados.length} pendiente(s)</div></div>
-      <div class="kpi"><div class="kpi-lbl">Ticket promedio</div><div class="kpi-val money">${fmtARS(turnoPeds.length ? totalVendido / turnoPeds.length : 0)}</div><div class="kpi-sub">Promedio por orden</div></div>
+      <div class="kpi amber"><div class="kpi-lbl">Sin cobrar</div><div class="kpi-val money">${fmtARS(totalPend)}</div><div class="kpi-sub">${turnoPedsNonEmpty.length - cobrados.length} pendiente(s)</div></div>
+      <div class="kpi"><div class="kpi-lbl">Ticket promedio</div><div class="kpi-val money">${fmtARS(turnoPedsNonEmpty.length ? totalVendido / turnoPedsNonEmpty.length : 0)}</div><div class="kpi-sub">Promedio por orden</div></div>
       ${visKpiHtml}
     `;
 
@@ -5713,13 +5717,53 @@
       const estado = estBtn.dataset.est;
       const r = reservasList.find((x) => x.id === id);
       if (!r) return;
+      let createdPed = null;
+      const alreadyLinked = r.pedido_id && state.pedidos.some((p) => p.id === r.pedido_id && p.estado !== "cancelado");
+      if (estado === "sentada" && !alreadyLinked && sbClient && sbUser) {
+        const nextNum = state.pedidos.reduce((m, p) => Math.max(m, Number(p.numero || 0)), 0) + 1;
+        const notaTxt = [`Reserva · ${r.personas} pers.`, r.notas].filter(Boolean).join(" · ");
+        const { data: newPed, error: pErr } = await sbClient
+          .from("pedidos")
+          .insert({
+            user_id: sbUser.id,
+            numero: nextNum,
+            cliente: r.nombre || "Mesa reservada",
+            tipo: "mesa",
+            mesa_o_dir: r.mesa || "",
+            estado: "pendiente",
+            pagado: false,
+            total: 0,
+            nota: notaTxt,
+            caja_id: getOpenCaja()?.id || null,
+            creado_por: activeStaff || "",
+          })
+          .select()
+          .single();
+        if (pErr) { toast(`Error al crear cuenta: ${pErr.message}`); return; }
+        createdPed = newPed;
+        const { error: rErr } = await sbClient.from("reservas").update({ estado, pedido_id: newPed.id }).eq("id", id);
+        if (rErr) { toast(`Error: ${rErr.message}`); return; }
+        r.estado = estado;
+        r.pedido_id = newPed.id;
+        state.pedidos.unshift(newPed);
+        ctaEstadoFilter = "abiertas";
+        expandedCuentas.add(newPed.id);
+        renderReservas();
+        renderCuentas();
+        renderResumen();
+        const modal = document.getElementById("modal-reservas");
+        if (modal) modal.hidden = true;
+        goView("cuentas");
+        toast(`Cuenta #${newPed.numero} abierta para ${r.nombre} ✓`);
+        return;
+      }
       if (sbClient && sbUser) {
         const { error } = await sbClient.from("reservas").update({ estado }).eq("id", id);
         if (error) { toast(`Error: ${error.message}`); return; }
       }
       r.estado = estado;
       renderReservas();
-      toast(estado === "sentada" ? "Reserva marcada como sentada ✓" : estado === "cancelada" ? "Reserva cancelada" : "Reserva confirmada");
+      toast(estado === "sentada" ? (alreadyLinked ? "Reserva sentada (ya tiene cuenta abierta)" : "Reserva marcada como sentada ✓") : estado === "cancelada" ? "Reserva cancelada" : "Reserva confirmada");
       return;
     }
     const delBtn = e.target.closest("[data-res-del]");
