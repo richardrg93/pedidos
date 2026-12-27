@@ -2868,20 +2868,25 @@
       const pillCls = isCanc ? "danger" : isSent ? "ok" : "warn";
       const pillTxt = isCanc ? "Cancelada" : isSent ? "Sentada" : "Confirmada";
       const waDigits = String(r.telefono || "").replace(/\D/g, "");
+      const linkedPed = r.pedido_id ? state.pedidos.find((p) => p.id === r.pedido_id && p.estado !== "cancelado") : null;
+      const linkedHasItems = Boolean(linkedPed && (Number(linkedPed.total || 0) > 0 || state.items.some((i) => i.pedido_id === linkedPed.id)));
+      const disAttr = linkedHasItems ? `disabled title="Ya tiene pedidos cargados"` : "";
+      const disStyle = linkedHasItems ? ";opacity:0.42;cursor:not-allowed" : "";
       return `<div style="border:1px solid var(--border);border-radius:12px;padding:11px 12px;background:${isCanc ? "#F8FAFC" : "#FFFFFF"};opacity:${isCanc ? "0.65" : "1"}">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
           <div style="min-width:0">
             <div style="font-weight:800;font-size:0.96rem;color:#111827${isCanc ? ";text-decoration:line-through" : ""}">${esc(r.hora)} hs · ${esc(r.nombre)}</div>
             <div style="font-size:0.82rem;color:var(--muted);margin-top:2px"><strong>${Number(r.personas)} pers.</strong>${r.mesa ? ` · ${esc(r.mesa)}` : ""}${r.telefono ? ` · ${esc(r.telefono)}` : ""}</div>
+            ${linkedPed ? `<div style="font-size:0.76rem;font-weight:700;color:${linkedHasItems ? "#0F766E" : "#64748B"};margin-top:3px">🧾 Cuenta #${linkedPed.numero} · ${linkedHasItems ? "con pedido" : "sin ítems aún"}</div>` : ""}
             ${r.nota ? `<div style="font-size:0.79rem;color:#475569;margin-top:3px">📝 ${esc(r.nota)}</div>` : ""}
           </div>
           <span class="pill ${pillCls}">${pillTxt}</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px">
           ${!isCanc && !isSent ? `<button type="button" class="btn btn-ok btn-sm" data-res-est="${esc(r.id)}" data-est="sentada" style="padding:4px 9px;font-size:0.76rem">✓ Llegaron</button>` : ""}
-          ${isSent ? `<button type="button" class="btn btn-ghost btn-sm" data-res-est="${esc(r.id)}" data-est="confirmada" style="padding:4px 9px;font-size:0.76rem">↩ Deshacer</button>` : ""}
+          ${isSent ? `<button type="button" class="btn btn-ghost btn-sm" data-res-est="${esc(r.id)}" data-est="confirmada" ${disAttr} style="padding:4px 9px;font-size:0.76rem${disStyle}">↩ Deshacer</button>` : ""}
           ${waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="padding:4px 9px;font-size:0.76rem;text-decoration:none">WhatsApp</a>` : ""}
-          ${!isCanc ? `<button type="button" class="btn btn-ghost btn-sm" data-res-est="${esc(r.id)}" data-est="cancelada" style="padding:4px 9px;font-size:0.76rem;color:#B45309">Cancelar</button>` : ""}
+          ${!isCanc ? `<button type="button" class="btn btn-ghost btn-sm" data-res-est="${esc(r.id)}" data-est="cancelada" ${disAttr} style="padding:4px 9px;font-size:0.76rem;color:#B45309${disStyle}">Cancelar</button>` : ""}
           <button type="button" class="btn btn-ghost btn-sm" data-res-del="${esc(r.id)}" style="padding:4px 9px;font-size:0.76rem;color:#DC2626;margin-left:auto">Eliminar</button>
         </div>
       </div>`;
@@ -5717,8 +5722,29 @@
       const estado = estBtn.dataset.est;
       const r = reservasList.find((x) => x.id === id);
       if (!r) return;
-      let createdPed = null;
-      const alreadyLinked = r.pedido_id && state.pedidos.some((p) => p.id === r.pedido_id && p.estado !== "cancelado");
+      const linkedPed = r.pedido_id ? state.pedidos.find((p) => p.id === r.pedido_id && p.estado !== "cancelado") : null;
+      const linkedHasItems = Boolean(linkedPed && (Number(linkedPed.total || 0) > 0 || state.items.some((i) => i.pedido_id === linkedPed.id)));
+      const alreadyLinked = Boolean(linkedPed);
+      if ((estado === "confirmada" || estado === "cancelada") && linkedHasItems) {
+        toast("No se puede deshacer ni cancelar: la mesa ya tiene pedidos cargados.");
+        return;
+      }
+      if ((estado === "confirmada" || estado === "cancelada") && linkedPed && !linkedHasItems) {
+        if (sbClient && sbUser) {
+          const { error: rErr } = await sbClient.from("reservas").update({ estado, pedido_id: null }).eq("id", id);
+          if (rErr) { toast(`Error: ${rErr.message}`); return; }
+          await sbClient.from("pedidos").delete().eq("id", linkedPed.id);
+        }
+        state.pedidos = state.pedidos.filter((p) => p.id !== linkedPed.id);
+        expandedCuentas.delete(linkedPed.id);
+        r.estado = estado;
+        r.pedido_id = null;
+        renderReservas();
+        renderCuentas();
+        renderResumen();
+        toast(estado === "cancelada" ? "Reserva cancelada y cuenta vacía eliminada ✓" : "Reserva deshecha y cuenta vacía eliminada ✓");
+        return;
+      }
       if (estado === "sentada" && !alreadyLinked && sbClient && sbUser) {
         const nextNum = state.pedidos.reduce((m, p) => Math.max(m, Number(p.numero || 0)), 0) + 1;
         const notaTxt = [`Reserva · ${r.personas} pers.`, r.notas].filter(Boolean).join(" · ");
@@ -5740,7 +5766,6 @@
           .select()
           .single();
         if (pErr) { toast(`Error al crear cuenta: ${pErr.message}`); return; }
-        createdPed = newPed;
         const { error: rErr } = await sbClient.from("reservas").update({ estado, pedido_id: newPed.id }).eq("id", id);
         if (rErr) { toast(`Error: ${rErr.message}`); return; }
         r.estado = estado;
