@@ -923,9 +923,12 @@
     const drinkTopCats = topCats.filter(isBebidaTopCat);
     const postreTopCats = topCats.filter(isPostreTopCat);
     const otherTopCats = topCats.filter((c) => !isBebidaTopCat(c) && !isPostreTopCat(c));
+    const heladosOnlyMode = IS_GUEST_MODE && localCfg.helados_abierto !== false && localCfg.bodegon_abierto === false;
     const chipsEl = document.getElementById("pos-cat-chips");
     if (IS_GUEST_MODE) {
-      if (activeCatFilter !== "__comidas__" && activeCatFilter !== "__postres__" && activeCatFilter !== "__bebidas__") {
+      if (heladosOnlyMode) {
+        activeCatFilter = "__postres__";
+      } else if (activeCatFilter !== "__comidas__" && activeCatFilter !== "__postres__" && activeCatFilter !== "__bebidas__") {
         activeCatFilter = "__comidas__";
       }
       const mkTab = (val, label, img) =>
@@ -934,12 +937,14 @@
           <span>${esc(label)}</span>
         </button>`;
       chipsEl.className = "py-cat-tiles";
+      chipsEl.style.gridTemplateColumns = heladosOnlyMode ? "minmax(0, 1fr)" : "";
       let tabsHtml = "";
-      if (otherTopCats.length) tabsHtml += mkTab("__comidas__", "Comidas", "/img/cat-pizzas.webp");
+      if (!heladosOnlyMode && otherTopCats.length) tabsHtml += mkTab("__comidas__", "Comidas", "/img/cat-pizzas.webp");
       if (postreTopCats.length) tabsHtml += mkTab("__postres__", "Helados y Postres", "/img/helado-kilo.jpg");
-      if (drinkTopCats.length) tabsHtml += mkTab("__bebidas__", "Bebidas", "/img/cat-bebidas.jpg");
+      if (!heladosOnlyMode && drinkTopCats.length) tabsHtml += mkTab("__bebidas__", "Bebidas", "/img/cat-bebidas.jpg");
       chipsEl.innerHTML = tabsHtml;
     } else {
+      chipsEl.style.gridTemplateColumns = "";
       chipsEl.className = "cat-chips";
       chipsEl.innerHTML =
         `<button type="button" class="cat-chip ${activeCatFilter === "" ? "active" : ""}" data-cat-pick="">Todas</button>` +
@@ -949,6 +954,14 @@
     }
 
     const activeIds = (() => {
+      if (heladosOnlyMode) {
+        const ids = new Set();
+        postreTopCats.forEach((dc) => {
+          ids.add(dc.id);
+          getSubCats(dc.id).forEach((s) => ids.add(s.id));
+        });
+        return ids;
+      }
       if (IS_GUEST_MODE && q) return null;
       if (!activeCatFilter) return null;
       if (activeCatFilter === "__comidas__" || activeCatFilter === "__bebidas__" || activeCatFilter === "__postres__") {
@@ -2606,11 +2619,14 @@
       if (featured.length < 3 && !featured.includes(p) && !dailyList.includes(p)) featured.push(p);
     });
 
-    const catImgs = [
-      { key: "comida", label: "Comidas", img: "/img/cat-pizzas.webp" },
-      { key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" },
-      { key: "bebida", label: "Bebidas", img: "/img/cat-bebidas.jpg" },
-    ];
+    const heladosOnlyIni = IS_GUEST_MODE && localCfg.helados_abierto !== false && localCfg.bodegon_abierto === false;
+    const catImgs = heladosOnlyIni
+      ? [{ key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" }]
+      : [
+          { key: "comida", label: "Comidas", img: "/img/cat-pizzas.webp" },
+          { key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" },
+          { key: "bebida", label: "Bebidas", img: "/img/cat-bebidas.jpg" },
+        ];
     const prodImgFor = (p) => {
       if (p.imagen_url) return p.imagen_url;
       const cat = state.categorias.find((c) => c.id === p.categoria_id);
@@ -2718,7 +2734,7 @@
           <h2 class="ini-sec-title">Explorá la carta</h2>
           <button type="button" class="ini-link-btn" data-ini-go="pos">Ver todo ›</button>
         </div>
-        <div class="ini-cats-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="ini-cats-grid" style="grid-template-columns:repeat(${catImgs.length},minmax(0,1fr))">
           ${catImgs.map((c) => `<button type="button" class="ini-cat-tile" data-ini-cat="${esc(c.key)}" aria-label="Ver ${esc(c.label)}">
             <img src="${esc(c.img)}" alt="${esc(c.label)}" />
             <span>${esc(c.label)}</span>
@@ -2726,7 +2742,7 @@
         </div>
       </section>
 
-      ${dailyHtml}
+      ${heladosOnlyIni ? "" : dailyHtml}
       ${localCfg.mostrar_mas_pedidos_inicio === true ? featHtml : ""}
 
       ${localCfg.mostrar_combos_inicio === true ? `<section>
