@@ -24,7 +24,8 @@
   const IS_STAFF_ROUTE = /^\/(admin|login|local)$/i.test(PATH_NAME) || URL_PARAMS.get("admin") === "1";
   const FOLLOW_ID = (URL_PARAMS.get("seguir") || "").trim();
   const FOLLOW_TOKEN = (URL_PARAMS.get("t") || "").trim();
-  const IS_GUEST_MODE = !IS_STAFF_ROUTE && (Boolean(FOLLOW_ID && FOLLOW_TOKEN) || URL_PARAMS.get("cliente") === "1" || PATH_NAME === "/" || PATH_NAME === "/pedir" || Boolean(MESA_MATCH) || PATH_NAME === "/index.html");
+  const IS_HELADOS_ROUTE = /^\/helados$/i.test(PATH_NAME) || /^helados?$/i.test(URL_PARAMS.get("cat") || "");
+  const IS_GUEST_MODE = !IS_STAFF_ROUTE && (Boolean(FOLLOW_ID && FOLLOW_TOKEN) || URL_PARAMS.get("cliente") === "1" || PATH_NAME === "/" || PATH_NAME === "/pedir" || IS_HELADOS_ROUTE || Boolean(MESA_MATCH) || PATH_NAME === "/index.html");
   const URL_MESA = decodeURIComponent(MESA_MATCH ? MESA_MATCH[1] : (URL_PARAMS.get("mesa") || "")).trim();
   const loadMyOrders = () => {
     try { return JSON.parse(localStorage.getItem(MY_ORDERS_KEY) || "[]") || []; } catch (_) { return []; }
@@ -6144,12 +6145,18 @@
     state.productos = data.productos || [];
     state.stockGrupos = data.stock_grupos || [];
     state.heladoSabores = data.helado_sabores || [];
-    if (IS_GUEST_MODE && !isBodegonOpenNow() && isHeladosOpenNow()) {
+    if (IS_GUEST_MODE && (IS_HELADOS_ROUTE || (!isBodegonOpenNow() && isHeladosOpenNow()))) {
       activeCatFilter = "__postres__";
     }
     syncLocalConfigUI();
     renderPos();
-    if (IS_GUEST_MODE) renderInicio();
+    if (IS_GUEST_MODE) {
+      renderInicio();
+      if (IS_HELADOS_ROUTE && !window.__heladosRouteApplied) {
+        window.__heladosRouteApplied = true;
+        goView("pos");
+      }
+    }
   };
 
   const loadMyGuestOrders = async () => {

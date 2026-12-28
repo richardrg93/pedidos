@@ -12,7 +12,7 @@
       var p = location.pathname.replace(/\/+$/, "") || "/";
       var q = new URLSearchParams(location.search);
       var isStaff = /^\/(admin|login|local)$/i.test(p) || q.get("admin") === "1";
-      window.__IS_GUEST_PRE = !isStaff && (Boolean(q.get("seguir") && q.get("t")) || q.get("cliente") === "1" || p === "/" || p === "/pedir" || /^\/mesa\//i.test(p) || p === "/index.html");
+      window.__IS_GUEST_PRE = !isStaff && (Boolean(q.get("seguir") && q.get("t")) || q.get("cliente") === "1" || p === "/" || p === "/pedir" || p === "/helados" || /^\/mesa\//i.test(p) || p === "/index.html");
       var m = document.createElement("meta");
       m.name = "theme-color";
       m.id = "meta-theme-color";
@@ -1076,6 +1076,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=241"></script>
+  <script src="/app.js?v=242"></script>
 </body>
 </html>
