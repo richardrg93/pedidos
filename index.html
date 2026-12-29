@@ -112,7 +112,7 @@
           <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Nuevo pedido</span></span>
         </button>
         <button class="nav-item" data-view="comandas">
-          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Comandas</span></span>
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Cocina</span></span>
           <span class="nav-badge warn" id="nav-badge-com">0</span>
         </button>
         <button class="nav-item" data-view="cuentas">
@@ -124,7 +124,7 @@
           <span class="nav-badge" id="nav-badge-prod">0</span>
         </button>
         <button class="nav-item" data-view="resumen">
-          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Resumen hoy</span></span>
+          <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Resumen</span></span>
         </button>
         <button class="nav-item enc-or-admin" data-view="usuarios" hidden>
           <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Ajustes</span></span>
@@ -137,9 +137,7 @@
 
       <div class="side-foot">
         <button type="button" class="btn btn-sm" id="btn-install-side" style="justify-content:center;background:rgba(255,255,255,0.14);border-color:transparent;color:#fff" hidden>📲 Instalar app</button>
-        <button type="button" class="btn btn-sm staff-only" id="btn-copy-guest-link" style="justify-content:center;background:rgba(255,255,255,0.14);border-color:transparent;color:#fff">Copiar link cliente</button>
-        <div class="pill neutral" id="caja-status-pill" style="justify-content:center;background:rgba(255,255,255,0.14);color:#fff">Sin caja abierta</div>
-        <div class="pill neutral" id="sync-status-pill" style="justify-content:center;background:rgba(255,255,255,0.14);color:#fff">Modo demo local</div>
+        <div class="pill neutral" id="caja-status-pill" data-view="resumen" role="button" tabindex="0" style="justify-content:center;background:rgba(255,255,255,0.14);color:#fff;cursor:pointer" title="Ir a Resumen">Sin caja abierta</div>
         <button type="button" class="btn btn-sm staff-only" id="btn-logout" style="justify-content:center;background:#DC2626;border-color:transparent;color:#fff" hidden>Cerrar sesión</button>
       </div>
     </aside>
@@ -147,6 +145,7 @@
     <!-- Main column -->
     <div class="main-col">
       <div class="sticky-top-wrap">
+      <div id="offline-banner" hidden style="background:#B91C1C;color:#FFFFFF;text-align:center;font-size:0.8rem;font-weight:800;padding:7px 12px;letter-spacing:0.01em">⚠️ Sin conexión a internet — los cambios no se guardan hasta reconectar.</div>
       <header class="topbar">
         <div class="topbar-left">
           <button type="button" class="menu-btn" id="btn-menu" aria-label="Menú">
@@ -1076,6 +1075,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=270"></script>
+  <script src="/app.js?v=271"></script>
 </body>
 </html>

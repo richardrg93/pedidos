@@ -682,13 +682,13 @@
     if (opLbl) opLbl.textContent = activeStaff || "Richard";
     const authBtn = document.getElementById("btn-auth-modal");
     if (sbUser) {
-      pill.textContent = "Conectado · Nube";
+      if (pill) pill.textContent = "Conectado · Nube";
       authLbl.textContent = sbUser.email.split("@")[0];
       if (authBtn) { authBtn.classList.add("cloud-on"); authBtn.classList.remove("cloud-off"); }
       banner.hidden = true;
       if (logoutBtn) logoutBtn.hidden = false;
     } else {
-      pill.textContent = "Sin sesión";
+      if (pill) pill.textContent = "Sin sesión";
       authLbl.textContent = "Iniciar sesión";
       if (authBtn) { authBtn.classList.add("cloud-off"); authBtn.classList.remove("cloud-on"); }
       banner.hidden = IS_GUEST_MODE;
@@ -6510,6 +6510,17 @@
     renderPos();
     toast("Modo Comer aquí — avisale al mesero para pedir 😊");
   });
+
+  const syncOfflineBanner = () => {
+    const offEl = document.getElementById("offline-banner");
+    if (offEl) offEl.hidden = navigator.onLine !== false;
+  };
+  syncOfflineBanner();
+  window.addEventListener("online", () => {
+    syncOfflineBanner();
+    toast("Conexión recuperada ✓");
+  });
+  window.addEventListener("offline", syncOfflineBanner);
 
   if (IS_GUEST_MODE) {
     try { guestBrowseOnly = sessionStorage.getItem("as_browse_only") === "1"; } catch (_) {}
