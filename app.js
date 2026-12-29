@@ -6486,6 +6486,13 @@
     }
     loadGuestMenu();
     loadMyGuestOrders();
+    const welcomeDone = (() => {
+      try { return sessionStorage.getItem("as_welcome_done") === "1"; } catch (_) { return false; }
+    })();
+    if (!welcomeDone && !(FOLLOW_ID && FOLLOW_TOKEN) && !URL_MESA) {
+      const wcModal = document.getElementById("modal-welcome-cliente");
+      if (wcModal) wcModal.hidden = false;
+    }
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") loadGuestMenu();
     });
