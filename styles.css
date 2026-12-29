@@ -2647,6 +2647,68 @@ body[data-role="cliente"] .menu-subcat-head .pill {
   line-height: 1;
 }
 
+/* Carrito flotante circular centrado en barra inferior (solo Cliente) — v259 */
+@media (max-width: 900px) {
+  body[data-role="cliente"] .bottom-nav {
+    overflow: visible !important;
+    align-items: center;
+  }
+  body[data-role="cliente"] .bn-item[data-view="inicio"] { order: 1; }
+  body[data-role="cliente"] #bn-cart-btn {
+    order: 2;
+    position: relative;
+    overflow: visible !important;
+    background: transparent !important;
+    min-height: 54px;
+    padding: 0 4px 4px;
+    justify-content: flex-end;
+  }
+  body[data-role="cliente"] #bn-cart-btn .bn-ico-wrap {
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    background: #E86A17;
+    color: #FFFFFF;
+    border: 4px solid #1E293B;
+    box-shadow: 0 6px 18px rgba(232, 106, 23, 0.45);
+    margin-top: -28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  body[data-role="cliente"] #bn-cart-btn .bn-ico-wrap .ico-sm {
+    width: 24px;
+    height: 24px;
+    stroke-width: 2.2;
+  }
+  body[data-role="cliente"] #bn-cart-btn.active .bn-ico-wrap {
+    background: #C2410C;
+    box-shadow: 0 0 0 2px #FFFFFF, 0 8px 20px rgba(232, 106, 23, 0.55);
+  }
+  body[data-role="cliente"] #bn-cart-btn .bn-badge {
+    top: -2px;
+    right: -2px;
+    background: #FFFFFF;
+    color: #C2410C;
+    border: 2px solid #E86A17;
+    min-width: 20px;
+    height: 20px;
+    font-size: 0.7rem;
+  }
+  body[data-role="cliente"] #bn-cart-btn #bn-cart-lbl {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.9);
+    margin-top: 2px;
+  }
+  body[data-role="cliente"] .bn-item[data-view="pos"] { order: 3; }
+  body[data-role="cliente"] .bn-item[data-view="micuenta"] { order: 4; }
+  body[data-role="cliente"]:not(.cliente-browse-only).hide-seguimiento .bottom-nav {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+
 /* Control rápido 1-toque del estado del local (Resumen + Ajustes) — v244 */
 .quick-mode-grid {
   display: grid;
