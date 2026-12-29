@@ -2403,8 +2403,8 @@
             <div style="font-size:0.76rem;color:var(--muted);margin-top:4px">Cobrado: <strong class="money">${fmtARS(b.bodCobrado)}</strong>${b.bodPend > 0 ? ` · Debe: <strong class="money" style="color:var(--amber)">${fmtARS(b.bodPend)}</strong>` : ""}</div>
           </div>
         </div>
-        ${mediosHtml ? `<div class="cjd-box"><div style="font-size:0.76rem;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Cobrado de Helados por medio</div>${mediosHtml}</div>` : ""}
-        ${sizesArr.length ? `<div class="cjd-box"><div style="font-size:0.76rem;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Detalle Helados vendidos</div>${sizesArr.map((x) => `<div class="cjd-row"><span><strong>${x.qty}x</strong> ${esc(x.nombre)}</span><strong class="money">${fmtARS(x.total)}</strong></div>`).join("")}</div>` : `<div style="font-size:0.84rem;color:var(--muted)">Sin ventas de helados en este turno todavía.</div>`}
+        ${mediosHtml ? `<div class="cjd-box"><div style="font-size:0.78rem;font-weight:800;color:var(--muted);margin-bottom:4px">Cobrado de Helados por medio</div>${mediosHtml}</div>` : ""}
+        ${sizesArr.length ? `<div class="cjd-box"><div style="font-size:0.78rem;font-weight:800;color:var(--muted);margin-bottom:4px">Detalle Helados vendidos</div>${sizesArr.map((x) => `<div class="cjd-row"><span><strong>${x.qty}x</strong> ${esc(x.nombre)}</span><strong class="money">${fmtARS(x.total)}</strong></div>`).join("")}</div>` : `<div style="font-size:0.84rem;color:var(--muted)">Sin ventas de helados en este turno todavía.</div>`}
       </div>`;
   };
 
