@@ -2415,7 +2415,7 @@
       })
       .join("");
     const helCard = document.getElementById("res-helados-card");
-    if (helCard) helCard.innerHTML = renderHeladosBalanceHtml(turnoPeds, true);
+    if (helCard) helCard.innerHTML = renderHeladosBalanceHtml(turnoPeds);
 
     const cerradas = state.cajas.filter((c) => c.estado === "cerrada").sort((a, b) => String(b.abierta_at || "").localeCompare(String(a.abierta_at || "")));
     document.getElementById("cajas-hist-list").innerHTML = cerradas.length
@@ -2508,7 +2508,7 @@
         </div>
       </div>
       <div class="card" style="margin-top:12px;border:1px solid var(--border)">
-        ${renderHeladosBalanceHtml(peds, false)}
+        ${renderHeladosBalanceHtml(peds)}
       </div>
       ${pendPeds.length ? `<div style="margin-top:12px">
         <div class="cjd-sec-title">Deudas / Sin cobrar (${pendPeds.length})</div>
@@ -3964,13 +3964,6 @@
       return;
     }
 
-    const toggleSec = e.target.closest("[data-toggle-sector]");
-    if (toggleSec) {
-      const sec = toggleSec.dataset.toggleSector;
-      if (sec === "bodegon") saveLocalCfg({ bodegon_abierto: localCfg.bodegon_abierto === false });
-      else if (sec === "helados") saveLocalCfg({ helados_abierto: localCfg.helados_abierto === false });
-      return;
-    }
     const iniPedir = e.target.closest("#btn-ini-pedir");
     if (iniPedir) {
       guestBrowseOnly = false;
