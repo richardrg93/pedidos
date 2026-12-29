@@ -2875,26 +2875,26 @@
       ${heladosOnlyIni ? "" : dailyHtml}
       ${localCfg.mostrar_mas_pedidos_inicio === true ? featHtml : ""}
 
-      ${localCfg.mostrar_combos_inicio === true ? `<section>
-        <div class="ini-sec-head"><h2 class="ini-sec-title">Combos</h2></div>
-        <div class="ini-combos-grid">
-          <div class="ini-combo-card">
-            <span class="ini-combo-tag">Próximamente</span>
-            <div class="ini-combo-title">Hamburguesa Completa + Papas</div>
-            <div class="ini-combo-sub">Clásico del bodegón listo para compartir.</div>
+      ${localCfg.mostrar_combos_inicio === true && !heladosOnlyIni ? (() => {
+        const comboCat = state.categorias.find((c) => /^combos?$/i.test((c.nombre || "").trim()));
+        const combosList = comboCat ? avail.filter((p) => p.categoria_id === comboCat.id) : [];
+        if (!combosList.length) return "";
+        return `<section>
+          <div class="ini-sec-head"><h2 class="ini-sec-title">Combos</h2></div>
+          <div class="ini-feat-grid">
+            ${combosList.map((p) => `<div class="ini-feat-card" data-ini-add="${esc(p.id)}" style="cursor:pointer">
+              <img src="${esc(prodImgFor(p))}" alt="${esc(p.nombre)}" class="ini-feat-img" />
+              <div class="ini-feat-body">
+                <div class="ini-feat-name">${esc(p.nombre)}</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto">
+                  <div class="ini-feat-price money">${fmtARS(p.precio)}</div>
+                  ${anyOpenNow && anyDelivery && !guestBrowseOnly && canGuestOrderProd(p) ? `<button type="button" aria-label="Agregar ${esc(p.nombre)}" style="border:0;cursor:pointer;width:30px;height:30px;border-radius:999px;background:#E86A17;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem">+</button>` : ""}
+                </div>
+              </div>
+            </div>`).join("")}
           </div>
-          <div class="ini-combo-card">
-            <span class="ini-combo-tag">Próximamente</span>
-            <div class="ini-combo-title">Milanesa XXL + 2 Latas</div>
-            <div class="ini-combo-sub">Ideal para dos personas.</div>
-          </div>
-          <div class="ini-combo-card">
-            <span class="ini-combo-tag">Próximamente</span>
-            <div class="ini-combo-title">Pizza Especial + Bebida 1,5 Lts</div>
-            <div class="ini-combo-sub">Combo para la mesa o para llevar.</div>
-          </div>
-        </div>
-      </section>` : ""}
+        </section>`;
+      })() : ""}
 
       <section>
         <div class="ini-sec-head"><h2 class="ini-sec-title">Dónde estamos</h2></div>
