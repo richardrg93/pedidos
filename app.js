@@ -1,6 +1,28 @@
+/**
+ * Arte-Sano — Pedidos y Comandas (Synaux Studio)
+ * -------------------------------------------------------------------------
+ * Dos PWAs sobre el mismo código:
+ *   - Cliente (`/` | `/helados` | `/mesa/:mesa` | `?seguir=...`): tema naranja (#E86A17)
+ *   - Local (`/admin` | `/login` | `/local`): tema turquesa (#2496A7)
+ *
+ * Mapa rápido de secciones:
+ *   1. Configuración, rutas y estado del local (horarios, Bodegón vs Helados)
+ *   2. Borrador de carrito, stock y helpers generales (moneda, fecha, confirm)
+ *   3. Usuarios, permisos y sincronización con Supabase (loadFromCloud)
+ *   4. Categorías, comandas por tanda y POS / Carta (Cliente y Local)
+ *   5. Carrito, Cocina (Comandas), Cuentas y seguimiento en vivo
+ *   6. Carta ABM, Stock, Sabores de helado, Resumen, Cajas y Balance
+ *   7. Inicio (Cliente), Reservas de mesas y Respaldos (Supabase)
+ *   8. Navegación, roles, eventos globales y modales
+ *   9. Ajustes del local, QR, mantenimiento admin y API pública de Cliente
+ *  10. Inicialización (tema, fuente, modal de bienvenida y estado offline)
+ */
 (() => {
   "use strict";
 
+  // -----------------------------------------------------------------------
+  // 1. CONFIGURACIÓN, RUTAS Y PERSISTENCIA LOCAL
+  // -----------------------------------------------------------------------
   const STORAGE_KEY = "synaux_pedidos_state_v1";
   const LOCAL_WA = "5492324474786"; // WhatsApp por defecto del local (formato internacional sin +)
   const ADMIN_EMAIL = "ricardogarci4@gmail.com";
@@ -73,6 +95,9 @@
       return { dow: d.getDay(), hhmm: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` };
     }
   };
+  // -----------------------------------------------------------------------
+  // 2. HORARIOS, SECTORES (BODEGÓN vs HELADOS) Y CONFIGURACIÓN DEL LOCAL
+  // -----------------------------------------------------------------------
   const getDayHorario = (dow) => ({ ...DEFAULT_DAY_HORARIO, ...(localCfg.horarios?.[String(dow)] || {}) });
   const isLocalOpenNow = () => {
     if (IS_GUEST_MODE && localCfg.caja_abierta === false) return false;
@@ -737,6 +762,9 @@
     return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
   };
   const getOpenCaja = () => (state.cajas || []).find((c) => c.estado === "abierta") || null;
+  // -----------------------------------------------------------------------
+  // 3. SINCRONIZACIÓN CON SUPABASE Y UTILIDADES DE CAJA
+  // -----------------------------------------------------------------------
   const loadFromCloud = async () => {
     if (!sbClient || !sbUser) return;
     const [cats, prods, peds, items, cajas, sgrps, sabores, rsvs] = await Promise.all([
@@ -978,6 +1006,9 @@
   });
 
   // Render POS (Nuevo pedido) — con soporte de Categoría -> Subcategoría
+  // -----------------------------------------------------------------------
+  // 4. POS / CARTA (CLIENTE Y LOCAL: TILES, FILTROS, AGRUPACIÓN Y FOTOS)
+  // -----------------------------------------------------------------------
   const renderPos = () => {
     const q = (document.getElementById("pos-search").value || "").trim().toLowerCase();
     const cntProds = document.getElementById("carta-cnt-prods");
@@ -1492,6 +1523,9 @@
     renderCart();
   };
 
+  // -----------------------------------------------------------------------
+  // 5. CARRITO / ORDEN ACTUAL
+  // -----------------------------------------------------------------------
   const renderCart = () => {
     const itemsEl = document.getElementById("cart-items");
     const total = cart.reduce((s, it) => s + Number(it.precio) * Number(it.cantidad), 0);
@@ -1552,6 +1586,9 @@
   const ESTADO_PILL = { pendiente: "warn", en_cocina: "info", listo: "ok", entregado: "neutral", cancelado: "danger" };
   const TIPO_LBL = { mesa: "Comer aquí", retiro: "Retiro en local", envio: "Envío" };
 
+  // -----------------------------------------------------------------------
+  // 6. COCINA (COMANDAS POR TANDA)
+  // -----------------------------------------------------------------------
   const renderComandas = () => {
     const container = document.getElementById("comandas-grid");
     const allTandas = getKitchenTandas();
@@ -1864,6 +1901,9 @@
   };
 
   // Render Cuentas (TODO lo consumido acumulado del TURNO ACTUAL — nunca mezcla cobrados de cierres anteriores)
+  // -----------------------------------------------------------------------
+  // 7. CUENTAS (COBRO, DEUDAS, ENTREGAS Y RESERVAS VINCULADAS)
+  // -----------------------------------------------------------------------
   const renderCuentas = () => {
     const grid = document.getElementById("cuentas-grid");
     if (!grid) return;
@@ -2078,6 +2118,9 @@
   };
 
   // Render Carta (ABM) — con soporte de Categoría -> Subcategoría
+  // -----------------------------------------------------------------------
+  // 8. CARTA ABM (PRODUCTOS, CATEGORÍAS, STOCK Y SABORES DE HELADO)
+  // -----------------------------------------------------------------------
   const renderStockPanel = () => {
     const stockEl = document.getElementById("carta-stock-list");
     const cntEl = document.getElementById("carta-cnt-stock");
@@ -2383,6 +2426,9 @@
   };
 
   // Render Resumen por Turno / Caja (soporta turnos nocturnos que cruzan medianoche)
+  // -----------------------------------------------------------------------
+  // 9. RESUMEN, CAJAS Y BALANCE HELADOS vs BODEGÓN
+  // -----------------------------------------------------------------------
   const computeSectorBalance = (peds) => {
     const isReh = (it) => /\[URGENTE|REHACER\]/i.test(it.nota || "");
     const res = {
@@ -2733,6 +2779,9 @@
     }).join("");
   };
 
+  // -----------------------------------------------------------------------
+  // 10. INICIO (PANTALLA PRINCIPAL DE CLIENTE)
+  // -----------------------------------------------------------------------
   const renderInicio = () => {
     const el = document.getElementById("view-inicio");
     if (!el) return;
@@ -2970,6 +3019,9 @@
     renderReservas();
   };
 
+  // -----------------------------------------------------------------------
+  // 11. RESERVAS DE MESAS Y RESPALDOS EN SUPABASE
+  // -----------------------------------------------------------------------
   const renderReservas = () => {
     const today = todayIso();
     const todayActive = reservasList.filter((r) => r.fecha === today && r.estado !== "cancelada");
@@ -3063,6 +3115,9 @@
     }).join("");
   };
 
+  // -----------------------------------------------------------------------
+  // 12. ROLES Y NAVEGACIÓN ENTRE VISTAS
+  // -----------------------------------------------------------------------
   const applyRole = (role, navigate = true) => {
     if (IS_GUEST_MODE) {
       currentRole = "cliente";
@@ -6259,6 +6314,9 @@
   });
 
   // Funciones seguras para Cliente (visitante sin login)
+  // -----------------------------------------------------------------------
+  // 13. API PÚBLICA DE CLIENTE (CARTA, VISITAS Y SEGUIMIENTO EN VIVO)
+  // -----------------------------------------------------------------------
   const loadGuestMenu = async () => {
     if (!sbClient) return;
     if (IS_GUEST_MODE) {
