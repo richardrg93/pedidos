@@ -2343,7 +2343,18 @@ body[data-role="cliente"].cliente-browse-only .py-fab-qty { display: none !impor
   font-weight: 800;
 }
 
-/* Barra sticky conjunta (tabs + chips filtro) — v184 / fix sticky v228 */
+/* Barra sticky conjunta (filtros fijos, buscador se oculta al scrollear) — v184 / v274 */
+.pos-sticky-bar,
+#carta-cat-tiles {
+  position: -webkit-sticky;
+  position: sticky;
+  top: var(--sticky-top-h, 58px);
+  z-index: 25;
+  background: var(--bg, #F6F7F9);
+  margin: 0 -12px 10px;
+  padding: 4px 12px 8px;
+  border-bottom: 1px solid rgba(17, 24, 39, 0.06);
+}
 body[data-role="cliente"] .pos-sticky-bar {
   position: -webkit-sticky;
   position: sticky;

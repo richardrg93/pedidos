@@ -2241,6 +2241,8 @@
     }
     const detActsEl = document.getElementById("carta-prods-det-acts");
     if (detActsEl) detActsEl.hidden = Boolean(cartaCatFilter);
+    const stWrapCarta = document.querySelector(".sticky-top-wrap");
+    if (stWrapCarta) document.documentElement.style.setProperty("--sticky-top-h", `${Math.ceil(stWrapCarta.getBoundingClientRect().height)}px`);
     const catsEl = document.getElementById("carta-cats-list");
     const renderCatRow = (c, isSub = false) => {
       const subs = isSub ? [] : getSubCats(c.id);
