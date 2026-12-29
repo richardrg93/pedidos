@@ -2383,14 +2383,14 @@
       btnOpen.hidden = true;
       btnClose.hidden = false;
       headTitle.textContent = `Caja abierta · ${fmtDmy(openC.fecha_caja)}`;
-      headSub.textContent = `Abierta a las ${fmtTime(openC.abierta_at)} hs. Todo pedido nuevo entra en esta misma caja aunque pase medianoche.`;
+      headSub.textContent = `Abierta ${fmtTime(openC.abierta_at)} hs`;
       mediosSub.textContent = `Turno del ${fmtDmy(openC.fecha_caja)} (abierta ${fmtTime(openC.abierta_at)} hs)`;
       turnoPeds = state.pedidos.filter((p) => p.estado !== "cancelado" && (p.caja_id === openC.id || (!p.caja_id && p.created_at >= openC.abierta_at)));
     } else {
       btnOpen.hidden = false;
       btnClose.hidden = true;
       headTitle.textContent = "Sin caja abierta";
-      headSub.textContent = "Tocá Abrir caja al iniciar el turno. La fecha del día queda fijada hasta que la cierres.";
+      headSub.textContent = "Tocá Abrir caja para iniciar el turno";
       const today = todayIso();
       mediosSub.textContent = "Pedidos de hoy (sin turno abierto)";
       turnoPeds = state.pedidos.filter((p) => p.estado !== "cancelado" && !p.caja_id && String(p.created_at || "").slice(0, 10) === today);
