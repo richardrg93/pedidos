@@ -2752,14 +2752,16 @@
     const platoDiaCat = state.categorias.find((c) => /^plato del d[ií]a$/i.test((c.nombre || "").trim()));
     const dailyList = platoDiaCat ? avail.filter((p) => p.categoria_id === platoDiaCat.id) : [];
     const daily = dailyList.length === 1 ? dailyList[0] : null;
-    const featNames = ["reyna", "especial", "arte-sano"];
+    const featTargets = [
+      (p) => /^arte-nesa$/i.test((p.nombre || "").trim()),
+      (p) => /^combo reyna burguer/i.test((p.nombre || "").trim()),
+      (p) => /^arte-sano$/i.test((p.nombre || "").trim()) && /pizza/i.test(catNameOf(p.categoria_id)),
+      (p) => /^papas arte-sano$/i.test((p.nombre || "").trim()),
+    ];
     const featured = [];
-    featNames.forEach((kw) => {
-      const f = avail.find((p) => p.nombre.toLowerCase().includes(kw) && !featured.includes(p) && !dailyList.includes(p));
+    featTargets.forEach((fn) => {
+      const f = avail.find((p) => fn(p) && !featured.includes(p) && !dailyList.includes(p));
       if (f) featured.push(f);
-    });
-    avail.forEach((p) => {
-      if (featured.length < 3 && !featured.includes(p) && !dailyList.includes(p)) featured.push(p);
     });
 
     const heladosOnlyIni = IS_GUEST_MODE && isHeladosOpenNow() && !isBodegonOpenNow();
@@ -2886,7 +2888,7 @@
       </section>
 
       ${heladosOnlyIni ? "" : dailyHtml}
-      ${localCfg.mostrar_mas_pedidos_inicio === true ? featHtml : ""}
+      ${localCfg.mostrar_mas_pedidos_inicio === true && !heladosOnlyIni ? featHtml : ""}
 
       ${localCfg.mostrar_combos_inicio === true && !heladosOnlyIni ? (() => {
         const comboCat = state.categorias.find((c) => /^combos?$/i.test((c.nombre || "").trim()));
