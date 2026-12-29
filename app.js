@@ -620,6 +620,15 @@
     document.body.dataset.admin = isAdm ? "1" : "0";
     document.body.dataset.staffRol = assignedRole;
     document.querySelectorAll(".admin-only").forEach((el) => { el.hidden = !isAdm || IS_GUEST_MODE; });
+    const canBasicAjustes = (assignedRole === "admin" || assignedRole === "encargado") && !IS_GUEST_MODE;
+    document.querySelectorAll(".enc-or-admin").forEach((el) => { el.hidden = !canBasicAjustes; });
+    if (assignedRole !== "admin") {
+      const actTab = document.querySelector("#ajustes-tabs .com-tab.active");
+      if (actTab && (actTab.dataset.ajTab === "equipo" || actTab.dataset.ajTab === "respaldo")) {
+        const localTab = document.querySelector('#ajustes-tabs [data-aj-tab="local"]');
+        localTab?.click();
+      }
+    }
     const opLbl = document.getElementById("top-op-lbl");
     if (opLbl) opLbl.textContent = activeStaff || "Richard";
     const authBtn = document.getElementById("btn-auth-modal");
@@ -2956,7 +2965,7 @@
     carta: ["Carta", "Productos, precios, categorías y stock"],
     resumen: ["Resumen", "Total vendido y cobrado por medio de pago"],
     "caja-detalle": ["Historial", "Detalle completo del turno"],
-    usuarios: ["Ajustes", "Estado del local, QR, equipo y respaldos (solo admin)"],
+    usuarios: ["Ajustes", "Estado del local y QR de la carta"],
   };
   let currentView = "pos";
   const viewHistory = [];
@@ -5571,9 +5580,10 @@
     });
   }
 
-  // Controles de estado del local (solo admin)
+  // Controles de estado del local (admin y básico para encargado)
   const saveLocalCfg = async (patch) => {
-    if (!isAdminUser() || !sbClient || !sbUser) return;
+    const canBasic = isAdminUser() || getAssignedStaffRole() === "encargado";
+    if (!canBasic || !sbClient || !sbUser) return;
     Object.assign(localCfg, patch);
     syncLocalConfigUI();
     const { error } = await sbClient.from("config_local").upsert({

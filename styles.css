@@ -2647,6 +2647,14 @@ body[data-role="cliente"] .menu-subcat-head .pill {
   line-height: 1;
 }
 
+/* Ocultar ajustes avanzados para encargado (solo admin ve Equipo, Respaldo y switches de diseño) — v243 */
+body:not([data-staff-rol="admin"]) .admin-strict {
+  display: none !important;
+}
+body[data-staff-rol="admin"] .admin-strict {
+  /* visible */
+}
+
 /* Sabores disponibles de helado visibles en Carta cliente — v211 / colapsable bajo Potes v227 / resaltado v229 */
 .hel-flavors-card {
   margin-top: 10px;

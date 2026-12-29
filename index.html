@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=236" />
+  <link rel="stylesheet" href="/styles.css?v=243" />
   <!-- 🎄 COMPLEMENTO NAVIDEÑO (borrar esta línea y navidad.css después de las fiestas) -->
   <link rel="stylesheet" href="/navidad.css?v=4" />
 </head>
@@ -126,7 +126,7 @@
         <button class="nav-item" data-view="resumen">
           <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Resumen hoy</span></span>
         </button>
-        <button class="nav-item admin-only" data-view="usuarios" hidden>
+        <button class="nav-item enc-or-admin" data-view="usuarios" hidden>
           <span class="nav-left"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Ajustes</span></span>
         </button>
         <button class="nav-item cliente-only" data-view="micuenta" hidden>
@@ -415,8 +415,8 @@
           <div class="com-tabs" id="ajustes-tabs" style="margin-bottom:12px">
             <button type="button" class="com-tab active" data-aj-tab="local"><span>Local</span></button>
             <button type="button" class="com-tab" data-aj-tab="qr"><span>QR y Link</span></button>
-            <button type="button" class="com-tab" data-aj-tab="equipo"><span>Equipo</span></button>
-            <button type="button" class="com-tab" data-aj-tab="respaldo"><span>Respaldo</span></button>
+            <button type="button" class="com-tab admin-strict" data-aj-tab="equipo"><span>Equipo</span></button>
+            <button type="button" class="com-tab admin-strict" data-aj-tab="respaldo"><span>Respaldo</span></button>
           </div>
           <div id="aj-panel-local">
           <div class="card">
@@ -452,33 +452,33 @@
                   <input type="checkbox" id="cfg-retiros" checked style="width:18px;height:18px;accent-color:var(--teal)" />
                   <span>Retiros en local habilitados</span>
                 </label>
-                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                <label class="admin-strict" style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
                   <input type="checkbox" id="cfg-btns-inicio" style="width:18px;height:18px;accent-color:var(--teal)" />
                   <span>Mostrar botones "Retiro / Envío" y "Ver carta" en Inicio (clientes)</span>
                 </label>
-                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                <label class="admin-strict" style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
                   <input type="checkbox" id="cfg-combos-inicio" style="width:18px;height:18px;accent-color:var(--teal)" />
                   <span>Mostrar sección "Combos" en Inicio (clientes)</span>
                 </label>
-                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                <label class="admin-strict" style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
                   <input type="checkbox" id="cfg-mas-pedidos-inicio" style="width:18px;height:18px;accent-color:var(--teal)" />
                   <span>Mostrar sección "Los más pedidos" en Inicio (clientes)</span>
                 </label>
-                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                <label class="admin-strict" style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
                   <input type="checkbox" id="cfg-ocultar-precios" style="width:18px;height:18px;accent-color:var(--teal)" />
                   <span>Ocultar precios en clientes</span>
                 </label>
-                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
+                <label class="admin-strict" style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
                   <input type="checkbox" id="cfg-seguimiento" checked style="width:18px;height:18px;accent-color:var(--teal)" />
                   <span>Mostrar pestaña "Seguimiento" en clientes</span>
                 </label>
               </div>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <div class="admin-strict" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                 <label for="cfg-whatsapp" style="font-size:13px;font-weight:800;color:var(--text)">WhatsApp del local:</label>
                 <input type="tel" id="cfg-whatsapp" class="input" placeholder="+54 9 2324 47-4786" style="flex:1;min-width:170px;max-width:260px" />
                 <button type="button" class="btn btn-primary btn-sm" id="btn-save-wa">Guardar</button>
               </div>
-              <details class="grp-block" style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+              <details class="grp-block admin-strict" style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
                 <summary class="grp-head" style="padding:9px 14px;font-size:13px">
                   <span class="grp-head-left"><span>Horarios (Lunes a Domingo)</span></span>
                 </summary>
@@ -580,7 +580,7 @@
   <!-- Menú desplegable hacia arriba (Más ▲) para Encargado / Admin en móvil -->
   <div class="more-menu-scrim" id="more-menu-scrim" hidden></div>
   <div class="more-menu" id="more-menu" hidden>
-    <button type="button" class="more-item admin-only" data-view="usuarios" hidden>
+    <button type="button" class="more-item enc-or-admin" data-view="usuarios" hidden>
       <svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span>Ajustes</span>
     </button>
@@ -596,7 +596,7 @@
     <button type="button" class="bn-item bn-mesero-only" data-open-stock="1"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg><span>Stock</span></button>
     <button class="bn-item bn-encargado-only" data-view="resumen"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg><span>Resumen</span></button>
     <button class="bn-item bn-encargado-only" data-view="carta"><svg class="ico-sm" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg><span>Carta</span></button>
-    <button type="button" class="bn-item bn-encargado-only admin-only" data-view="usuarios"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Ajustes</span></button>
+    <button type="button" class="bn-item bn-encargado-only enc-or-admin" data-view="usuarios"><svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Ajustes</span></button>
     <button class="bn-item cliente-only" data-view="micuenta" hidden><svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg><span id="bn-my-lbl">Seguimiento</span></button>
   </nav>
 
@@ -1076,6 +1076,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=242"></script>
+  <script src="/app.js?v=243"></script>
 </body>
 </html>
