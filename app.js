@@ -4101,9 +4101,13 @@
     if (iniAdd) {
       const p = state.productos.find((x) => x.id === iniAdd.dataset.iniAdd);
       if (!p || Number(p.precio || 0) <= 0) return;
-      if (IS_GUEST_MODE && (!isLocalOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false))) {
+      if (IS_GUEST_MODE && (!isAnySectorOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false))) {
         toast("Por el momento no tomamos pedidos online. Podés ver la carta.");
         goView("pos");
+        return;
+      }
+      if (IS_GUEST_MODE && !canGuestOrderProd(p)) {
+        toast(isHeladoProd(p) ? "Helados cerrado por el momento." : "Bodegón cerrado — solo Helados disponible.");
         return;
       }
       if (IS_GUEST_MODE && guestBrowseOnly) {
