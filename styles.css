@@ -2660,7 +2660,8 @@ body[data-role="cliente"] .py-compact-thumb {
   flex-shrink: 0;
 }
 body[data-role="cliente"] .py-row-media img[src*="/beb-"],
-body[data-role="cliente"] .py-row-media img[src*="/helado-"] {
+body[data-role="cliente"] .py-row-media img[src*="/helado-"],
+.dish-img[src*="/helado-"] {
   object-fit: contain;
   background: #FFFFFF;
 }

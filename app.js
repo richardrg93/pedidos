@@ -1088,7 +1088,8 @@
       const catHtml = q ? `<div class="dish-cat">${esc(catNameOf(p.categoria_id))}</div>` : "";
       const bucket = itemNotaBucket(p.id);
       const isInfusion = catNameOf(p.categoria_id).toLowerCase().includes("infusion");
-      const showImg = IS_GUEST_MODE && !isInfusion && (Boolean(p.imagen_url) || bucket === "comida" || bucket === "postre");
+      const showImg = (IS_GUEST_MODE && !isInfusion && (Boolean(p.imagen_url) || bucket === "comida" || bucket === "postre"))
+        || (!IS_GUEST_MODE && isHeladoProd(p) && Boolean(p.imagen_url));
       const imgSrc = p.imagen_url || defaultImgFor(p);
       const isCatDefaultImg = !p.imagen_url && Boolean(CAT_DEFAULT_IMG[catNameOf(p.categoria_id).toLowerCase()]);
       const imgHtml = showImg
