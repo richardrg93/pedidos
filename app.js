@@ -1001,12 +1001,30 @@
       if (!heladosOnlyMode && drinkTopCats.length) tabsHtml += mkTab("__bebidas__", "Bebidas", "/img/cat-bebidas.jpg");
       chipsEl.innerHTML = tabsHtml;
     } else {
+      const catTileImgFor = (name) => {
+        const n = String(name || "").toLowerCase();
+        if (n.includes("pizza")) return "/img/cat-pizzas.webp";
+        if (n.includes("milanesa") || n.includes("plato del d")) return "/img/cat-milanesas.webp";
+        if (n.includes("hamburg")) return "/img/cat-hamburguesas.webp";
+        if (n.includes("papa")) return "/img/cat-papas.jpg";
+        if (n.includes("empanada")) return "/img/cat-empanadas.webp";
+        if (n.includes("helado") || n.includes("postre")) return "/img/helado-kilo.jpg";
+        if (n.includes("infusi")) return "/img/cat-infusiones.jpg";
+        if (n.includes("bebida") || n.includes("cerveza") || n.includes("trago") || n.includes("vino") || n.includes("lata")) return "/img/cat-bebidas.jpg";
+        return "";
+      };
       chipsEl.style.gridTemplateColumns = "";
-      chipsEl.className = "cat-chips";
+      chipsEl.className = "staff-cat-tiles";
       chipsEl.innerHTML =
-        `<button type="button" class="cat-chip ${activeCatFilter === "" ? "active" : ""}" data-cat-pick="">Todas</button>` +
+        `<button type="button" class="staff-cat-tile is-all ${activeCatFilter === "" ? "active" : ""}" data-cat-pick=""><span>Todas</span></button>` +
         topCats
-          .map((c) => `<button type="button" class="cat-chip ${activeCatFilter === c.id ? "active" : ""}" data-cat-pick="${esc(c.id)}">${esc(c.nombre)}</button>`)
+          .map((c) => {
+            const img = catTileImgFor(c.nombre);
+            return `<button type="button" class="staff-cat-tile ${activeCatFilter === c.id ? "active" : ""}" data-cat-pick="${esc(c.id)}" aria-label="${esc(c.nombre)}">
+              ${img ? `<img src="${esc(img)}" alt="${esc(c.nombre)}" loading="lazy" />` : ""}
+              <span>${esc(c.nombre)}</span>
+            </button>`;
+          })
           .join("");
     }
 
