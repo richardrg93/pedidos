@@ -4042,7 +4042,7 @@
         toast("Tocá 'Retiro / Envío' arriba para hacer tu pedido.");
         return;
       }
-      if (catNameOf(p.categoria_id).toLowerCase().includes("helado")) {
+      if (needsHeladoFlavors(p)) {
         openHeladoModal(p);
         return;
       }
@@ -4381,6 +4381,12 @@
       return;
     }
 
+    const needsHeladoFlavors = (p) => {
+      if (!p) return false;
+      const cn = catNameOf(p.categoria_id).toLowerCase().trim();
+      const n = String(p.nombre || "").toLowerCase();
+      return cn === "potes" || /pote de helado/.test(n) || (cn === "helados" && /(1\/4|1\/2|1\s*kg)/.test(n));
+    };
     const openHeladoModal = (p) => {
       heladoProd = p;
       heladoMax = /1\/4/.test(p.nombre) ? 3 : 4;
@@ -4545,7 +4551,7 @@
       if (!p || Number(p.precio || 0) <= 0) return;
       const stkErr = checkStockForAdd(p, 1);
       if (stkErr) { toast(stkErr); return; }
-      if (catNameOf(p.categoria_id).toLowerCase().includes("helado")) {
+      if (needsHeladoFlavors(p)) {
         openHeladoModal(p);
         return;
       }
