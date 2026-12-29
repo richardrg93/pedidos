@@ -146,6 +146,11 @@
       pill.textContent = localCfg.modo_horario === "auto" ? `${pillTxt} (Auto)` : pillTxt;
       pill.className = `pill ${anyOpen ? "ok" : "danger"}`;
     }
+    const resQuickLocal = document.getElementById("res-quick-local");
+    if (resQuickLocal) {
+      resQuickLocal.hidden = !anyOpen;
+      resQuickLocal.style.display = anyOpen ? "flex" : "none";
+    }
     const resPill = document.getElementById("res-local-pill");
     if (resPill) {
       if (!anyOpen) {
