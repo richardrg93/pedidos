@@ -2314,16 +2314,8 @@
     return res;
   };
 
-  const renderHeladosBalanceHtml = (peds, showToggles = false) => {
+  const renderHeladosBalanceHtml = (peds) => {
     const b = computeSectorBalance(peds);
-    const bodOpen = localCfg.bodegon_abierto !== false;
-    const helOpen = localCfg.helados_abierto !== false;
-    const toggleHtml = showToggles && isAdminUser()
-      ? `<div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn btn-sm ${bodOpen ? "btn-primary" : "btn-ghost"}" data-toggle-sector="bodegon" style="font-size:0.78rem">${bodOpen ? "🍽 Bodegón: Abierto" : "🍽 Bodegón: Cerrado"}</button>
-          <button type="button" class="btn btn-sm ${helOpen ? "btn-primary" : "btn-ghost"}" data-toggle-sector="helados" style="font-size:0.78rem">${helOpen ? "🍦 Helados: Abierto" : "🍦 Helados: Cerrado"}</button>
-        </div>`
-      : "";
     const sizesArr = [...b.bySize.values()].sort((a, x) => x.qty - a.qty || x.total - a.total);
     const mediosLbls = [["efectivo", "Efectivo"], ["transferencia", "Transferencia"], ["mp", "Cta Dni"], ["tarjeta", "Tarjeta"]];
     const mediosHtml = mediosLbls
@@ -2335,7 +2327,6 @@
           <h2>Balance por sector · Helados vs Bodegón</h2>
           <span class="card-desc">Separado automático dentro de la misma caja</span>
         </div>
-        ${toggleHtml}
       </div>
       <div style="padding:12px 16px;display:flex;flex-direction:column;gap:12px">
         <div class="split-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
