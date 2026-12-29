@@ -980,7 +980,7 @@
     const drinkTopCats = topCats.filter(isBebidaTopCat);
     const postreTopCats = topCats.filter(isPostreTopCat);
     const otherTopCats = topCats.filter((c) => !isBebidaTopCat(c) && !isPostreTopCat(c));
-    const heladosOnlyMode = IS_GUEST_MODE && isHeladosOpenNow() && !isBodegonOpenNow();
+    const heladosOnlyMode = isHeladosOpenNow() && !isBodegonOpenNow();
     const chipsEl = document.getElementById("pos-cat-chips");
     if (IS_GUEST_MODE) {
       if (heladosOnlyMode) {
@@ -1013,14 +1013,19 @@
         if (n.includes("bebida") || n.includes("cerveza") || n.includes("trago") || n.includes("vino") || n.includes("lata")) return "/img/cat-bebidas.jpg";
         return "";
       };
+      const heladosTopCats = topCats.filter((c) => /helado/i.test(c.nombre || ""));
+      const staffCats = heladosOnlyMode ? heladosTopCats : topCats;
+      if (heladosOnlyMode && activeCatFilter && !heladosTopCats.some((c) => c.id === activeCatFilter)) {
+        activeCatFilter = "";
+      }
       chipsEl.style.gridTemplateColumns = "";
       chipsEl.className = "staff-cat-tiles";
       chipsEl.innerHTML =
-        `<button type="button" class="staff-cat-tile is-all ${activeCatFilter === "" ? "active" : ""}" data-cat-pick=""><span>Todas</span></button>` +
-        topCats
+        (heladosOnlyMode ? "" : `<button type="button" class="staff-cat-tile is-all ${activeCatFilter === "" ? "active" : ""}" data-cat-pick=""><span>Todas</span></button>`) +
+        staffCats
           .map((c) => {
             const img = catTileImgFor(c.nombre);
-            return `<button type="button" class="staff-cat-tile ${activeCatFilter === c.id ? "active" : ""}" data-cat-pick="${esc(c.id)}" aria-label="${esc(c.nombre)}">
+            return `<button type="button" class="staff-cat-tile ${heladosOnlyMode || activeCatFilter === c.id ? "active" : ""}" data-cat-pick="${esc(c.id)}" aria-label="${esc(c.nombre)}">
               ${img ? `<img src="${esc(img)}" alt="${esc(c.nombre)}" loading="lazy" />` : ""}
               <span>${esc(c.nombre)}</span>
             </button>`;
@@ -1031,7 +1036,8 @@
     const activeIds = (() => {
       if (heladosOnlyMode) {
         const ids = new Set();
-        postreTopCats.forEach((dc) => {
+        const grp = IS_GUEST_MODE ? postreTopCats : topCats.filter((c) => /helado/i.test(c.nombre || ""));
+        grp.forEach((dc) => {
           ids.add(dc.id);
           getSubCats(dc.id).forEach((s) => ids.add(s.id));
         });
