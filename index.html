@@ -388,7 +388,10 @@
             <div class="enc-or-admin" id="res-quick-local" style="padding:12px 16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;background:var(--surface)">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
                 <span style="font-size:0.78rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em">Estado rápido del local</span>
-                <span class="pill ok" id="res-local-pill">Abierto</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-ghost btn-sm" id="res-btn-pause-del" data-quick-disable-del="1" hidden style="padding:3px 9px;font-size:0.74rem;color:#B45309;border-color:#FCD34D">Pausar Envíos/Retiros</button>
+                  <span class="pill ok" id="res-local-pill">Abierto</span>
+                </div>
               </div>
               <div class="quick-mode-grid" data-quick-mode-bar>
                 <button type="button" class="quick-mode-btn" data-quick-mode="helados"><span>🍦</span><strong>Solo Helados</strong></button>
@@ -455,8 +458,12 @@
                   <span class="qt-pill" id="lbl-toggle-retiros">SÍ</span>
                 </button>
               </div>
-              <div style="display:flex;justify-content:flex-start">
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-mode-auto" data-quick-mode="auto" style="font-size:0.78rem">🕒 Usar horario automático (12–14 y 17–02 hs)</button>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-mode-auto" data-quick-mode="auto" style="font-size:0.78rem">🕒 Horario automático (12–14 y 17–02 hs)</button>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="btn btn-ghost btn-sm" data-quick-enable-del="1" id="cfg-btn-enable-del" style="font-size:0.76rem;color:#166534;border-color:#86EFAC">Activar ambos</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-quick-disable-del="1" id="cfg-btn-disable-del" style="font-size:0.76rem;color:#B45309;border-color:#FCD34D">Pausar ambos</button>
+                </div>
               </div>
               <div style="display:flex;gap:14px;flex-wrap:wrap" class="admin-strict">
                 <label class="admin-strict" style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
@@ -1079,6 +1086,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=249"></script>
+  <script src="/app.js?v=250"></script>
 </body>
 </html>

@@ -177,6 +177,12 @@
     const wRes = document.getElementById("res-local-warn");
     if (wCfg) wCfg.hidden = !showNoDelWarn;
     if (wRes) wRes.hidden = !showNoDelWarn;
+    const resPauseDel = document.getElementById("res-btn-pause-del");
+    if (resPauseDel) resPauseDel.hidden = !(anyOpen && (envOn || retOn));
+    const cfgEnDel = document.getElementById("cfg-btn-enable-del");
+    const cfgDisDel = document.getElementById("cfg-btn-disable-del");
+    if (cfgEnDel) cfgEnDel.hidden = envOn && retOn;
+    if (cfgDisDel) cfgDisDel.hidden = !envOn && !retOn;
     const btnsIniEl = document.getElementById("cfg-btns-inicio");
     const combosIniEl = document.getElementById("cfg-combos-inicio");
     const hidePrEl = document.getElementById("cfg-ocultar-precios");
@@ -5628,6 +5634,11 @@
     }
     if (e.target.closest("[data-quick-enable-del]")) {
       saveLocalCfg({ envios_activos: true, retiros_activos: true });
+      return;
+    }
+    if (e.target.closest("[data-quick-disable-del]")) {
+      saveLocalCfg({ envios_activos: false, retiros_activos: false });
+      return;
     }
   });
   document.getElementById("cfg-btns-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_btns_inicio: e.target.checked }));
