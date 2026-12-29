@@ -68,8 +68,10 @@
     renderHorariosEditor: _renderHorariosEditor,
     fmtOpenStatusLabel: _fmtOpenStatusLabel,
   } = window.AS_HORARIOS;
-  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, mostrar_combos_inicio: false, mostrar_mas_pedidos_inicio: false, ocultar_precios: false, mostrar_seguimiento: true, whatsapp_local: LOCAL_WA, loaded: !IS_GUEST_MODE };
+  const DEFAULT_ALIAS = "Artesano2000";
+  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, mostrar_combos_inicio: false, mostrar_mas_pedidos_inicio: false, ocultar_precios: false, mostrar_seguimiento: true, whatsapp_local: LOCAL_WA, alias_transferencia: DEFAULT_ALIAS, loaded: !IS_GUEST_MODE };
   const getLocalWa = () => String(localCfg.whatsapp_local || LOCAL_WA).replace(/\D/g, "") || LOCAL_WA;
+  const getLocalAlias = () => String(localCfg.alias_transferencia || DEFAULT_ALIAS).trim() || DEFAULT_ALIAS;
   const fmtWaDisplay = (raw) => {
     const d = String(raw || getLocalWa()).replace(/\D/g, "");
     const m = /^549(\d{2,4})(\d{6,8})$/.exec(d);
@@ -158,6 +160,7 @@
     const hidePrEl = document.getElementById("cfg-ocultar-precios");
     const segEl = document.getElementById("cfg-seguimiento");
     const waEl = document.getElementById("cfg-whatsapp");
+    const aliasEl = document.getElementById("cfg-alias");
     if (btnsIniEl) btnsIniEl.checked = localCfg.mostrar_btns_inicio === true;
     if (combosIniEl) combosIniEl.checked = localCfg.mostrar_combos_inicio === true;
     const masPedIniEl = document.getElementById("cfg-mas-pedidos-inicio");
@@ -165,6 +168,15 @@
     if (hidePrEl) hidePrEl.checked = localCfg.ocultar_precios === true;
     if (segEl) segEl.checked = localCfg.mostrar_seguimiento !== false;
     if (waEl && document.activeElement !== waEl) waEl.value = fmtWaDisplay(getLocalWa());
+    if (aliasEl && document.activeElement !== aliasEl) aliasEl.value = getLocalAlias();
+    const aliasValEl = document.getElementById("cart-alias-val");
+    if (aliasValEl) aliasValEl.textContent = getLocalAlias();
+    const aliasBoxEl = document.getElementById("cart-alias-box");
+    if (aliasBoxEl) {
+      const showAlias = cartPago === "transferencia";
+      aliasBoxEl.hidden = !showAlias;
+      aliasBoxEl.style.display = showAlias ? "flex" : "none";
+    }
     const autoBtn = document.getElementById("btn-mode-auto");
     if (autoBtn) {
       const dowKey = String(new Date().getDay());
@@ -469,6 +481,7 @@
       tipoLine,
       tipo === "envio" && mesa_o_dir && mesa_o_dir !== cliente ? `📍 ${mesa_o_dir}` : null,
       pagoTxt ? `💳 ${pagoTxt}` : null,
+      pago === "transferencia" ? `🏦 Alias: *${getLocalAlias()}*` : null,
       ``,
       `*Mi pedido:*`,
       ...(items || []).map((it) => `• ${it.cantidad}x ${fullItemName(it)} — ${fmtARS(Number(it.precio) * Number(it.cantidad))}${it.nota ? `\n   _${it.nota}_` : ""}`),
@@ -690,6 +703,7 @@
           ocultar_precios: cfgRes.data.ocultar_precios === true,
           mostrar_seguimiento: cfgRes.data.mostrar_seguimiento !== false,
           whatsapp_local: cfgRes.data.whatsapp_local || LOCAL_WA,
+          alias_transferencia: cfgRes.data.alias_transferencia || DEFAULT_ALIAS,
           loaded: true,
         };
       }
@@ -1616,6 +1630,18 @@
     if (!b) return;
     cartPago = b.dataset.cpago;
     document.querySelectorAll("#cart-pago-tabs button").forEach((x) => x.classList.toggle("active", x === b));
+    const aliasBox = document.getElementById("cart-alias-box");
+    const aliasVal = document.getElementById("cart-alias-val");
+    if (aliasVal) aliasVal.textContent = getLocalAlias();
+    if (aliasBox) {
+      const showAlias = cartPago === "transferencia";
+      aliasBox.hidden = !showAlias;
+      aliasBox.style.display = showAlias ? "flex" : "none";
+    }
+  });
+  document.getElementById("btn-copy-alias")?.addEventListener("click", async () => {
+    const alias = getLocalAlias();
+    try { await navigator.clipboard.writeText(alias); toast(`Alias copiado: ${alias} ✓`); } catch (_) { toast(alias); }
   });
   syncCartHoraVisibility();
   document.getElementById("btn-cart-clear").addEventListener("click", () => {
@@ -4077,6 +4103,7 @@
       ocultar_precios: localCfg.ocultar_precios === true,
       mostrar_seguimiento: localCfg.mostrar_seguimiento !== false,
       whatsapp_local: getLocalWa(),
+      alias_transferencia: getLocalAlias(),
       modo_horario: localCfg.modo_horario,
       horarios: localCfg.horarios || makeDefaultHorarios(),
       updated_at: new Date().toISOString(),
@@ -4160,6 +4187,11 @@
     const raw = (document.getElementById("cfg-whatsapp")?.value || "").replace(/\D/g, "");
     if (!raw || raw.length < 10) { toast("Ingresá un número de WhatsApp válido (ej. +54 9 2324 47-4786)."); return; }
     saveLocalCfg({ whatsapp_local: raw });
+  });
+  document.getElementById("btn-save-alias")?.addEventListener("click", () => {
+    const alias = (document.getElementById("cfg-alias")?.value || "").trim();
+    if (!alias) { toast("Ingresá un alias válido (ej. Artesano2000)."); return; }
+    saveLocalCfg({ alias_transferencia: alias });
   });
 
   // Reservas de mesas

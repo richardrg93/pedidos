@@ -45,6 +45,7 @@ window.AS_CLIENTE = (() => {
         ocultar_precios: data.config_local.ocultar_precios === true,
         mostrar_seguimiento: data.config_local.mostrar_seguimiento !== false,
         whatsapp_local: data.config_local.whatsapp_local || LOCAL_WA,
+        alias_transferencia: data.config_local.alias_transferencia || "Artesano2000",
         modo_horario: data.config_local.modo_horario || "auto",
         horarios:
           data.config_local.horarios && Object.keys(data.config_local.horarios).length
