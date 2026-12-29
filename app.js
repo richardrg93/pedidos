@@ -1958,10 +1958,14 @@
           `<strong>${tipoTxt}</strong>${tipoSnap !== "mesa" && horaSnap ? ` · ${esc(horaSnap)} hs` : ""}<br>` +
           `Nombre: <strong>${esc(cliente)}</strong><br>` +
           (tipoSnap === "envio" && dirSnap ? `Dirección: <strong>${esc(dirSnap)}</strong><br>` : "") +
-          `Total: <strong class="money">${fmtARS(data.total)}</strong>`;
+          `Total: <strong class="money">${fmtARS(data.total)}</strong><br>` +
+          `<span style="display:block;margin-top:8px;font-size:0.82rem;color:#0F766E;font-weight:700">📲 Abriendo WhatsApp automáticamente… Si no se abrió, tocá el botón de abajo.</span>`;
         document.getElementById("modal-wa-cliente").hidden = false;
         pushNavState("modal");
         loadMyGuestOrders().catch(() => {});
+        if (lastGuestWaUrl) {
+          setTimeout(() => { window.location.href = lastGuestWaUrl; }, 250);
+        }
         return;
       }
 
