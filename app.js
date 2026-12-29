@@ -57,13 +57,17 @@
   };
   let myGuestOrders = loadMyOrders();
   let myGuestData = [];
-  const DEFAULT_DAY_HORARIO = { activo: true, t1_ini: "12:00", t1_fin: "14:00", t2_ini: "17:00", t2_fin: "02:00" };
-  const makeDefaultHorarios = () => {
-    const h = {};
-    for (let i = 0; i < 7; i++) h[String(i)] = { ...DEFAULT_DAY_HORARIO };
-    return h;
-  };
-  const DIAS_ORDER = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
+  const {
+    DEFAULT_DAY_HORARIO,
+    DIAS_ORDER,
+    makeDefaultHorarios,
+    getArNowParts,
+    getDayHorario: _getDayHorario,
+    isLocalOpenNow: _isLocalOpenNow,
+    fmtTodayScheduleText: _fmtTodayScheduleText,
+    renderHorariosEditor: _renderHorariosEditor,
+    fmtOpenStatusLabel: _fmtOpenStatusLabel,
+  } = window.AS_HORARIOS;
   let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, mostrar_combos_inicio: false, mostrar_mas_pedidos_inicio: false, ocultar_precios: false, mostrar_seguimiento: true, whatsapp_local: LOCAL_WA, loaded: !IS_GUEST_MODE };
   const getLocalWa = () => String(localCfg.whatsapp_local || LOCAL_WA).replace(/\D/g, "") || LOCAL_WA;
   const fmtWaDisplay = (raw) => {
@@ -79,67 +83,14 @@
   };
   let guestBrowseOnly = false;
 
-  const getArNowParts = () => {
-    try {
-      const fmt = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/Argentina/Buenos_Aires",
-        weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false,
-      });
-      const parts = Object.fromEntries(fmt.formatToParts(new Date()).map((x) => [x.type, x.value]));
-      const dowMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-      const h = String(Number(parts.hour) % 24).padStart(2, "0");
-      const m = String(Number(parts.minute)).padStart(2, "0");
-      return { dow: dowMap[parts.weekday] ?? new Date().getDay(), hhmm: `${h}:${m}` };
-    } catch (_) {
-      const d = new Date();
-      return { dow: d.getDay(), hhmm: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` };
-    }
-  };
   // -----------------------------------------------------------------------
   // 2. HORARIOS, SECTORES (BODEGÓN vs HELADOS) Y CONFIGURACIÓN DEL LOCAL
+  //    (implementación en /js/horarios.js)
   // -----------------------------------------------------------------------
-  const getDayHorario = (dow) => ({ ...DEFAULT_DAY_HORARIO, ...(localCfg.horarios?.[String(dow)] || {}) });
-  const isLocalOpenNow = () => {
-    if (IS_GUEST_MODE && localCfg.caja_abierta === false) return false;
-    if (!IS_GUEST_MODE && typeof getOpenCaja === "function" && !getOpenCaja()) return false;
-    if (localCfg.modo_horario === "abierto") return true;
-    if (localCfg.modo_horario === "cerrado") return false;
-    const { dow, hhmm } = getArNowParts();
-    const prevDow = (dow + 6) % 7;
-    const td = getDayHorario(dow);
-    if (td.activo) {
-      if (td.t1_ini && td.t1_fin && ((td.t1_ini <= td.t1_fin && hhmm >= td.t1_ini && hhmm < td.t1_fin) || (td.t1_ini > td.t1_fin && hhmm >= td.t1_ini))) return true;
-      if (td.t2_ini && td.t2_fin && ((td.t2_ini <= td.t2_fin && hhmm >= td.t2_ini && hhmm < td.t2_fin) || (td.t2_ini > td.t2_fin && hhmm >= td.t2_ini))) return true;
-    }
-    const pv = getDayHorario(prevDow);
-    if (pv.activo) {
-      if (pv.t1_ini && pv.t1_fin && pv.t1_ini > pv.t1_fin && hhmm < pv.t1_fin) return true;
-      if (pv.t2_ini && pv.t2_fin && pv.t2_ini > pv.t2_fin && hhmm < pv.t2_fin) return true;
-    }
-    return false;
-  };
-  const fmtTodayScheduleText = () => {
-    const { dow } = getArNowParts();
-    const td = getDayHorario(dow);
-    if (!td.activo) return "Hoy cerrado";
-    const segs = [];
-    if (td.t1_ini && td.t1_fin) segs.push(`${td.t1_ini}–${td.t1_fin}`);
-    if (td.t2_ini && td.t2_fin) segs.push(`${td.t2_ini}–${td.t2_fin}`);
-    return segs.length ? `Hoy: ${segs.join(" y ")} hs` : "Hoy cerrado";
-  };
-  const renderHorariosEditor = (force = false) => {
-    const box = document.getElementById("cfg-horarios-list");
-    if (!box) return;
-    if (!force && (box.contains(document.activeElement) || box.dataset.dirty === "1")) return;
-    box.innerHTML = DIAS_ORDER.map(([dow, label]) => {
-      const d = getDayHorario(dow);
-      return `<div class="horario-day-row ${d.activo ? "" : "off"}" data-hdow="${dow}">
-        <label class="horario-day-lbl"><input type="checkbox" data-hf="activo" ${d.activo ? "checked" : ""} /><span>${label}</span></label>
-        <div class="horario-pair"><input type="time" class="input" data-hf="t1_ini" value="${esc(d.t1_ini || "")}" /><span>a</span><input type="time" class="input" data-hf="t1_fin" value="${esc(d.t1_fin || "")}" /></div>
-        <div class="horario-pair"><input type="time" class="input" data-hf="t2_ini" value="${esc(d.t2_ini || "")}" /><span>a</span><input type="time" class="input" data-hf="t2_fin" value="${esc(d.t2_fin || "")}" /></div>
-      </div>`;
-    }).join("");
-  };
+  const getDayHorario = (dow) => _getDayHorario(localCfg, dow);
+  const isLocalOpenNow = () => _isLocalOpenNow({ localCfg, isGuestMode: IS_GUEST_MODE, getOpenCaja: typeof getOpenCaja === "function" ? getOpenCaja : null });
+  const fmtTodayScheduleText = () => _fmtTodayScheduleText(localCfg);
+  const renderHorariosEditor = (force = false) => _renderHorariosEditor({ localCfg, force, esc });
   const isHeladoProd = (p) => {
     if (!p) return false;
     const cat = state.categorias.find((c) => c.id === p.categoria_id);
@@ -150,14 +101,7 @@
   const isHeladosOpenNow = () => isLocalOpenNow() && localCfg.helados_abierto !== false;
   const isAnySectorOpenNow = () => isBodegonOpenNow() || isHeladosOpenNow();
   const canGuestOrderProd = (p) => (isHeladoProd(p) ? isHeladosOpenNow() : isBodegonOpenNow());
-  const fmtOpenStatusLabel = () => {
-    const b = isBodegonOpenNow();
-    const h = isHeladosOpenNow();
-    if (b && h) return "🟢 Abierto ahora · Retiro y Envío";
-    if (!b && h) return "🟢 Helados abierto · Bodegón cerrado";
-    if (b && !h) return "🟢 Bodegón abierto · Helados cerrado";
-    return "🔴 Cerrado ahora · Podés ver la carta";
-  };
+  const fmtOpenStatusLabel = () => _fmtOpenStatusLabel({ bodOpen: isBodegonOpenNow(), helOpen: isHeladosOpenNow() });
 
   const syncLocalConfigUI = () => {
     const openNow = isLocalOpenNow();
@@ -2688,219 +2632,25 @@
   };
 
   // -----------------------------------------------------------------------
-  // 10. INICIO (PANTALLA PRINCIPAL DE CLIENTE)
+  // 10. INICIO (PANTALLA PRINCIPAL DE CLIENTE) — en /js/inicio.js
   // -----------------------------------------------------------------------
-  const renderInicio = () => {
-    const el = document.getElementById("view-inicio");
-    if (!el) return;
-    const isLoadingCfg = IS_GUEST_MODE && !localCfg.loaded;
-    const anyOpenNow = isAnySectorOpenNow();
-    const anyDelivery = localCfg.envios_activos !== false || localCfg.retiros_activos !== false;
-    const statusCls = isLoadingCfg ? "" : anyOpenNow && anyDelivery ? "open" : "closed";
-    const statusTxt = isLoadingCfg
-      ? "⏳ Verificando horario…"
-      : !anyOpenNow
-        ? "🔴 Cerrado ahora · Podés ver la carta"
-        : !anyDelivery
-          ? ""
-          : fmtOpenStatusLabel();
-
-    const avail = state.productos.filter((p) => p.disponible && !isStockOut(p) && Number(p.precio) > 0);
-    const platoDiaCat = state.categorias.find((c) => /^plato del d[ií]a$/i.test((c.nombre || "").trim()));
-    const dailyList = platoDiaCat ? avail.filter((p) => p.categoria_id === platoDiaCat.id) : [];
-    const daily = dailyList.length === 1 ? dailyList[0] : null;
-    const featTargets = [
-      (p) => /^arte-nesa$/i.test((p.nombre || "").trim()),
-      (p) => /^combo reyna burguer/i.test((p.nombre || "").trim()),
-      (p) => /^arte-sano$/i.test((p.nombre || "").trim()) && /pizza/i.test(catNameOf(p.categoria_id)),
-      (p) => /^papas arte-sano$/i.test((p.nombre || "").trim()),
-    ];
-    const featured = [];
-    featTargets.forEach((fn) => {
-      const f = avail.find((p) => fn(p) && !featured.includes(p) && !dailyList.includes(p));
-      if (f) featured.push(f);
-    });
-
-    const heladosOnlyIni = IS_GUEST_MODE && isHeladosOpenNow() && !isBodegonOpenNow();
-    const catImgs = heladosOnlyIni
-      ? [{ key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" }]
-      : [
-          { key: "comida", label: "Comidas", img: "/img/cat-pizzas.webp" },
-          { key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" },
-          { key: "bebida", label: "Bebidas", img: "/img/cat-bebidas.jpg" },
-        ];
-    const prodImgFor = (p) => {
-      if (p.imagen_url) return p.imagen_url;
-      const cat = state.categorias.find((c) => c.id === p.categoria_id);
-      const catName = (cat?.nombre || "").toLowerCase();
-      if (/plato del d[ií]a/.test(catName)) return "/img/cat-milanesas.webp";
-      const cname = (catName + " " + (p.nombre || "")).toLowerCase();
-      if (cname.includes("reyna") || cname.includes("reina")) return "/img/reyna-burguer.jpg";
-      if (cname.includes("pizza")) return "/img/cat-pizzas.webp";
-      if (cname.includes("milanesa") || cname.includes("arte-nesa") || cname.includes("arte-pollo")) return "/img/cat-milanesas.webp";
-      if (cname.includes("hamburg")) return "/img/cat-hamburguesas.webp";
-      if (cname.includes("papa")) return "/img/cat-papas.jpg";
-      if (cname.includes("empanada")) return "/img/cat-empanadas.webp";
-      if (cname.includes("1/4") || cname.includes("cuarto")) return "/img/helado-cuarto.jpg";
-      if (cname.includes("1/2") || cname.includes("medio")) return "/img/helado-medio.jpg";
-      if (cname.includes("helado") || cname.includes("1kg") || cname.includes("kilo")) return "/img/helado-kilo.jpg";
-      return "/img/no-image.svg";
-    };
-
-    const days = [
-      ["1", "Lun"], ["2", "Mar"], ["3", "Mié"], ["4", "Jue"],
-      ["5", "Vie"], ["6", "Sáb"], ["0", "Dom"],
-    ];
-    const hrs = localCfg.horarios || {};
-    const fmtDay = (k, lbl) => {
-      const d = hrs[k];
-      if (!d || d.activo === false) return `<div><strong>${lbl}:</strong> Cerrado</div>`;
-      const s1 = d.t1_ini && d.t1_fin ? `${d.t1_ini}–${d.t1_fin}` : "";
-      const s2 = d.t2_ini && d.t2_fin ? `${d.t2_ini}–${d.t2_fin}` : "";
-      const txt = [s1, s2].filter(Boolean).join(" y ") || "Cerrado";
-      return `<div><strong>${lbl}:</strong> ${esc(txt)}</div>`;
-    };
-    const logoSvg = `<img src="/img/logo-artesano-blanco.png?v=275" alt="Arte-Sano Bodegón" style="width:100%;max-width:290px;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 2px 10px rgba(0,0,0,0.45))" />`;
-
-    const dailyHtml = dailyList.length > 1
-      ? `<section>
-          <div class="ini-sec-head"><h2 class="ini-sec-title">Plato del día</h2></div>
-          <div class="ini-daily-card" data-open-plato-dia="1">
-            <img src="${esc(prodImgFor(dailyList[0]))}" alt="Plato del día" class="ini-daily-img" />
-            <div class="ini-daily-body">
-              <span class="ini-daily-tag">⭐ ${dailyList.length} opciones hoy</span>
-              <div class="ini-daily-name">Elegí tu Plato del día</div>
-              <div class="ini-daily-desc">${esc(dailyList.map((x) => x.nombre).join(" · "))}</div>
-              <div class="ini-daily-foot" style="gap:8px;flex-wrap:wrap">
-                <span class="ini-daily-price money">Desde ${fmtARS(Math.min(...dailyList.map((x) => Number(x.precio || 0))))}</span>
-                <span style="font-size:0.76rem;font-weight:800;color:#FFFFFF;background:rgba(255,255,255,0.16);padding:4px 10px;border-radius:999px;white-space:nowrap">Elegir opción ›</span>
-              </div>
-            </div>
-          </div>
-        </section>`
-      : daily
-      ? `<section>
-          <div class="ini-sec-head"><h2 class="ini-sec-title">Plato del día</h2></div>
-          <div class="ini-daily-card" data-ini-add="${esc(daily.id)}">
-            <img src="${esc(prodImgFor(daily))}" alt="${esc(daily.nombre)}" class="ini-daily-img" />
-            <div class="ini-daily-body">
-              <span class="ini-daily-tag">⭐ Recomendado hoy</span>
-              <div class="ini-daily-name">${esc(daily.nombre)}</div>
-              ${daily.descripcion ? `<div class="ini-daily-desc">${esc(daily.descripcion)}</div>` : ""}
-              <div class="ini-daily-foot">
-                <span class="ini-daily-price money">${fmtARS(daily.precio)}</span>
-                <span style="font-size:0.78rem;font-weight:800;color:#FFFFFF">${anyOpenNow && anyDelivery && !guestBrowseOnly && canGuestOrderProd(daily) ? "+ Agregar al pedido" : "Ver en carta ›"}</span>
-              </div>
-            </div>
-          </div>
-        </section>`
-      : "";
-
-    const featHtml = featured.length
-      ? `<section>
-          <div class="ini-sec-head">
-            <h2 class="ini-sec-title">Los más pedidos</h2>
-            <button type="button" class="ini-link-btn" data-ini-go="pos">Ver toda la carta ›</button>
-          </div>
-          <div class="ini-feat-grid">
-            ${featured.map((p) => `<div class="ini-feat-card" data-ini-add="${esc(p.id)}">
-              <img src="${esc(prodImgFor(p))}" alt="${esc(p.nombre)}" class="ini-feat-img" />
-              <div class="ini-feat-body">
-                <div class="ini-feat-name">${esc(p.nombre)}</div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto">
-                  <div class="ini-feat-price money">${fmtARS(p.precio)}</div>
-                  ${anyOpenNow && anyDelivery && !guestBrowseOnly && canGuestOrderProd(p) ? `<span aria-label="Agregar al pedido" style="width:30px;height:30px;border-radius:999px;background:#E86A17;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem">+</span>` : ""}
-                </div>
-              </div>
-            </div>`).join("")}
-          </div>
-        </section>`
-      : "";
-
-    const mapsUrl = "https://maps.app.goo.gl/aR9zEL83Tdezj7yF7";
-    el.innerHTML = `<div class="ini-wrap">
-      <div class="ini-hero">
-        <div class="ini-hero-in">
-          <div class="ini-logo-box">${logoSvg}</div>
-          ${statusTxt ? `<span class="ini-status-pill ${statusCls}">${statusTxt}</span>` : ""}
-          <p class="ini-hero-sub">Cocina casera y abundante. Pedí para retirar, envío a domicilio o mirá la carta en el local.</p>
-          ${localCfg.mostrar_btns_inicio === true ? `<div class="ini-hero-btns">
-            <button type="button" class="ini-btn-main" id="btn-ini-pedir">Retiro / Envío</button>
-            <button type="button" class="ini-btn-ghost" id="btn-ini-carta">Ver carta (Comer aquí)</button>
-          </div>` : ""}
-        </div>
-      </div>
-
-      <section>
-        <div class="ini-sec-head">
-          <h2 class="ini-sec-title">Explorá la carta</h2>
-          <button type="button" class="ini-link-btn" data-ini-go="pos">Ver todo ›</button>
-        </div>
-        <div class="ini-cats-grid" style="grid-template-columns:repeat(${catImgs.length},minmax(0,1fr))">
-          ${catImgs.map((c) => `<button type="button" class="ini-cat-tile" data-ini-cat="${esc(c.key)}" aria-label="Ver ${esc(c.label)}">
-            <img src="${esc(c.img)}" alt="${esc(c.label)}" />
-            <span>${esc(c.label)}</span>
-          </button>`).join("")}
-        </div>
-      </section>
-
-      ${heladosOnlyIni ? "" : dailyHtml}
-      ${localCfg.mostrar_mas_pedidos_inicio === true && !heladosOnlyIni ? featHtml : ""}
-
-      ${localCfg.mostrar_combos_inicio === true && !heladosOnlyIni ? (() => {
-        const comboCat = state.categorias.find((c) => /^combos?$/i.test((c.nombre || "").trim()));
-        const combosList = comboCat ? avail.filter((p) => p.categoria_id === comboCat.id) : [];
-        if (!combosList.length) return "";
-        return `<section>
-          <div class="ini-sec-head"><h2 class="ini-sec-title">Combos</h2></div>
-          <div class="ini-feat-grid">
-            ${combosList.map((p) => `<div class="ini-feat-card" data-ini-add="${esc(p.id)}" style="cursor:pointer">
-              <img src="${esc(prodImgFor(p))}" alt="${esc(p.nombre)}" class="ini-feat-img" />
-              <div class="ini-feat-body">
-                <div class="ini-feat-name">${esc(p.nombre)}</div>
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto">
-                  <div class="ini-feat-price money">${fmtARS(p.precio)}</div>
-                  ${anyOpenNow && anyDelivery && !guestBrowseOnly && canGuestOrderProd(p) ? `<button type="button" aria-label="Agregar ${esc(p.nombre)}" style="border:0;cursor:pointer;width:30px;height:30px;border-radius:999px;background:#E86A17;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem">+</button>` : ""}
-                </div>
-              </div>
-            </div>`).join("")}
-          </div>
-        </section>`;
-      })() : ""}
-
-      <section>
-        <div class="ini-sec-head"><h2 class="ini-sec-title">Dónde estamos</h2></div>
-        <div class="ini-info-card">
-          <div class="ini-info-row">
-            <span class="ini-info-ico">📍</span>
-            <div>
-              <div class="ini-info-lbl">Dirección</div>
-              <div class="ini-info-val">5 esquina 10 62, Castilla, Prov. de Buenos Aires</div>
-            </div>
-          </div>
-          <div class="ini-info-row">
-            <span class="ini-info-ico">🕒</span>
-            <div style="flex:1;min-width:0">
-              <div class="ini-info-lbl">Horarios de atención</div>
-              <div class="ini-horarios-list">${days.map(([k, l]) => fmtDay(k, l)).join("")}</div>
-            </div>
-          </div>
-          <div class="ini-info-row">
-            <span class="ini-info-ico">📱</span>
-            <div>
-              <div class="ini-info-lbl">WhatsApp</div>
-              <div class="ini-info-val"><a href="https://wa.me/${getLocalWa()}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;font-weight:800">${esc(fmtWaDisplay(getLocalWa()))}</a></div>
-            </div>
-          </div>
-          <div class="ini-info-actions">
-            <a href="https://wa.me/${getLocalWa()}" target="_blank" rel="noopener" class="ini-social-btn wa">WhatsApp</a>
-            <a href="https://www.instagram.com/artesanobodegon" target="_blank" rel="noopener" class="ini-social-btn ig">Instagram</a>
-            <a href="${mapsUrl}" target="_blank" rel="noopener" class="ini-social-btn">Cómo llegar</a>
-          </div>
-        </div>
-      </section>
-    </div>`;
-  };
+  const renderInicio = () => window.AS_INICIO.renderInicio({
+    state,
+    localCfg,
+    isGuestMode: IS_GUEST_MODE,
+    guestBrowseOnly,
+    isAnySectorOpenNow,
+    isHeladosOpenNow,
+    isBodegonOpenNow,
+    fmtOpenStatusLabel,
+    isStockOut,
+    catNameOf,
+    canGuestOrderProd,
+    fmtARS,
+    esc,
+    getLocalWa,
+    fmtWaDisplay,
+  });
 
   const renderAll = () => {
     const cajaClosedLocal = !IS_GUEST_MODE && !getOpenCaja();
@@ -2928,71 +2678,14 @@
   };
 
   // -----------------------------------------------------------------------
-  // 11. RESERVAS DE MESAS Y RESPALDOS EN SUPABASE
+  // 11. RESERVAS DE MESAS (en /js/reservas.js) Y RESPALDOS EN SUPABASE
   // -----------------------------------------------------------------------
-  const renderReservas = () => {
-    const today = todayIso();
-    const todayActive = reservasList.filter((r) => r.fecha === today && r.estado !== "cancelada");
-    const todayPers = todayActive.reduce((s, r) => s + Number(r.personas || 0), 0);
-    const badge = document.getElementById("res-today-badge");
-    if (badge) {
-      badge.textContent = todayActive.length ? `${todayActive.length} res. · ${todayPers} pers.` : "0 pers.";
-      badge.className = `pill ${todayActive.length ? "ok" : "neutral"}`;
-    }
-    const fEl = document.getElementById("res-fecha-filter");
-    const selDate = (fEl?.value || today);
-    if (fEl && !fEl.value) fEl.value = today;
-    const dayAll = reservasList.filter((r) => r.fecha === selDate).slice().sort((a, b) => String(a.hora || "").localeCompare(String(b.hora || "")));
-    const dayAct = dayAll.filter((r) => r.estado !== "cancelada");
-    const dayPers = dayAct.reduce((s, r) => s + Number(r.personas || 0), 0);
-    const kpiEl = document.getElementById("res-kpi-bar");
-    if (kpiEl) {
-      kpiEl.innerHTML = `
-        <div class="split-box" style="text-align:center;background:#F0FDFA;border:1px solid #99F6E4">
-          <div class="split-box-lbl">Total personas</div>
-          <div class="split-box-val" style="color:#0F766E;font-size:1.45rem">${dayPers}</div>
-        </div>
-        <div class="split-box" style="text-align:center;background:#F8FAFC;border:1px solid var(--border)">
-          <div class="split-box-lbl">Reservas activas</div>
-          <div class="split-box-val" style="font-size:1.45rem">${dayAct.length}</div>
-        </div>`;
-    }
-    const listEl = document.getElementById("reservas-list");
-    if (!listEl) return;
-    if (!dayAll.length) {
-      listEl.innerHTML = `<div class="empty-state" style="padding:14px 0">No hay reservas cargadas para este día.</div>`;
-      return;
-    }
-    listEl.innerHTML = dayAll.map((r) => {
-      const isCanc = r.estado === "cancelada";
-      const isSent = r.estado === "sentada";
-      const pillCls = isCanc ? "danger" : isSent ? "ok" : "warn";
-      const pillTxt = isCanc ? "Cancelada" : isSent ? "Sentada" : "Confirmada";
-      const waDigits = String(r.telefono || "").replace(/\D/g, "");
-      const linkedPed = r.pedido_id ? state.pedidos.find((p) => p.id === r.pedido_id && p.estado !== "cancelado") : null;
-      const linkedHasItems = Boolean(linkedPed && (Number(linkedPed.total || 0) > 0 || state.items.some((i) => i.pedido_id === linkedPed.id)));
-      const disAttr = linkedHasItems ? `disabled title="Ya tiene pedidos cargados"` : "";
-      const disStyle = linkedHasItems ? ";opacity:0.42;cursor:not-allowed" : "";
-      return `<div style="border:1px solid var(--border);border-radius:12px;padding:11px 12px;background:${isCanc ? "#F8FAFC" : "#FFFFFF"};opacity:${isCanc ? "0.65" : "1"}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-          <div style="min-width:0">
-            <div style="font-weight:800;font-size:0.96rem;color:#111827${isCanc ? ";text-decoration:line-through" : ""}">${esc(r.hora)} hs · ${esc(r.nombre)}</div>
-            <div style="font-size:0.82rem;color:var(--muted);margin-top:2px"><strong>${Number(r.personas)} pers.</strong>${r.mesa ? ` · ${esc(r.mesa)}` : ""}${r.telefono ? ` · ${esc(r.telefono)}` : ""}</div>
-            ${linkedPed ? `<div style="font-size:0.76rem;font-weight:700;color:${linkedHasItems ? "#0F766E" : "#64748B"};margin-top:3px">🧾 Cuenta #${linkedPed.numero} · ${linkedHasItems ? "con pedido" : "sin ítems aún"}</div>` : ""}
-            ${r.nota ? `<div style="font-size:0.79rem;color:#475569;margin-top:3px">📝 ${esc(r.nota)}</div>` : ""}
-          </div>
-          <span class="pill ${pillCls}">${pillTxt}</span>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px">
-          ${!isCanc && !isSent ? `<button type="button" class="btn btn-ok btn-sm" data-res-est="${esc(r.id)}" data-est="sentada" style="padding:4px 9px;font-size:0.76rem">✓ Llegaron</button>` : ""}
-          ${isSent ? `<button type="button" class="btn btn-ghost btn-sm" data-res-est="${esc(r.id)}" data-est="confirmada" ${disAttr} style="padding:4px 9px;font-size:0.76rem${disStyle}">↩ Deshacer</button>` : ""}
-          ${waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="padding:4px 9px;font-size:0.76rem;text-decoration:none">WhatsApp</a>` : ""}
-          ${!isCanc ? `<button type="button" class="btn btn-ghost btn-sm" data-res-est="${esc(r.id)}" data-est="cancelada" ${disAttr} style="padding:4px 9px;font-size:0.76rem;color:#B45309${disStyle}">Cancelar</button>` : ""}
-          <button type="button" class="btn btn-ghost btn-sm" data-res-del="${esc(r.id)}" style="padding:4px 9px;font-size:0.76rem;color:#DC2626;margin-left:auto">Eliminar</button>
-        </div>
-      </div>`;
-    }).join("");
-  };
+  const renderReservas = () => window.AS_RESERVAS.renderReservas({
+    reservasList,
+    state,
+    todayIso,
+    esc,
+  });
 
   const renderBackups = () => {
     const el = document.getElementById("backups-list");
