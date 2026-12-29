@@ -680,8 +680,6 @@
     const ctaBadge = document.getElementById("nav-badge-cta");
     if (ctaBadge) ctaBadge.textContent = abiertas;
     document.getElementById("nav-badge-prod").textContent = state.productos.length;
-    const seedBtn = document.getElementById("btn-seed-artesano");
-    if (seedBtn) seedBtn.hidden = !(sbUser && state.productos.length === 0);
     const cajaPill = document.getElementById("caja-status-pill");
     const openC = getOpenCaja();
     if (cajaPill) {
@@ -3728,7 +3726,6 @@
     const categoria_id = document.getElementById("prod-cat").value || null;
     const precio = parseFloat(document.getElementById("prod-precio").value);
     const descripcion = (document.getElementById("prod-desc")?.value || "").trim();
-    const opciones_quitar = (document.getElementById("prod-quitar")?.value || "").trim();
     const parseOptPrice = (id) => {
       const v = (document.getElementById(id)?.value || "").trim();
       if (!v) return null;
@@ -3747,16 +3744,16 @@
         const p = state.productos.find((x) => x.id === editingProdId);
         if (p) {
           if (sbClient && sbUser && isUuid(p.id)) {
-            const { error } = await sbClient.from("productos").update({ nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible, precio_p1, precio_p2, precio_p4 }).eq("id", p.id);
+            const { error } = await sbClient.from("productos").update({ nombre, categoria_id, precio, descripcion, imagen_url, disponible, precio_p1, precio_p2, precio_p4 }).eq("id", p.id);
             if (error) { toast(`Error: ${error.message}`); return; }
           }
-          Object.assign(p, { nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible, precio_p1, precio_p2, precio_p4 });
+          Object.assign(p, { nombre, categoria_id, precio, descripcion, imagen_url, disponible, precio_p1, precio_p2, precio_p4 });
         }
         toast("Producto actualizado");
       } else {
-        const entry = { id: `pr${Date.now()}`, nombre, categoria_id, precio, descripcion, opciones_quitar, imagen_url, disponible, precio_p1, precio_p2, precio_p4 };
+        const entry = { id: `pr${Date.now()}`, nombre, categoria_id, precio, descripcion, imagen_url, disponible, precio_p1, precio_p2, precio_p4 };
         if (sbClient && sbUser) {
-          const { data, error } = await sbClient.from("productos").insert({ user_id: sbUser.id, nombre, categoria_id: isUuid(categoria_id) ? categoria_id : null, precio, descripcion, opciones_quitar, imagen_url, disponible, precio_p1, precio_p2, precio_p4 }).select().single();
+          const { data, error } = await sbClient.from("productos").insert({ user_id: sbUser.id, nombre, categoria_id: isUuid(categoria_id) ? categoria_id : null, precio, descripcion, imagen_url, disponible, precio_p1, precio_p2, precio_p4 }).select().single();
           if (error) { toast(`Error: ${error.message}`); return; }
           if (data) entry.id = data.id;
         }
@@ -3766,23 +3763,6 @@
       saveLocal();
       document.getElementById("modal-prod").hidden = true;
       renderAll();
-    });
-  });
-
-  // 1-click import Arte-Sano menu into cloud
-  document.getElementById("btn-seed-artesano").addEventListener("click", async () => {
-    if (!sbClient || !sbUser) return;
-    const btn = document.getElementById("btn-seed-artesano");
-    await runLocked("seed", btn, "Cargando…", async () => {
-      for (let i = 0; i < ARTESANO_SEED.length; i++) {
-        const g = ARTESANO_SEED[i];
-        const { data: cat } = await sbClient.from("categorias").insert({ user_id: sbUser.id, nombre: g.nombre, orden: i }).select().single();
-        if (!cat) continue;
-        const rows = g.platos.map(([nombre, precio]) => ({ user_id: sbUser.id, categoria_id: cat.id, nombre, precio, disponible: true }));
-        await sbClient.from("productos").insert(rows);
-      }
-      await loadFromCloud();
-      toast("Carta Arte-Sano cargada ✓");
     });
   });
 
@@ -4412,19 +4392,6 @@
       return;
     }
 
-    const BLOCK_QUITAR_RE = /(pan casero|medall[oó]n|doble carne|milanesa de|papas con piel|bombas de queso|hamburguesa|pizza)/i;
-    const parseIngredientes = (p) => {
-      const custom = String(p?.opciones_quitar || "").trim();
-      if (custom) {
-        return custom.split(",").map((s) => s.trim()).filter((s) => s.length >= 2);
-      }
-      return String(p?.descripcion || "")
-        .replace(/\.$/, "")
-        .split(/,|\s+y\s+/i)
-        .map((s) => s.trim())
-        .filter((s) => s.length >= 2 && s.length <= 36 && !BLOCK_QUITAR_RE.test(s));
-    };
-
     const openPersonalizarModal = (p) => {
       persProd = p;
       persPicked = [];
@@ -4901,8 +4868,6 @@
       document.getElementById("prod-precio").value = p.precio;
       const dEl = document.getElementById("prod-desc");
       if (dEl) dEl.value = p.descripcion || "";
-      const qEl = document.getElementById("prod-quitar");
-      if (qEl) qEl.value = p.opciones_quitar || "";
       const p1El = document.getElementById("prod-p1");
       const p2El = document.getElementById("prod-p2");
       const p4El = document.getElementById("prod-p4");

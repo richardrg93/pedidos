@@ -325,7 +325,6 @@
             <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
               <input type="search" id="carta-search" class="input" placeholder="Buscar producto..." style="flex:1;min-width:0" />
               <button type="button" class="btn btn-primary btn-sm" id="btn-new-prod" style="flex-shrink:0">+ Producto</button>
-              <button type="button" class="btn btn-sm" id="btn-seed-artesano" hidden style="flex-shrink:0">Cargar</button>
             </div>
             <div class="com-tabs" id="prods-filter-tabs" style="margin-bottom:12px">
               <button type="button" class="com-tab active" data-prods-filter="activos"><span>Activos</span><span class="tab-cnt ok" id="pf-cnt-act">0</span></button>
@@ -706,10 +705,6 @@
           <span>Ingredientes / descripción (solo visible para cliente)</span>
           <textarea id="prod-desc" class="input" rows="2" placeholder="Opcional"></textarea>
         </label>
-        <label class="full">
-          <span>Opciones para quitar (separadas por coma)</span>
-          <input type="text" id="prod-quitar" class="input" placeholder="Cebolla, Tomate, Cheddar, Huevo" />
-        </label>
         <div class="full" id="prod-sizes-wrap" hidden style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
           <label><span>Para 1 (opc.)</span><input type="number" id="prod-p1" class="input" min="0" step="100" placeholder="—" /></label>
           <label><span>Para 2 (opc.)</span><input type="number" id="prod-p2" class="input" min="0" step="100" placeholder="—" /></label>
@@ -1084,6 +1079,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=248"></script>
+  <script src="/app.js?v=249"></script>
 </body>
 </html>
