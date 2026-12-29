@@ -171,17 +171,17 @@
         resPill.className = "pill warn";
       }
     }
-    const activeQuick = localCfg.modo_horario === "cerrado"
+    const activeQuick = !anyOpen
       ? "cerrado"
-      : localCfg.modo_horario === "auto"
-        ? "auto"
-        : (helOpen && !bodOpen)
-          ? "helados"
-          : (bodOpen && helOpen)
-            ? "todo"
-            : "";
+      : (helOpen && !bodOpen)
+        ? "helados"
+        : "todo";
     document.querySelectorAll("[data-quick-mode]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.quickMode === activeQuick);
+      if (b.dataset.quickMode === "auto") {
+        b.classList.toggle("active", localCfg.modo_horario === "auto");
+      } else {
+        b.classList.toggle("active", b.dataset.quickMode === activeQuick);
+      }
     });
     const btnEnv = document.getElementById("btn-toggle-envios");
     const lblEnv = document.getElementById("lbl-toggle-envios");
@@ -2417,6 +2417,7 @@
       resQuickLocal.hidden = !showQuick;
       resQuickLocal.style.display = showQuick ? "flex" : "none";
     }
+    syncLocalConfigUI();
     const btnOpen = document.getElementById("btn-abrir-caja");
     const btnClose = document.getElementById("btn-cerrar-caja");
     const headTitle = document.getElementById("caja-head-title");
