@@ -4468,13 +4468,13 @@
       return;
     }
 
-    const needsHeladoFlavors = (p) => {
+    function needsHeladoFlavors(p) {
       if (!p) return false;
       const cn = catNameOf(p.categoria_id).toLowerCase().trim();
       const n = String(p.nombre || "").toLowerCase();
       return cn === "potes" || /pote de helado/.test(n) || (cn === "helados" && /(1\/4|1\/2|1\s*kg)/.test(n));
     };
-    const openHeladoModal = (p) => {
+    function openHeladoModal(p) {
       heladoProd = p;
       heladoMax = /(1\/4|1\/2)/.test(p.nombre) ? 3 : 4;
       heladoPicked = [];
@@ -4485,7 +4485,7 @@
       document.getElementById("modal-helado").hidden = false;
       pushNavState("modal");
     };
-    const renderHeladoPicker = () => {
+    function renderHeladoPicker() {
       const cntEl = document.getElementById("helado-counter");
       if (cntEl) cntEl.textContent = `${heladoPicked.length} / ${heladoMax} gustos`;
       const gridEl = document.getElementById("helado-flavor-grid");
@@ -4515,7 +4515,7 @@
       return;
     }
 
-    const openPersonalizarModal = (p) => {
+    function openPersonalizarModal(p) {
       persProd = p;
       persPicked = [];
       document.getElementById("pers-title").textContent = p.nombre;
