@@ -4628,166 +4628,40 @@
 
   // Funciones seguras para Cliente (visitante sin login)
   // -----------------------------------------------------------------------
-  // 13. API PÚBLICA DE CLIENTE (CARTA, VISITAS Y SEGUIMIENTO EN VIVO)
+  // 13. API PÚBLICA DE CLIENTE (en /js/cliente.js) Y PWA (en /js/pwa.js)
   // -----------------------------------------------------------------------
-  const loadGuestMenu = async () => {
-    if (!sbClient) return;
-    if (IS_GUEST_MODE) {
-      try {
-        if (!sessionStorage.getItem("as_visita_ok")) {
-          sessionStorage.setItem("as_visita_ok", "1");
-          sbClient.rpc("registrar_visita_cliente").then(() => {}, () => {});
-        }
-      } catch (_) {}
-    }
-    const { data, error } = await sbClient.rpc("cliente_obtener_carta");
-    if (error || !data) return;
-    if (data.config_local) {
-      localCfg = {
-        envios_activos: data.config_local.envios_activos !== false,
-        retiros_activos: data.config_local.retiros_activos !== false,
-        bodegon_abierto: data.config_local.bodegon_abierto !== false,
-        helados_abierto: data.config_local.helados_abierto !== false,
-        mostrar_btns_inicio: data.config_local.mostrar_btns_inicio === true,
-        mostrar_combos_inicio: data.config_local.mostrar_combos_inicio === true,
-        mostrar_mas_pedidos_inicio: data.config_local.mostrar_mas_pedidos_inicio === true,
-        ocultar_precios: data.config_local.ocultar_precios === true,
-        mostrar_seguimiento: data.config_local.mostrar_seguimiento !== false,
-        whatsapp_local: data.config_local.whatsapp_local || LOCAL_WA,
-        modo_horario: data.config_local.modo_horario || "auto",
-        horarios: data.config_local.horarios && Object.keys(data.config_local.horarios).length ? data.config_local.horarios : makeDefaultHorarios(),
-        caja_abierta: data.config_local.caja_abierta === true,
-        loaded: true,
-      };
-    } else {
-      localCfg.loaded = true;
-    }
-    state.categorias = data.categorias || [];
-    state.productos = data.productos || [];
-    state.stockGrupos = data.stock_grupos || [];
-    state.heladoSabores = data.helado_sabores || [];
-    if (IS_GUEST_MODE && (IS_HELADOS_ROUTE || (!isBodegonOpenNow() && isHeladosOpenNow()))) {
-      activeCatFilter = "__postres__";
-    }
-    syncLocalConfigUI();
-    renderPos();
-    if (IS_GUEST_MODE) {
-      renderInicio();
-      if (IS_HELADOS_ROUTE && !window.__heladosRouteApplied) {
-        window.__heladosRouteApplied = true;
-        goView("pos");
-      }
-    }
-  };
+  const loadGuestMenu = () => window.AS_CLIENTE.loadGuestMenu({
+    sbClient,
+    isGuestMode: IS_GUEST_MODE,
+    isHeladosRoute: IS_HELADOS_ROUTE,
+    LOCAL_WA,
+    makeDefaultHorarios,
+    state,
+    setLocalCfg: (cfg, merge = false) => { localCfg = merge ? { ...localCfg, ...cfg } : cfg; },
+    isBodegonOpenNow,
+    isHeladosOpenNow,
+    setActiveCatFilter: (v) => { activeCatFilter = v; },
+    syncLocalConfigUI,
+    renderPos,
+    renderInicio,
+    goView,
+  });
 
-  const loadMyGuestOrders = async () => {
-    if (!sbClient || !IS_GUEST_MODE) return;
-    const listEl = document.getElementById("micuenta-list");
-    const badge = document.getElementById("nav-badge-my");
-    if (badge) badge.textContent = myGuestOrders.length;
-    if (!myGuestOrders.length) {
-      if (listEl) listEl.innerHTML = `<div class="empty-state">Todavía no hiciste pedidos desde este teléfono.</div>`;
-      return;
-    }
-    const results = await Promise.all(
-      myGuestOrders.slice(0, 10).map((o) =>
-        sbClient.rpc("cliente_estado_pedido", { p_id: o.id, p_token: o.token }).then((r) => r.data).catch(() => null)
-      )
-    );
-    myGuestData = results.filter(Boolean);
-    if (!listEl) return;
-    if (!myGuestData.length) {
-      listEl.innerHTML = `<div class="empty-state">No se encontraron pedidos activos.</div>`;
-      return;
-    }
-    // Detectar cambios de horario hechos por el admin y notificar al cliente
-    let horasDirty = false;
-    myGuestData.forEach((p) => {
-      if (p.tipo === "mesa" || !p.hora_entrega) return;
-      const rec = myGuestHoras[p.id];
-      if (!rec) {
-        myGuestHoras[p.id] = { initial: p.hora_entrega, last: p.hora_entrega, changed: false };
-        horasDirty = true;
-        return;
-      }
-      if (rec.last !== p.hora_entrega) {
-        rec.last = p.hora_entrega;
-        rec.changed = rec.initial !== p.hora_entrega;
-        horasDirty = true;
-        const notifMsg = p.tipo === "envio"
-          ? `Tu pedido #${p.numero} está en proceso de entrega. Nuevo horario: ${p.hora_entrega} hs.`
-          : `Horario actualizado para retirar tu pedido #${p.numero}: ${p.hora_entrega} hs.`;
-        toast(`🔔 ${notifMsg}`);
-        try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (_) {}
-        try {
-          if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("Arte-Sano", { body: notifMsg, icon: "/icon.svg" });
-          }
-        } catch (_) {}
-      }
-    });
-    if (horasDirty) saveMyHoras(myGuestHoras);
-
-    const totalPendGuest = myGuestData.filter((p) => !p.pagado).reduce((s, p) => s + Number(p.total || 0), 0);
-    const pendCountGuest = myGuestData.filter((p) => !p.pagado).length;
-    const headerSummary = pendCountGuest > 1
-      ? `<div class="summary-bar" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface-2);border-radius:10px;margin-bottom:12px;font-weight:800;color:var(--navy)">
-           <span>Total pendiente (${pendCountGuest} cuentas)</span>
-           <span class="money" style="font-size:16px">${fmtARS(totalPendGuest)}</span>
-         </div>`
-      : "";
-    listEl.innerHTML = headerSummary + myGuestData.map((p) => {
-      const allItems = p.items || [];
-      const isEnviando = p.tipo === "envio" && p.estado === "enviando";
-      const isEntregado = p.tipo === "envio" && p.estado === "entregado";
-      const est = isEntregado
-        ? "listo"
-        : isEnviando
-          ? "en_cocina"
-          : allItems.some((i) => (i.estado_cocina || "pendiente") === "pendiente")
-            ? "pendiente"
-            : allItems.some((i) => i.estado_cocina === "en_cocina")
-              ? "en_cocina"
-              : "listo";
-      const estLbl = isEntregado ? "Entregado" : isEnviando ? "Enviando" : est === "pendiente" ? "Pendiente" : est === "en_cocina" ? "En preparación" : "Listo";
-      const estCls = isEntregado ? "ok" : isEnviando ? "info" : est === "pendiente" ? "warn" : est === "en_cocina" ? "info" : "ok";
-      const envioBanner = isEnviando
-        ? `<div class="hora-changed-alert">🚚 ¡Tu pedido está en camino!</div>`
-        : "";
-      const hRec = myGuestHoras[p.id];
-      const changedBanner = p.tipo !== "mesa" && p.hora_entrega && hRec?.changed && !p.pagado
-        ? `<div class="hora-changed-alert">${p.tipo === "envio"
-            ? `🚚 Tu pedido está en proceso de entrega · Nuevo horario: ${esc(p.hora_entrega)} hs (pediste ${esc(hRec.initial)} hs)`
-            : `🔔 Horario actualizado para retirar: ${esc(p.hora_entrega)} hs (pediste ${esc(hRec.initial)} hs)`}</div>`
-        : "";
-      return `<div class="comanda-card ${est}" style="margin-bottom:12px">
-          <div class="comanda-head">
-            <div>
-              <div class="comanda-num">Pedido #${p.numero}${p.cliente ? ` · ${esc(p.cliente)}` : ""}</div>
-              <div class="comanda-meta">${fmtTime(p.created_at)} hs</div>
-            </div>
-            <span class="pill ${estCls}">${estLbl}</span>
-          </div>
-          ${envioBanner}
-          ${changedBanner}
-          ${p.tipo !== "mesa" && p.hora_entrega ? `<div class="hora-banner"><span>⏰ ${p.tipo === "envio" ? "Envío" : "Retiro"} pactado: ${esc(p.hora_entrega)} hs</span></div>` : ""}
-          ${dirBannerHtml(p)}
-          ${buildAccountBodyHtml(p.items || [], { isGuest: true, pedId: p.id, tipo: p.tipo, pedEstado: p.estado })}
-          <div class="comanda-total-bar">
-            <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `✓ Pagado (${pmLabel(p.medio_pago)})` : "⚠️ Falta cobrar"}</span>
-            <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
-          </div>
-          ${!p.pagado
-            ? (() => {
-                const canGuestAdd = est === "pendiente" && (p.estado || "pendiente") === "pendiente" && (p.items || []).every((i) => (i.estado_cocina || "pendiente") === "pendiente");
-                return `<div class="comanda-actions"><button type="button" class="btn btn-ok btn-sm" data-guest-wa="${esc(p.id)}">WhatsApp</button>${canGuestAdd ? `<button type="button" class="btn btn-primary btn-sm" data-guest-add="${esc(p.id)}">+ Sumar productos</button>` : ""}</div>`;
-              })()
-            : (est === "listo" && (p.tipo !== "envio" || isEntregado)
-                ? `<div class="comanda-actions"><button type="button" class="btn btn-sm" data-guest-archive="${esc(p.id)}" data-num="${esc(p.numero)}">Quitar de mi lista</button></div>`
-                : "")}
-        </div>`;
-    }).join("");
-  };
+  const loadMyGuestOrders = () => window.AS_CLIENTE.loadMyGuestOrders({
+    sbClient,
+    isGuestMode: IS_GUEST_MODE,
+    myGuestOrders,
+    myGuestHoras,
+    saveMyHoras,
+    setMyGuestData: (arr) => { myGuestData = arr; },
+    toast,
+    fmtARS,
+    fmtTime,
+    esc,
+    dirBannerHtml,
+    buildAccountBodyHtml,
+    pmLabel,
+  });
 
   const btnGoAdminSide = document.getElementById("btn-go-admin-side");
   if (btnGoAdminSide) {
@@ -4815,79 +4689,8 @@
     if (currentView === "comandas") renderComandas();
   }, 8000);
 
-  // Boot + Service Worker + Manifest dinámico (2 PWAs separadas: Cliente / naranja vs Admin /admin turquesa)
-  if (IS_STAFF_ROUTE) {
-    document.querySelector('link[rel="manifest"]')?.setAttribute("href", "/manifest-admin.json?v=78");
-    document.querySelector('link[rel="icon"]')?.setAttribute("href", "/icon-admin.svg?v=78");
-    document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute("href", "/icon-admin.svg?v=78");
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#2496A7");
-    document.querySelectorAll(".brand-logo, .topbar-brand-logo, .pwa-ib-icon").forEach((img) => { img.src = "/icon-admin.svg?v=78"; });
-    const ibTitle = document.querySelector(".pwa-ib-text strong");
-    if (ibTitle) ibTitle.textContent = "Instalá Arte-Sano Local";
-  }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-  const PWA_DISMISS_KEY = "synaux_pwa_dismiss_v1";
-  let deferredInstallPrompt = null;
-  const isStandalone = () =>
-    window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
-  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent || "") && !window.MSStream;
-  const wasDismissedRecently = () => {
-    try {
-      const ts = Number(localStorage.getItem(PWA_DISMISS_KEY) || "0");
-      return ts > 0 && Date.now() - ts < 3 * 24 * 60 * 60 * 1000;
-    } catch (_) { return false; }
-  };
-  const showInstallBanner = (iosMode = false) => {
-    if (isStandalone()) return;
-    const banner = document.getElementById("pwa-install-banner");
-    const sub = document.getElementById("pwa-ib-sub");
-    const btn = document.getElementById("btn-pwa-install");
-    const sideBtn = document.getElementById("btn-install-side");
-    if (sideBtn) sideBtn.hidden = false;
-    if (wasDismissedRecently() || !banner) return;
-    if (iosMode) {
-      if (sub) sub.textContent = "Tocá Compartir (↑) y elegí «Agregar a inicio»";
-      if (btn) btn.hidden = true;
-    } else {
-      if (sub) sub.textContent = "Accedé más rápido como app desde tu celular";
-      if (btn) btn.hidden = false;
-    }
-    banner.hidden = false;
-  };
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    showInstallBanner(false);
-  });
-  window.addEventListener("appinstalled", () => {
-    deferredInstallPrompt = null;
-    const banner = document.getElementById("pwa-install-banner");
-    const sideBtn = document.getElementById("btn-install-side");
-    if (banner) banner.hidden = true;
-    if (sideBtn) sideBtn.hidden = true;
-    toast("¡App instalada! ✓");
-  });
-  const triggerInstallPrompt = async () => {
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
-      const { outcome } = await deferredInstallPrompt.userChoice.catch(() => ({ outcome: "dismissed" }));
-      if (outcome === "accepted") {
-        document.getElementById("pwa-install-banner").hidden = true;
-        document.getElementById("btn-install-side").hidden = true;
-      }
-      deferredInstallPrompt = null;
-    } else if (isIOS()) {
-      toast("Tocá Compartir (↑) → Agregar a inicio");
-    } else {
-      toast("Usá el menú del navegador → Instalar aplicación");
-    }
-  };
-  document.getElementById("btn-pwa-install")?.addEventListener("click", triggerInstallPrompt);
-  document.getElementById("btn-install-side")?.addEventListener("click", triggerInstallPrompt);
-  document.getElementById("btn-pwa-dismiss")?.addEventListener("click", () => {
-    try { localStorage.setItem(PWA_DISMISS_KEY, String(Date.now())); } catch (_) {}
-    document.getElementById("pwa-install-banner").hidden = true;
-  });
+  // Boot + Service Worker + Manifest dinámico (implementado en /js/pwa.js)
+  window.AS_PWA.initPWA({ isStaffRoute: IS_STAFF_ROUTE, toast });
   if (isIOS() && !isStandalone()) showInstallBanner(true);
   let initialView = IS_GUEST_MODE ? "inicio" : currentRole === "encargado" ? "cuentas" : "pos";
   try {
