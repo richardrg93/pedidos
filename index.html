@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=243" />
+  <link rel="stylesheet" href="/styles.css?v=244" />
   <!-- 🎄 COMPLEMENTO NAVIDEÑO (borrar esta línea y navidad.css después de las fiestas) -->
   <link rel="stylesheet" href="/navidad.css?v=4" />
 </head>
@@ -386,6 +386,18 @@
                 <button type="button" class="btn btn-danger btn-sm" id="btn-cerrar-caja" hidden>Cerrar caja</button>
               </div>
             </div>
+            <div class="enc-or-admin" id="res-quick-local" style="padding:12px 16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;background:var(--surface)">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <span style="font-size:0.78rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em">Estado rápido del local</span>
+                <span class="pill ok" id="res-local-pill">Abierto</span>
+              </div>
+              <div class="quick-mode-grid" data-quick-mode-bar>
+                <button type="button" class="quick-mode-btn" data-quick-mode="helados"><span>🍦</span><strong>Solo Helados</strong></button>
+                <button type="button" class="quick-mode-btn" data-quick-mode="todo"><span>🍽️</span><strong>Todo abierto</strong></button>
+                <button type="button" class="quick-mode-btn danger" data-quick-mode="cerrado"><span>🔴</span><strong>Cerrado</strong></button>
+              </div>
+              <div class="quick-local-warn" id="res-local-warn" hidden>⚠️ El local está abierto pero <strong>Envíos</strong> y <strong>Retiros</strong> están apagados (solo ver carta). <button type="button" class="btn btn-sm btn-primary" data-quick-enable-del="1" style="margin-left:6px;padding:3px 9px;font-size:0.74rem">Activar ambos</button></div>
+            </div>
           </div>
           <div class="kpi-grid" id="res-kpis"></div>
           <div class="card">
@@ -428,30 +440,26 @@
               <span class="pill ok" id="cfg-open-pill">Abierto</span>
             </div>
             <div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
-              <div class="tipo-tabs" id="cfg-modo-tabs" style="grid-template-columns:repeat(3,1fr)">
-                <button type="button" class="tipo-tab active" data-cfg-modo="auto">Automático</button>
-                <button type="button" class="tipo-tab" data-cfg-modo="abierto">Abierto ahora</button>
-                <button type="button" class="tipo-tab" data-cfg-modo="cerrado">Cerrado ahora</button>
+              <div class="quick-mode-grid" data-quick-mode-bar>
+                <button type="button" class="quick-mode-btn" data-quick-mode="helados"><span>🍦</span><strong>Solo Helados</strong></button>
+                <button type="button" class="quick-mode-btn" data-quick-mode="todo"><span>🍽️</span><strong>Todo abierto</strong></button>
+                <button type="button" class="quick-mode-btn danger" data-quick-mode="cerrado"><span>🔴</span><strong>Cerrado</strong></button>
               </div>
-              <div style="display:flex;gap:16px;flex-wrap:wrap">
-                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
-                  <input type="checkbox" id="cfg-bodegon" checked style="width:18px;height:18px;accent-color:var(--teal)" />
-                  <span>Bodegón abierto (Comidas y Bebidas)</span>
-                </label>
-                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
-                  <input type="checkbox" id="cfg-helados" checked style="width:18px;height:18px;accent-color:var(--teal)" />
-                  <span>Helados abierto</span>
-                </label>
+              <div class="quick-local-warn" id="cfg-local-warn" hidden>⚠️ El local está abierto pero <strong>Envíos</strong> y <strong>Retiros</strong> están apagados (solo ver carta).</div>
+              <div class="quick-del-grid" id="cfg-del-grid">
+                <button type="button" class="quick-toggle-btn" id="btn-toggle-envios" data-quick-toggle="envios">
+                  <span>🛵 Envíos</span>
+                  <span class="qt-pill" id="lbl-toggle-envios">SÍ</span>
+                </button>
+                <button type="button" class="quick-toggle-btn" id="btn-toggle-retiros" data-quick-toggle="retiros">
+                  <span>🛍️ Retiros</span>
+                  <span class="qt-pill" id="lbl-toggle-retiros">SÍ</span>
+                </button>
               </div>
-              <div style="display:flex;gap:16px;flex-wrap:wrap">
-                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
-                  <input type="checkbox" id="cfg-envios" checked style="width:18px;height:18px;accent-color:var(--teal)" />
-                  <span>Envíos habilitados</span>
-                </label>
-                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
-                  <input type="checkbox" id="cfg-retiros" checked style="width:18px;height:18px;accent-color:var(--teal)" />
-                  <span>Retiros en local habilitados</span>
-                </label>
+              <div style="display:flex;justify-content:flex-start">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-mode-auto" data-quick-mode="auto" style="font-size:0.78rem">🕒 Usar horario automático (12–14 y 17–02 hs)</button>
+              </div>
+              <div style="display:flex;gap:14px;flex-wrap:wrap" class="admin-strict">
                 <label class="admin-strict" style="display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer">
                   <input type="checkbox" id="cfg-btns-inicio" style="width:18px;height:18px;accent-color:var(--teal)" />
                   <span>Mostrar botones "Retiro / Envío" y "Ver carta" en Inicio (clientes)</span>
@@ -1076,6 +1084,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=243"></script>
+  <script src="/app.js?v=244"></script>
 </body>
 </html>

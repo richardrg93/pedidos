@@ -138,27 +138,50 @@
     const bodOpen = isBodegonOpenNow();
     const helOpen = isHeladosOpenNow();
     const anyOpen = bodOpen || helOpen;
+    const pillTxt = bodOpen && helOpen ? "Todo abierto" : helOpen ? "Solo Helados" : bodOpen ? "Solo Bodegón" : "Cerrado";
     const pill = document.getElementById("cfg-open-pill");
     if (pill) {
-      pill.textContent = bodOpen && helOpen ? "Abierto ahora" : helOpen ? "Solo Helados" : bodOpen ? "Solo Bodegón" : "Cerrado ahora";
+      pill.textContent = localCfg.modo_horario === "auto" ? `${pillTxt} (Auto)` : pillTxt;
       pill.className = `pill ${anyOpen ? "ok" : "danger"}`;
     }
-    document.querySelectorAll("#cfg-modo-tabs [data-cfg-modo]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.cfgModo === localCfg.modo_horario);
+    const resPill = document.getElementById("res-local-pill");
+    if (resPill) {
+      resPill.textContent = localCfg.modo_horario === "auto" ? `${pillTxt} (Auto)` : pillTxt;
+      resPill.className = `pill ${anyOpen ? "ok" : "danger"}`;
+    }
+    const activeQuick = localCfg.modo_horario === "cerrado"
+      ? "cerrado"
+      : localCfg.modo_horario === "auto"
+        ? "auto"
+        : (helOpen && !bodOpen)
+          ? "helados"
+          : (bodOpen && helOpen)
+            ? "todo"
+            : "";
+    document.querySelectorAll("[data-quick-mode]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.quickMode === activeQuick);
     });
-    const envEl = document.getElementById("cfg-envios");
-    const retEl = document.getElementById("cfg-retiros");
-    const bodEl = document.getElementById("cfg-bodegon");
-    const helEl = document.getElementById("cfg-helados");
+    const envOn = localCfg.envios_activos !== false;
+    const retOn = localCfg.retiros_activos !== false;
+    const btnEnv = document.getElementById("btn-toggle-envios");
+    const lblEnv = document.getElementById("lbl-toggle-envios");
+    if (btnEnv) btnEnv.classList.toggle("on", envOn);
+    if (lblEnv) lblEnv.textContent = envOn ? "SÍ" : "NO";
+    const btnRet = document.getElementById("btn-toggle-retiros");
+    const lblRet = document.getElementById("lbl-toggle-retiros");
+    if (btnRet) btnRet.classList.toggle("on", retOn);
+    if (lblRet) lblRet.textContent = retOn ? "SÍ" : "NO";
+    document.getElementById("cfg-del-grid")?.classList.toggle("is-closed", !anyOpen);
+    const showNoDelWarn = anyOpen && !envOn && !retOn;
+    const wCfg = document.getElementById("cfg-local-warn");
+    const wRes = document.getElementById("res-local-warn");
+    if (wCfg) wCfg.hidden = !showNoDelWarn;
+    if (wRes) wRes.hidden = !showNoDelWarn;
     const btnsIniEl = document.getElementById("cfg-btns-inicio");
     const combosIniEl = document.getElementById("cfg-combos-inicio");
     const hidePrEl = document.getElementById("cfg-ocultar-precios");
     const segEl = document.getElementById("cfg-seguimiento");
     const waEl = document.getElementById("cfg-whatsapp");
-    if (envEl) envEl.checked = localCfg.envios_activos !== false;
-    if (retEl) retEl.checked = localCfg.retiros_activos !== false;
-    if (bodEl) bodEl.checked = localCfg.bodegon_abierto !== false;
-    if (helEl) helEl.checked = localCfg.helados_abierto !== false;
     if (btnsIniEl) btnsIniEl.checked = localCfg.mostrar_btns_inicio === true;
     if (combosIniEl) combosIniEl.checked = localCfg.mostrar_combos_inicio === true;
     const masPedIniEl = document.getElementById("cfg-mas-pedidos-inicio");
@@ -5324,10 +5347,11 @@
         total_vendido: totalVendido, total_cobrado: totalCobrado, cant_pedidos: turnoPeds.length,
       });
       saveLocal();
+      await saveLocalCfg({ modo_horario: "cerrado" });
       renderAll();
       toast(markDebts && sinCobrar.length
-        ? `Caja cerrada · ${sinCobrar.length} pedido(s) pasados a deudas`
-        : `Caja ${fmtDmy(openC.fecha_caja)} cerrada ✓`);
+        ? `Caja y local cerrados · ${sinCobrar.length} pedido(s) pasados a deudas`
+        : `Caja ${fmtDmy(openC.fecha_caja)} y local cerrados ✓`);
     };
 
     if (sinCobrar.length > 0) {
@@ -5335,7 +5359,7 @@
       const label = sinCobrar.length === 1 ? "1 pedido sin cobrar" : `${sinCobrar.length} pedidos sin cobrar`;
       openConfirm(
         "⚠️ Hay pedidos sin cobrar",
-        `${label} · ${fmtARS(deudaTotal)}\n\n${nums}\n\n¿Pasarlos a deudas y cerrar la caja?\nQuedan en Cuentas → Sin cobrar.`,
+        `${label} · ${fmtARS(deudaTotal)}\n\n${nums}\n\n¿Pasarlos a deudas y cerrar caja + local?\nQuedan en Cuentas → Sin cobrar.`,
         () => doCloseCaja(true),
         "Pasar a deudas",
         true
@@ -5345,7 +5369,7 @@
 
     openConfirm(
       `Cerrar caja ${fmtDmy(openC.fecha_caja)}`,
-      `Se cerrará el turno abierto a las ${fmtTime(openC.abierta_at)} hs con ${turnoPeds.length} pedido(s). Total vendido: ${fmtARS(totalVendido)} (cobrado: ${fmtARS(totalCobrado)}).`,
+      `Se cerrará el turno abierto a las ${fmtTime(openC.abierta_at)} hs con ${turnoPeds.length} pedido(s). Total vendido: ${fmtARS(totalVendido)} (cobrado: ${fmtARS(totalCobrado)}).\n\nTambién se cerrará el local (solo ver carta).`,
       () => doCloseCaja(false),
       "Confirmar cierre",
       false
@@ -5625,15 +5649,32 @@
       e.target.closest(".horario-day-row")?.classList.toggle("off", !e.target.checked);
     }
   });
-  document.getElementById("cfg-modo-tabs")?.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-cfg-modo]");
-    if (!b) return;
-    saveLocalCfg({ modo_horario: b.dataset.cfgModo });
+  document.addEventListener("click", (e) => {
+    const qm = e.target.closest("[data-quick-mode]");
+    if (qm) {
+      const mode = qm.dataset.quickMode;
+      if (mode === "helados") {
+        saveLocalCfg({ modo_horario: "abierto", bodegon_abierto: false, helados_abierto: true });
+      } else if (mode === "todo") {
+        saveLocalCfg({ modo_horario: "abierto", bodegon_abierto: true, helados_abierto: true });
+      } else if (mode === "cerrado") {
+        saveLocalCfg({ modo_horario: "cerrado" });
+      } else if (mode === "auto") {
+        saveLocalCfg({ modo_horario: "auto", bodegon_abierto: true, helados_abierto: true });
+      }
+      return;
+    }
+    const qt = e.target.closest("[data-quick-toggle]");
+    if (qt) {
+      const kind = qt.dataset.quickToggle;
+      if (kind === "envios") saveLocalCfg({ envios_activos: !(localCfg.envios_activos !== false) });
+      else if (kind === "retiros") saveLocalCfg({ retiros_activos: !(localCfg.retiros_activos !== false) });
+      return;
+    }
+    if (e.target.closest("[data-quick-enable-del]")) {
+      saveLocalCfg({ envios_activos: true, retiros_activos: true });
+    }
   });
-  document.getElementById("cfg-envios")?.addEventListener("change", (e) => saveLocalCfg({ envios_activos: e.target.checked }));
-  document.getElementById("cfg-retiros")?.addEventListener("change", (e) => saveLocalCfg({ retiros_activos: e.target.checked }));
-  document.getElementById("cfg-bodegon")?.addEventListener("change", (e) => saveLocalCfg({ bodegon_abierto: e.target.checked }));
-  document.getElementById("cfg-helados")?.addEventListener("change", (e) => saveLocalCfg({ helados_abierto: e.target.checked }));
   document.getElementById("cfg-btns-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_btns_inicio: e.target.checked }));
   document.getElementById("cfg-combos-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_combos_inicio: e.target.checked }));
   document.getElementById("cfg-mas-pedidos-inicio")?.addEventListener("change", (e) => saveLocalCfg({ mostrar_mas_pedidos_inicio: e.target.checked }));
