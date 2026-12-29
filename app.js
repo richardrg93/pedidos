@@ -956,7 +956,7 @@
     const drinkTopCats = topCats.filter(isBebidaTopCat);
     const postreTopCats = topCats.filter(isPostreTopCat);
     const otherTopCats = topCats.filter((c) => !isBebidaTopCat(c) && !isPostreTopCat(c));
-    const heladosOnlyMode = IS_GUEST_MODE && localCfg.helados_abierto !== false && localCfg.bodegon_abierto === false;
+    const heladosOnlyMode = IS_GUEST_MODE && isHeladosOpenNow() && !isBodegonOpenNow();
     const chipsEl = document.getElementById("pos-cat-chips");
     if (IS_GUEST_MODE) {
       if (heladosOnlyMode) {
@@ -2656,7 +2656,7 @@
       if (featured.length < 3 && !featured.includes(p) && !dailyList.includes(p)) featured.push(p);
     });
 
-    const heladosOnlyIni = IS_GUEST_MODE && localCfg.helados_abierto !== false && localCfg.bodegon_abierto === false;
+    const heladosOnlyIni = IS_GUEST_MODE && isHeladosOpenNow() && !isBodegonOpenNow();
     const catImgs = heladosOnlyIni
       ? [{ key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" }]
       : [
