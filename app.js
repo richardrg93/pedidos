@@ -138,6 +138,8 @@
     const bodOpen = isBodegonOpenNow();
     const helOpen = isHeladosOpenNow();
     const anyOpen = bodOpen || helOpen;
+    const envOn = localCfg.envios_activos !== false;
+    const retOn = localCfg.retiros_activos !== false;
     const pillTxt = bodOpen && helOpen ? "Todo abierto" : helOpen ? "Solo Helados" : bodOpen ? "Solo Bodegón" : "Cerrado";
     const pill = document.getElementById("cfg-open-pill");
     if (pill) {
@@ -146,8 +148,22 @@
     }
     const resPill = document.getElementById("res-local-pill");
     if (resPill) {
-      resPill.textContent = localCfg.modo_horario === "auto" ? `${pillTxt} (Auto)` : pillTxt;
-      resPill.className = `pill ${anyOpen ? "ok" : "danger"}`;
+      if (!anyOpen) {
+        resPill.textContent = "Solo carta";
+        resPill.className = "pill danger";
+      } else if (envOn && retOn) {
+        resPill.textContent = "Online: Envíos y Retiros";
+        resPill.className = "pill ok";
+      } else if (envOn) {
+        resPill.textContent = "Online: Solo Envíos";
+        resPill.className = "pill ok";
+      } else if (retOn) {
+        resPill.textContent = "Online: Solo Retiros";
+        resPill.className = "pill ok";
+      } else {
+        resPill.textContent = "Solo carta";
+        resPill.className = "pill warn";
+      }
     }
     const activeQuick = localCfg.modo_horario === "cerrado"
       ? "cerrado"
@@ -161,8 +177,6 @@
     document.querySelectorAll("[data-quick-mode]").forEach((b) => {
       b.classList.toggle("active", b.dataset.quickMode === activeQuick);
     });
-    const envOn = localCfg.envios_activos !== false;
-    const retOn = localCfg.retiros_activos !== false;
     const btnEnv = document.getElementById("btn-toggle-envios");
     const lblEnv = document.getElementById("lbl-toggle-envios");
     if (btnEnv) btnEnv.classList.toggle("on", envOn);

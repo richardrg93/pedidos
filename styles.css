@@ -2727,14 +2727,22 @@ body[data-role="cliente"] .menu-subcat-head .pill {
   color: #FFFFFF;
 }
 .quick-local-warn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
   font-size: 0.8rem;
   font-weight: 700;
   color: #92400E;
   background: #FEF3C7;
   border: 1px solid #FCD34D;
   border-radius: 10px;
-  padding: 8px 11px;
+  padding: 9px 12px;
   line-height: 1.35;
+}
+.quick-local-warn[hidden] {
+  display: none !important;
 }
 #btn-mode-auto.active {
   border-color: var(--teal, #2496A7);
