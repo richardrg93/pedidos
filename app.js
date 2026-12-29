@@ -4691,7 +4691,6 @@
 
   // Boot + Service Worker + Manifest dinámico (implementado en /js/pwa.js)
   window.AS_PWA.initPWA({ isStaffRoute: IS_STAFF_ROUTE, toast });
-  if (isIOS() && !isStandalone()) showInstallBanner(true);
   let initialView = IS_GUEST_MODE ? "inicio" : currentRole === "encargado" ? "cuentas" : "pos";
   try {
     const savedV = sessionStorage.getItem(IS_GUEST_MODE ? "as_view_guest" : "as_view_staff");

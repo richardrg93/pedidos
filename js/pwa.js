@@ -87,6 +87,7 @@ window.AS_PWA = (() => {
       } catch (_) {}
       document.getElementById("pwa-install-banner").hidden = true;
     });
+    if (isIOS() && !isStandalone()) showInstallBanner(true);
   };
 
   return { initPWA };
