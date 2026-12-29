@@ -2203,14 +2203,44 @@
     </div>${rows}`;
   };
 
+  let cartaCatFilter = "";
+  const catTileImgFor = (name) => {
+    const n = String(name || "").toLowerCase();
+    if (n.includes("pizza")) return "/img/cat-pizzas.webp";
+    if (n.includes("milanesa") || n.includes("plato del d")) return "/img/cat-milanesas.webp";
+    if (n.includes("hamburg")) return "/img/cat-hamburguesas.webp";
+    if (n.includes("papa")) return "/img/cat-papas.jpg";
+    if (n.includes("empanada")) return "/img/cat-empanadas.webp";
+    if (n.includes("helado") || n.includes("postre")) return "/img/helado-kilo.jpg";
+    if (n.includes("infusi")) return "/img/cat-infusiones.jpg";
+    if (n.includes("bebida") || n.includes("cerveza") || n.includes("trago") || n.includes("vino") || n.includes("lata")) return "/img/cat-bebidas.jpg";
+    return "";
+  };
+
   const renderCarta = () => {
     const cntProds = document.getElementById("carta-cnt-prods");
     const cntCats = document.getElementById("carta-cnt-cats");
-    const actCountAll = state.productos.filter((p) => p.disponible).length;
-    if (cntProds) cntProds.textContent = actCountAll;
+    if (cntProds) cntProds.textContent = state.productos.length;
     if (cntCats) cntCats.textContent = state.categorias.length;
     renderStockPanel();
     const topCats = getTopCats();
+    if (cartaCatFilter && !topCats.some((c) => c.id === cartaCatFilter)) cartaCatFilter = "";
+    const cartaTilesEl = document.getElementById("carta-cat-tiles");
+    if (cartaTilesEl) {
+      cartaTilesEl.innerHTML =
+        `<button type="button" class="staff-cat-tile is-all ${cartaCatFilter === "" ? "active" : ""}" data-carta-cat-pick=""><span>Todas</span></button>` +
+        topCats
+          .map((c) => {
+            const img = catTileImgFor(c.nombre);
+            return `<button type="button" class="staff-cat-tile ${cartaCatFilter === c.id ? "active" : ""}" data-carta-cat-pick="${esc(c.id)}" aria-label="${esc(c.nombre)}">
+              ${img ? `<img src="${esc(img)}" alt="${esc(c.nombre)}" loading="lazy" />` : ""}
+              <span>${esc(c.nombre)}</span>
+            </button>`;
+          })
+          .join("");
+    }
+    const detActsEl = document.getElementById("carta-prods-det-acts");
+    if (detActsEl) detActsEl.hidden = Boolean(cartaCatFilter);
     const catsEl = document.getElementById("carta-cats-list");
     const renderCatRow = (c, isSub = false) => {
       const subs = isSub ? [] : getSubCats(c.id);
@@ -2276,7 +2306,8 @@
       const openIds = new Set(existingDetails.filter((d) => d.open).map((d) => d.dataset.catId));
       const prevScrollY = window.scrollY;
       const blocks = [];
-      topCats.forEach((c, idx) => {
+      const renderCatsList = cartaCatFilter ? topCats.filter((c) => c.id === cartaCatFilter) : topCats;
+      renderCatsList.forEach((c, idx) => {
         const direct = filteredProds.filter((p) => p.categoria_id === c.id);
         const subsAll = getSubCats(c.id);
         const subs = subsAll.map((s) => ({ sub: s, items: filteredProds.filter((p) => p.categoria_id === s.id) })).filter((x) => x.items.length);
@@ -2289,7 +2320,7 @@
           inner += `<div class="grp-subhead"><span>${esc(x.sub.nombre)}</span><span class="pill neutral">${x.items.length}</span></div>` + x.items.map(renderProdRow).join("");
           if (/helado/i.test(x.sub.nombre)) inner += buildSaboresBlockHtml(cartaQ, prodsFilter);
         });
-        const isOpen = cartaQ ? true : (hasExisting ? openIds.has(String(c.id)) : idx < 2);
+        const isOpen = (cartaQ || cartaCatFilter) ? true : (hasExisting ? openIds.has(String(c.id)) : idx < 2);
         blocks.push(`<details class="grp-block" data-cat-id="${esc(c.id)}" ${isOpen ? "open" : ""}>
           <summary class="grp-head">
             <span class="grp-head-left"><span>${esc(c.nombre)}</span><span class="pill neutral">${total}</span></span>
@@ -2298,7 +2329,7 @@
         </details>`);
       });
 
-      const uncat = filteredProds.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
+      const uncat = cartaCatFilter ? [] : filteredProds.filter((p) => !state.categorias.some((c) => c.id === p.categoria_id));
       if (uncat.length) {
         const isOpenUnc = hasExisting ? openIds.has("__uncat__") : false;
         blocks.push(`<details class="grp-block" data-cat-id="__uncat__" ${isOpenUnc ? "open" : ""}>
@@ -5676,6 +5707,12 @@
     }
   });
   document.addEventListener("click", (e) => {
+    const ccBtn = e.target.closest("[data-carta-cat-pick]");
+    if (ccBtn) {
+      cartaCatFilter = ccBtn.dataset.cartaCatPick || "";
+      renderCarta();
+      return;
+    }
     const qm = e.target.closest("[data-quick-mode]");
     if (qm) {
       const mode = qm.dataset.quickMode;

@@ -325,12 +325,13 @@
               <input type="search" id="carta-search" class="input" placeholder="Buscar producto..." style="flex:1;min-width:0" />
               <button type="button" class="btn btn-primary btn-sm" id="btn-new-prod" style="flex-shrink:0">+ Producto</button>
             </div>
-            <div class="com-tabs" id="prods-filter-tabs" style="margin-bottom:12px">
+            <div id="carta-cat-tiles" class="staff-cat-tiles" style="margin-bottom:10px"></div>
+            <div class="com-tabs" id="prods-filter-tabs" style="margin-bottom:10px">
               <button type="button" class="com-tab active" data-prods-filter="activos"><span>Activos</span><span class="tab-cnt ok" id="pf-cnt-act">0</span></button>
               <button type="button" class="com-tab" data-prods-filter="inactivos"><span>Inactivos</span><span class="tab-cnt" id="pf-cnt-inact">0</span></button>
               <button type="button" class="com-tab" data-prods-filter="todos"><span>Todos</span><span class="tab-cnt" id="pf-cnt-all">0</span></button>
             </div>
-            <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px">
+            <div id="carta-prods-det-acts" style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px">
               <button type="button" class="btn btn-ghost btn-sm" data-details-act="expand" data-details-target="carta-prods-list" style="padding:4px 9px;font-size:0.76rem">Expandir todo</button>
               <button type="button" class="btn btn-ghost btn-sm" data-details-act="collapse" data-details-target="carta-prods-list" style="padding:4px 9px;font-size:0.76rem">Colapsar todo</button>
             </div>
@@ -1075,6 +1076,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=272"></script>
+  <script src="/app.js?v=273"></script>
 </body>
 </html>
