@@ -1293,8 +1293,13 @@
           </div>
         </button>`;
       }
+      const grpImg = grp.items.find((x) => x.prod?.imagen_url)?.prod.imagen_url || "";
+      const grpThumbHtml = grpImg
+        ? `<img class="py-compact-thumb" src="${esc(grpImg)}" alt="${esc(grp.title)}" loading="lazy" onerror="this.style.display='none'" />`
+        : "";
       const badge = inCartSum > 0 ? `<span class="py-var-badge">${inCartSum}</span>` : `<span class="py-var-chev">›</span>`;
-      return `<button type="button" class="dish-card py-compact barra ${inCartSum > 0 ? "in-cart" : ""}" data-open-vargroup="${esc(grp.key)}">
+      return `<button type="button" class="dish-card py-compact barra ${grpImg ? "has-thumb" : ""} ${inCartSum > 0 ? "in-cart" : ""}" data-open-vargroup="${esc(grp.key)}">
+        ${grpThumbHtml}
         <div class="py-compact-info">
           <div class="py-dish-name">${esc(grp.title)}</div>
           <div class="dish-desc" style="font-size:0.79rem;color:#6B7280;margin-top:2px">${esc(varNames)}</div>

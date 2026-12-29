@@ -2648,6 +2648,23 @@ body[data-role="cliente"] .menu-subcat-head .pill {
   line-height: 1;
 }
 
+/* Miniaturas nítidas de bebidas (botellas y latas sin recortar) — v263 */
+body[data-role="cliente"] .py-compact-thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  background: #FFFFFF;
+  border: 1px solid #F1F5F9;
+  border-radius: 10px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+body[data-role="cliente"] .py-row-media img[src*="/beb-"],
+body[data-role="cliente"] .py-row-media img[src*="/helado-"] {
+  object-fit: contain;
+  background: #FFFFFF;
+}
+
 /* Tiles con foto en una sola fila deslizable para Nuevo pedido (Local) — v260 */
 .staff-cat-tiles {
   display: flex;
