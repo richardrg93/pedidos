@@ -453,26 +453,31 @@
 
   const buildGuestWaUrl = ({ id, token, numero, cliente, tipo, hora_entrega, mesa_o_dir, items, total, pago }) => {
     const tipoLbl = tipo === "mesa" ? "Comer aquí" : tipo === "envio" ? "Envío" : "Retiro en local";
+    const tipoIco = tipo === "mesa" ? "🍽️" : tipo === "envio" ? "🛵" : "🛍️";
     const pagoTxt = pago === "transferencia" ? "Transferencia (envío comprobante)" : pago === "mp" ? "Cta Dni (envío comprobante)" : pago === "efectivo" ? "Efectivo" : "";
     const followUrl = id && token
       ? `${window.location.origin}/?seguir=${encodeURIComponent(id)}&t=${encodeURIComponent(token)}`
       : "";
+    const tipoLine = tipo !== "mesa" && hora_entrega
+      ? `${tipoIco} ${tipoLbl} · *${hora_entrega} hs*`
+      : `${tipoIco} ${tipoLbl}`;
     const lines = [
-      `¡Hola Arte-Sano! Acabo de hacer el pedido #${numero}`,
+      `Hola *Arte-Sano*, hice un pedido 👋`,
       ``,
-      `Tipo: ${tipoLbl}`,
-      tipo !== "mesa" && hora_entrega ? `Horario: ${hora_entrega} hs` : null,
-      pagoTxt ? `Forma de pago: ${pagoTxt}` : null,
-      cliente ? `Nombre: ${cliente}` : null,
-      tipo === "envio" && mesa_o_dir && mesa_o_dir !== cliente ? `Dirección: ${mesa_o_dir}` : null,
+      `🧾 *Pedido #${numero}*`,
+      cliente ? `👤 ${cliente}` : null,
+      tipoLine,
+      tipo === "envio" && mesa_o_dir && mesa_o_dir !== cliente ? `📍 ${mesa_o_dir}` : null,
+      pagoTxt ? `💳 ${pagoTxt}` : null,
       ``,
-      `Detalle:`,
-      ...(items || []).map((it) => `- ${it.cantidad}x ${fullItemName(it)} (${fmtARS(Number(it.precio) * Number(it.cantidad))})${it.nota ? `\n  ${it.nota}` : ""}`),
+      `*Mi pedido:*`,
+      ...(items || []).map((it) => `• ${it.cantidad}x ${fullItemName(it)} — ${fmtARS(Number(it.precio) * Number(it.cantidad))}${it.nota ? `\n   _${it.nota}_` : ""}`),
       ``,
-      `TOTAL: ${fmtARS(total)}`,
-      followUrl ? `Seguimiento: ${followUrl}` : null,
+      `💰 *Total: ${fmtARS(total)}*`,
+      followUrl ? `` : null,
+      followUrl ? `📲 Seguí tu pedido acá:\n${followUrl}` : null,
     ].filter((x) => x !== null);
-    return `https://wa.me/${LOCAL_WA}?text=${encodeURIComponent(lines.join("\n"))}`;
+    return `https://wa.me/${getLocalWa()}?text=${encodeURIComponent(lines.join("\n"))}`;
   };
 
   const fmtARS = (v) =>
