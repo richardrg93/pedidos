@@ -148,8 +148,9 @@
     }
     const resQuickLocal = document.getElementById("res-quick-local");
     if (resQuickLocal) {
-      resQuickLocal.hidden = !anyOpen;
-      resQuickLocal.style.display = anyOpen ? "flex" : "none";
+      const showQuick = anyOpen || Boolean(getOpenCaja());
+      resQuickLocal.hidden = !showQuick;
+      resQuickLocal.style.display = showQuick ? "flex" : "none";
     }
     const resPill = document.getElementById("res-local-pill");
     if (resPill) {
@@ -2372,6 +2373,12 @@
   const renderResumen = () => {
     if (!state.cajas) state.cajas = [];
     const openC = getOpenCaja();
+    const resQuickLocal = document.getElementById("res-quick-local");
+    if (resQuickLocal) {
+      const showQuick = isBodegonOpenNow() || isHeladosOpenNow() || Boolean(openC);
+      resQuickLocal.hidden = !showQuick;
+      resQuickLocal.style.display = showQuick ? "flex" : "none";
+    }
     const btnOpen = document.getElementById("btn-abrir-caja");
     const btnClose = document.getElementById("btn-cerrar-caja");
     const headTitle = document.getElementById("caja-head-title");
