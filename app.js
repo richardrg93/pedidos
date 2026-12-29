@@ -2788,7 +2788,7 @@
       const txt = [s1, s2].filter(Boolean).join(" y ") || "Cerrado";
       return `<div><strong>${lbl}:</strong> ${esc(txt)}</div>`;
     };
-    const logoSvg = `<svg viewBox="0 0 640 220" fill="none" role="img" aria-label="Arte-Sano Bodegón"><path d="M22 68 V22 H188" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><path d="M452 22 H618 V192" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><path d="M22 142 V192 H346" stroke="currentColor" stroke-width="6" stroke-linecap="square"/><text x="320" y="132" text-anchor="middle" fill="currentColor" font-family="'Playfair Display', Georgia, serif" font-size="112" font-weight="500" letter-spacing="1">Arte-Sano</text><text x="486" y="199" text-anchor="middle" fill="currentColor" font-family="'Space Grotesk', Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="5">BODEGÓN</text></svg>`;
+    const logoSvg = `<img src="/img/logo-artesano-blanco.png?v=275" alt="Arte-Sano Bodegón" style="width:100%;max-width:290px;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 2px 10px rgba(0,0,0,0.45))" />`;
 
     const dailyHtml = dailyList.length > 1
       ? `<section>
