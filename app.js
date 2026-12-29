@@ -1451,106 +1451,24 @@
   const TIPO_LBL = { mesa: "Comer aquí", retiro: "Retiro en local", envio: "Envío" };
 
   // -----------------------------------------------------------------------
-  // 6. COCINA (COMANDAS POR TANDA)
+  // 6. COCINA (COMANDAS POR TANDA) — en /js/cocina.js
   // -----------------------------------------------------------------------
-  const renderComandas = () => {
-    const container = document.getElementById("comandas-grid");
-    const allTandas = getKitchenTandas();
-    const byEst = {
-      pendiente: allTandas.filter((t) => t.estado === "pendiente"),
-      en_cocina: allTandas.filter((t) => t.estado === "en_cocina"),
-      listo: allTandas.filter((t) => t.estado === "listo" || t.estado === "entregado"),
-    };
-    const activos = [...byEst.pendiente, ...byEst.en_cocina];
-
-    // Live counters in tabs
-    const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
-    setCnt("cnt-activos", activos.length);
-    setCnt("cnt-pendiente", byEst.pendiente.length);
-    setCnt("cnt-en_cocina", byEst.en_cocina.length);
-    setCnt("cnt-listo", byEst.listo.length);
-
-    // Top kitchen alert banner
-    const alertEl = document.getElementById("kitchen-alert");
-    if (alertEl) {
-      alertEl.hidden = false;
-      if (byEst.pendiente.length > 0) {
-        alertEl.className = "kitchen-alert";
-        alertEl.innerHTML = `<span>🔔 Tenés <strong>${byEst.pendiente.length}</strong> ${byEst.pendiente.length === 1 ? "pedido pendiente" : "pedidos pendientes"} en cocina</span>
-          <button type="button" class="btn btn-sm btn-primary" data-jump-com="pendiente">Ver pendientes</button>`;
-      } else if (byEst.en_cocina.length > 0) {
-        alertEl.className = "kitchen-alert ok";
-        alertEl.innerHTML = `<span>🔥 <strong>${byEst.en_cocina.length}</strong> en preparación · Sin pendientes nuevos</span>`;
-      } else {
-        alertEl.className = "kitchen-alert ok";
-        alertEl.innerHTML = `<span>✓ Todo al día en cocina — sin pedidos pendientes</span>`;
-      }
-    }
-
-    const renderCard = (t) => {
-      const p = t.pedido;
-      const nextBtn =
-        t.estado === "pendiente"
-          ? `<button type="button" class="btn btn-primary btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="en_cocina">Empezar</button>`
-          : t.estado === "en_cocina"
-            ? `<button type="button" class="btn btn-ok btn-sm" data-set-tanda-est="${esc(t.key)}" data-est="listo">Listo ✓</button>`
-            : "";
-      const elapsedTxt = fmtElapsed(p.created_at) || ESTADO_LBL[t.estado] || t.estado;
-      const minsElapsed = p.created_at ? Math.floor((Date.now() - new Date(p.created_at).getTime()) / 60000) : 0;
-      const isLate = !t.isUrgente && (t.estado === "pendiente" || t.estado === "en_cocina") && minsElapsed >= 25;
-      const lateStyle = isLate ? ` style="background:#DC2626 !important;color:#FFFFFF !important"` : "";
-      const pillHtml = t.isUrgente
-        ? `<span class="pill" style="background:#FFFFFF !important;color:#B91C1C !important">🚨 P1 · REHACER</span>`
-        : `<span class="pill ${ESTADO_PILL[t.estado] || "neutral"}"${lateStyle}>${isLate ? `⏰ ${elapsedTxt}` : elapsedTxt}</span>`;
-      return `<div class="comanda-card ${esc(t.estado)} ${t.isUrgente ? "urgente" : ""}">
-        <div class="comanda-head">
-          <div>
-            <div class="comanda-num">${t.isUrgente ? "🚨 " : ""}#${p.numero}${t.tanda > 1 ? ` · Tanda ${t.tanda}` : ""} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Pedido")}</div>
-            <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}${t.isUrgente ? " · URGENTE" : t.tanda > 1 ? " · Agregado" : ""}</div>
-          </div>
-          ${pillHtml}
-        </div>
-        ${getHoraBannerHtml(p, t.estado === "listo" || t.estado === "entregado")}
-        ${dirBannerHtml(p)}
-        ${buildTandaTimelineHtml(t.items)}
-        <div class="comanda-items">
-          ${t.items.map((it) => `<div class="comanda-item-line"><span><span class="qty">${it.cantidad}x</span>${esc(fullItemName(it))}${it.nota ? `<span class="item-subnota" style="color:#92400E">${esc(it.nota)}</span>` : ""}</span></div>`).join("")}
-        </div>
-        ${t.tanda === 1 ? renderNotasHtml(p.nota, "cocina") : ""}
-        ${nextBtn ? `<div class="comanda-actions">${nextBtn}</div>` : ""}
-      </div>`;
-    };
-
-    if (comEstadoFilter === "activos") {
-      if (!activos.length) {
-        container.innerHTML = `<div class="empty-state">No hay comandas activas en cocina ✓</div>`;
-        return;
-      }
-      const sections = [
-        ["pendiente", "Pendientes · sin leer", "warn", byEst.pendiente],
-        ["en_cocina", "En preparación", "info", byEst.en_cocina],
-      ].filter(([, , , arr]) => arr.length > 0);
-
-      container.innerHTML = sections
-        .map(([estKey, label, cls, arr]) => `<details class="com-group ${estKey}" open>
-          <summary class="com-group-head">
-            <span class="grp-head-left"><span>${label}</span><span class="pill ${cls}">${arr.length}</span></span>
-          </summary>
-          <div class="comandas-grid">${arr.map(renderCard).join("")}</div>
-        </details>`)
-        .join("");
-      return;
-    }
-
-    if (comEstadoFilter === "pendiente" && byEst.pendiente.length === 0 && byEst.en_cocina.length > 0) {
-      comEstadoFilter = "en_cocina";
-      document.querySelectorAll("#com-estado-chips button").forEach((x) => x.classList.toggle("active", x.dataset.comFilter === comEstadoFilter));
-    }
-    const filtered = byEst[comEstadoFilter] || [];
-    container.innerHTML = filtered.length
-      ? `<div class="comandas-grid">${filtered.map(renderCard).join("")}</div>`
-      : `<div class="empty-state">No hay comandas en esta pestaña.</div>`;
-  };
+  const renderComandas = () => window.AS_COCINA.renderComandas({
+    getKitchenTandas,
+    fmtElapsed,
+    fmtTime,
+    ESTADO_LBL,
+    ESTADO_PILL,
+    TIPO_LBL,
+    esc,
+    getHoraBannerHtml,
+    dirBannerHtml,
+    buildTandaTimelineHtml,
+    fullItemName,
+    renderNotasHtml,
+    comEstadoFilter,
+    setComEstadoFilter: (v) => { comEstadoFilter = v; },
+  });
 
   const defaultHoraPlus45 = () => {
     const d = new Date(Date.now() + 45 * 60000);
@@ -1766,220 +1684,26 @@
 
   // Render Cuentas (TODO lo consumido acumulado del TURNO ACTUAL — nunca mezcla cobrados de cierres anteriores)
   // -----------------------------------------------------------------------
-  // 7. CUENTAS (COBRO, DEUDAS, ENTREGAS Y RESERVAS VINCULADAS)
+  // 7. CUENTAS (COBRO, DEUDAS, ENTREGAS Y RESERVAS VINCULADAS) — en /js/cuentas.js
   // -----------------------------------------------------------------------
-  const renderCuentas = () => {
-    const grid = document.getElementById("cuentas-grid");
-    if (!grid) return;
-    const sortNewestFirst = (arr) => arr.slice().sort((a, b) =>
-      String(b.created_at || "").localeCompare(String(a.created_at || "")) || (Number(b.numero || 0) - Number(a.numero || 0))
-    );
-    const allValid = sortNewestFirst(state.pedidos.filter((p) => p.estado !== "cancelado"));
-    // Sin cobrar: todos los pendientes (turno actual + si quedó alguno pendiente de un turno anterior)
-    const abiertas = allValid.filter((p) => !p.pagado);
-    // Cobradas: SOLO las del turno actual (no mezclar con cajas cerradas!)
-    const cobradas = allValid.filter((p) => p.pagado && isPedidoInCurrentTurno(p));
-    const valid = allValid.filter((p) => !p.pagado || isPedidoInCurrentTurno(p));
-
-    const getPaidWaitingInfo = (p, items) => {
-      if (!p.pagado) return null;
-      const pendCnt = items.filter((i) => (i.estado_cocina || "pendiente") === "pendiente").length;
-      const prepCnt = items.filter((i) => i.estado_cocina === "en_cocina").length;
-      const entregaPend = p.estado !== "entregado";
-      if (!pendCnt && !prepCnt && !entregaPend) return null;
-      let msg;
-      let pill;
-      if (pendCnt && prepCnt) {
-        msg = "Ojo: ya está cobrado, pero quedan productos en espera y en preparación.";
-        pill = "Cobrada · En espera";
-      } else if (pendCnt) {
-        msg = "Ojo: ya está cobrado, pero hay productos en espera (sin preparar).";
-        pill = "Cobrada · En espera";
-      } else if (prepCnt) {
-        msg = "Ojo: ya está cobrado, pero todavía está en preparación.";
-        pill = "Cobrada · Preparando";
-      } else if (p.tipo === "retiro") {
-        msg = "Ojo: ya está cobrado y listo, falta que lo retiren.";
-        pill = "Cobrada · Falta retirar";
-      } else if (p.tipo === "envio") {
-        msg = "Ojo: ya está cobrado, pero falta entregar el envío.";
-        pill = "Cobrada · Falta entregar";
-      } else {
-        msg = "Ojo: ya está cobrado y listo, falta entregar en mesa.";
-        pill = "Cobrada · Falta entregar";
-      }
-      return { msg, pill };
-    };
-
-    const alertEl = document.getElementById("cta-paid-waiting-alert");
-    if (alertEl) {
-      const waitAll = valid.filter((p) => {
-        const pItems = state.items.filter((i) => i.pedido_id === p.id);
-        const hasPend = pItems.some((i) => (i.estado_cocina || "pendiente") === "pendiente" || i.estado_cocina === "en_cocina");
-        return hasPend || p.estado !== "entregado";
-      });
-      const waitBebidas = valid.filter((p) => {
-        const pItems = state.items.filter((i) => i.pedido_id === p.id);
-        return pItems.some((i) => (i.destino || "cocina") === "barra" && ((i.estado_cocina || "pendiente") === "pendiente" || i.estado_cocina === "en_cocina"));
-      });
-      const waitList = cobradas.filter((p) => getPaidWaitingInfo(p, state.items.filter((i) => i.pedido_id === p.id)));
-      const lines = [];
-      if (waitAll.length) {
-        const bebTxt = waitBebidas.length
-          ? ` · ${waitBebidas.length} con bebidas pendientes`
-          : "";
-        lines.push(`🕒 ${waitAll.length === 1 ? "1 pedido en espera" : `${waitAll.length} pedidos en espera`}${bebTxt}`);
-      }
-      if (waitList.length) {
-        const nums = waitList.map((p) => `#${p.numero}`).join(", ");
-        lines.push(`⚠️ ${waitList.length === 1 ? "1 ya cobrado sigue" : `${waitList.length} ya cobrados siguen`} en espera (${nums}).`);
-      }
-      if (lines.length) {
-        alertEl.style.display = "block";
-        alertEl.innerHTML = lines.map((l) => `<div>${esc(l)}</div>`).join("");
-      } else {
-        alertEl.style.display = "none";
-      }
-    }
-
-    const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
-    setCnt("cta-cnt-abiertas", abiertas.length);
-    setCnt("cta-cnt-cobradas", cobradas.length);
-    setCnt("cta-cnt-todas", valid.length);
-
-    const sumEl = document.getElementById("cta-summary-bar");
-    if (sumEl) {
-      const pendTotal = abiertas.reduce((s, p) => s + Number(p.total || 0), 0);
-      const cobTotal = cobradas.reduce((s, p) => s + Number(p.total || 0), 0);
-      sumEl.innerHTML = `
-        <div class="cta-sum-card warn">
-          <span class="cta-sum-lbl">Falta cobrar</span>
-          <strong class="cta-sum-val money">${fmtARS(pendTotal)}</strong>
-          <span class="cta-sum-sub">${abiertas.length} ${abiertas.length === 1 ? "cuenta pendiente" : "cuentas pendientes"}</span>
-        </div>
-        <div class="cta-sum-card ok">
-          <span class="cta-sum-lbl">Cobradas</span>
-          <strong class="cta-sum-val money">${fmtARS(cobTotal)}</strong>
-          <span class="cta-sum-sub">${cobradas.length} ${cobradas.length === 1 ? "cuenta cobrada" : "cuentas cobradas"}</span>
-        </div>
-      `;
-    }
-
-    const isPedidoFinished = (p) => {
-      if (!p.pagado) return false;
-      const pItems = state.items.filter((i) => i.pedido_id === p.id);
-      const hasPending = pItems.some((i) => (i.estado_cocina || "pendiente") === "pendiente" || i.estado_cocina === "en_cocina");
-      if (hasPending) return false;
-      if (p.estado !== "entregado") return false;
-      return true;
-    };
-    const rawList = ctaEstadoFilter === "abiertas" ? abiertas : ctaEstadoFilter === "cobradas" ? cobradas : valid;
-    const list = ctaEstadoFilter === "todas"
-      ? rawList.slice().sort((a, b) => {
-          const fa = isPedidoFinished(a) ? 1 : 0;
-          const fb = isPedidoFinished(b) ? 1 : 0;
-          if (fa !== fb) return fa - fb;
-          return String(b.created_at || "").localeCompare(String(a.created_at || "")) || (Number(b.numero || 0) - Number(a.numero || 0));
-        })
-      : rawList;
-    if (!list.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${ctaEstadoFilter === "abiertas" ? "No hay cuentas sin cobrar." : ctaEstadoFilter === "cobradas" ? "Todavía no hay cuentas cobradas." : "Todavía no hay cuentas."}</div>`;
-      return;
-    }
-    grid.innerHTML = list
-      .map((p) => {
-        const items = state.items.filter((i) => i.pedido_id === p.id);
-        const onlyBarra = items.length > 0 && items.every((i) => (i.destino || "cocina") === "barra");
-        const barEst = onlyBarra ? getPedidoProgressEst(items) : null;
-        const barActionBtn = onlyBarra && new Set(items.map((i) => Number(i.tanda || 1))).size <= 1
-          ? ((barEst === "pendiente" || barEst === "en_cocina")
-              ? `<button type="button" class="btn btn-ok btn-sm" data-set-barra-est="${esc(p.id)}" data-est="listo">✓ Listo</button>`
-              : "")
-          : "";
-        const isAllPending = !p.pagado && items.length > 0 && items.every((i) => (i.estado_cocina || "pendiente") === "pendiente");
-        const isAllReady = items.length > 0 && items.every((i) => i.estado_cocina === "listo" || i.estado_cocina === "entregado");
-        const envioBtn = isAllReady && p.estado !== "entregado"
-          ? (p.tipo === "envio"
-              ? (p.estado === "enviando"
-                  ? `<button type="button" class="btn btn-ok btn-sm" data-set-envio="${esc(p.id)}" data-est="entregado">✓ Entregado</button>`
-                  : `<button type="button" class="btn btn-primary btn-sm" data-set-envio="${esc(p.id)}" data-est="enviando">🚚 Enviar</button>`)
-              : `<button type="button" class="btn btn-ok btn-sm" data-set-envio="${esc(p.id)}" data-est="entregado">${p.tipo === "retiro" ? "✓ Retirado" : "✓ Entregado"}</button>`)
-          : "";
-        const hasRehacerable = items.some((i) => (i.destino || "cocina") === "cocina" && Number(i.precio || 0) > 0 && !/\[URGENTE|REHACER\]/i.test(i.nota || "") && (i.estado_cocina || "pendiente") !== "pendiente");
-        const isRehacerMode = rehacerModeCuentas.has(p.id);
-        const rehacerToggleBtn = hasRehacerable
-          ? `<button type="button" class="btn btn-sm" data-toggle-rehacer="${esc(p.id)}" style="${isRehacerMode ? "background:#DC2626;color:#FFFFFF;border-color:#DC2626" : "color:#B91C1C;border-color:#FCA5A5"}">${isRehacerMode ? "Cancelar rehacer" : "↩ Rehacer"}</button>`
-          : "";
-        const canEditFull = isAllPending;
-        const canDeletePed = isAllPending && getAssignedStaffRole() === "admin";
-        const paidWait = getPaidWaitingInfo(p, items);
-        const isOpen = expandedCuentas.has(p.id);
-        const chevSvg = `<svg class="cta-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
-        const quickBtns = [];
-        if (onlyBarra && (barEst === "pendiente" || barEst === "en_cocina")) {
-          quickBtns.push(`<button type="button" class="btn btn-ok btn-sm" data-set-barra-est="${esc(p.id)}" data-est="listo">✓ Listo</button>`);
-        } else if (isAllReady && p.estado !== "entregado") {
-          quickBtns.push(envioBtn);
-        }
-        if (!p.pagado) {
-          quickBtns.push(`<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>`);
-        }
-        const progEst = getPedidoProgressEst(items);
-        const allItemsReady = items.length > 0 && items.every((i) => i.estado_cocina === "listo" || i.estado_cocina === "entregado");
-        const isDeliveredAll = p.estado === "entregado" && allItemsReady;
-        const cardCls = isDeliveredAll && p.pagado
-          ? "entregado"
-          : (p.estado === "enviando" && allItemsReady ? "en_cocina" : (progEst || "en_cocina"));
-        const isEmptyRes = items.length === 0;
-        const headPillCls = isEmptyRes
-          ? "neutral"
-          : (p.estado === "enviando" && allItemsReady)
-            ? "info"
-            : isDeliveredAll
-              ? "ok"
-              : (progEst === "pendiente" ? "warn" : progEst === "en_cocina" ? "info" : "ok");
-        const headPillTxt = isEmptyRes ? "Sin ítems" : paidWait ? paidWait.pill : (p.estado === "enviando" && allItemsReady) ? "Enviando" : isDeliveredAll ? "Entregado" : p.pagado ? "Cobrada" : (progEst === "pendiente" ? "Pendiente" : progEst === "en_cocina" ? "Preparación" : "Abierta");
-        return `<div class="comanda-card cta-collapsible ${isOpen ? "" : "is-collapsed"} ${cardCls}">
-          <div class="comanda-head" data-toggle-cta="${esc(p.id)}" role="button" tabindex="0" aria-expanded="${isOpen ? "true" : "false"}">
-            <div style="min-width:0;flex:1">
-              <div class="comanda-num">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")}</div>
-              <div class="comanda-meta">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}</div>
-            </div>
-            <div class="cta-head-right">
-              <div class="cta-head-row">
-                <span class="pill ${headPillCls}">${headPillTxt}</span>
-                ${chevSvg}
-              </div>
-              <span class="cta-head-total money">${fmtARS(p.total)}</span>
-            </div>
-          </div>
-          ${quickBtns.length ? `<div class="cta-quick-bar">${quickBtns.join("")}</div>` : ""}
-          <div class="cta-card-body">
-          ${paidWait ? `<div class="comanda-note" style="background:#FEF3C7;color:#92400E;border-left:4px solid #F59E0B;font-weight:700">⚠️ ${paidWait.msg}</div>` : ""}
-          ${getHoraBannerHtml(p, p.pagado || p.estado === "entregado")}
-          ${dirBannerHtml(p)}
-          ${isEmptyRes ? `<div class="comanda-note" style="background:#F1F5F9;color:#334155;border-left:4px solid var(--teal);font-weight:700">🪑 Mesa reservada · Sin ítems todavía. Tocá <strong>+ Agregar</strong> para cargar el primer pedido.</div>` : buildAccountBodyHtml(items, { isGuest: false, pedId: p.id, tipo: p.tipo, pedEstado: p.estado })}
-          ${!p.pagado && /esperando comprobante/i.test(p.nota || "") ? `<div class="comanda-note">⏳ Esperando comprobante · ${esc((p.nota || "").replace(/\s*\(esperando comprobante\)/i, ""))}</div>` : renderNotasHtml(p.nota, "all")}
-          <div class="comanda-total-bar">
-            <span class="pill ${p.pagado ? "ok" : "warn"}">${p.pagado ? `✓ Pagado (${pmLabel(p.medio_pago)})` : "⚠️ Falta cobrar"}</span>
-            <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
-          </div>
-          <div class="comanda-actions">
-            ${barActionBtn}
-            ${envioBtn}
-            ${canEditFull ? `<button type="button" class="btn btn-sm" data-edit-ped="${esc(p.id)}">✎ Editar</button>` : ""}
-            ${!p.pagado && p.tipo !== "mesa" ? `<button type="button" class="btn btn-sm" data-edit-hora="${esc(p.id)}">✎ Hora</button>` : ""}
-            ${!p.pagado && (isEmptyRes || !canEditFull) ? `<button type="button" class="btn btn-primary btn-sm" data-add-to-ped="${esc(p.id)}">+ Agregar</button>` : ""}
-            ${!p.pagado ? `<button type="button" class="btn btn-ok btn-sm" data-cobrar="${esc(p.id)}">Cobrar</button>` : ""}
-            ${rehacerToggleBtn}
-            <button type="button" class="btn btn-sm" data-ver-comanda="${esc(p.id)}">Ticket</button>
-            ${canDeletePed ? `<button type="button" class="act-btn danger" data-del-ped="${esc(p.id)}" title="Eliminar pedido pendiente">✕</button>` : ""}
-          </div>
-          </div>
-        </div>`;
-      })
-      .join("");
-  };
+  const renderCuentas = () => window.AS_CUENTAS.renderCuentas({
+    state,
+    isPedidoInCurrentTurno,
+    ctaEstadoFilter,
+    esc,
+    fmtARS,
+    fmtTime,
+    TIPO_LBL,
+    getPedidoProgressEst,
+    rehacerModeCuentas,
+    getAssignedStaffRole,
+    expandedCuentas,
+    getHoraBannerHtml,
+    dirBannerHtml,
+    buildAccountBodyHtml,
+    renderNotasHtml,
+    pmLabel,
+  });
 
   // Render Carta (ABM) — con soporte de Categoría -> Subcategoría
   // -----------------------------------------------------------------------
@@ -2279,318 +2003,44 @@
 
   // Render Resumen por Turno / Caja (soporta turnos nocturnos que cruzan medianoche)
   // -----------------------------------------------------------------------
-  // 9. RESUMEN, CAJAS Y BALANCE HELADOS vs BODEGÓN
+  // 9. RESUMEN, CAJAS Y BALANCE HELADOS vs BODEGÓN — en /js/resumen.js
   // -----------------------------------------------------------------------
-  const computeSectorBalance = (peds) => {
-    const isReh = (it) => /\[URGENTE|REHACER\]/i.test(it.nota || "");
-    const res = {
-      helVendido: 0, helCobrado: 0, helPend: 0, helQty: 0,
-      bodVendido: 0, bodCobrado: 0, bodPend: 0,
-      helMedios: { efectivo: 0, transferencia: 0, mp: 0, tarjeta: 0 },
-      bySize: new Map(),
-    };
-    const pedMap = new Map(peds.map((p) => [p.id, p]));
-    state.items.forEach((it) => {
-      const p = pedMap.get(it.pedido_id);
-      if (!p || isReh(it)) return;
-      const lineTotal = Number(it.precio || 0) * Number(it.cantidad || 0);
-      if (lineTotal <= 0) return;
-      const prodObj = state.productos.find((x) => x.id === it.producto_id);
-      const isHel = prodObj ? isHeladoProd(prodObj) : /helado/i.test(it.nombre || "");
-      if (isHel) {
-        res.helVendido += lineTotal;
-        res.helQty += Number(it.cantidad || 0);
-        if (p.pagado) {
-          res.helCobrado += lineTotal;
-          if (res.helMedios[p.medio_pago] !== undefined) res.helMedios[p.medio_pago] += lineTotal;
-        } else {
-          res.helPend += lineTotal;
-        }
-        const lbl = fullItemName(it);
-        const cur = res.bySize.get(lbl) || { nombre: lbl, qty: 0, total: 0 };
-        cur.qty += Number(it.cantidad || 0);
-        cur.total += lineTotal;
-        res.bySize.set(lbl, cur);
-      } else {
-        res.bodVendido += lineTotal;
-        if (p.pagado) res.bodCobrado += lineTotal;
-        else res.bodPend += lineTotal;
-      }
-    });
-    return res;
-  };
-
-  const renderHeladosBalanceHtml = (peds) => {
-    const b = computeSectorBalance(peds);
-    const sizesArr = [...b.bySize.values()].sort((a, x) => x.qty - a.qty || x.total - a.total);
-    const mediosLbls = [["efectivo", "Efectivo"], ["transferencia", "Transferencia"], ["mp", "Cta Dni"], ["tarjeta", "Tarjeta"]];
-    const mediosHtml = mediosLbls
-      .filter(([k]) => b.helMedios[k] > 0)
-      .map(([k, lbl]) => `<div class="cjd-row"><span>${lbl}</span><strong class="money">${fmtARS(b.helMedios[k])}</strong></div>`)
-      .join("");
-    return `<div class="card-head" style="flex-wrap:wrap;gap:8px">
-        <div>
-          <h2>Balance por sector · Helados vs Bodegón</h2>
-          <span class="card-desc">Separado automático dentro de la misma caja</span>
-        </div>
-      </div>
-      <div style="padding:12px 16px;display:flex;flex-direction:column;gap:12px">
-        <div class="split-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
-          <div class="split-box">
-            <div class="split-box-lbl">🍦 Helados (${b.helQty} u.)</div>
-            <div class="split-box-val money">${fmtARS(b.helVendido)}</div>
-            <div style="font-size:0.76rem;color:var(--muted);margin-top:4px">Cobrado: <strong class="money">${fmtARS(b.helCobrado)}</strong>${b.helPend > 0 ? ` · Debe: <strong class="money" style="color:var(--amber)">${fmtARS(b.helPend)}</strong>` : ""}</div>
-          </div>
-          <div class="split-box">
-            <div class="split-box-lbl">🍽 Bodegón (Comida + Bebida)</div>
-            <div class="split-box-val money">${fmtARS(b.bodVendido)}</div>
-            <div style="font-size:0.76rem;color:var(--muted);margin-top:4px">Cobrado: <strong class="money">${fmtARS(b.bodCobrado)}</strong>${b.bodPend > 0 ? ` · Debe: <strong class="money" style="color:var(--amber)">${fmtARS(b.bodPend)}</strong>` : ""}</div>
-          </div>
-        </div>
-        ${mediosHtml ? `<div class="cjd-box"><div style="font-size:0.78rem;font-weight:800;color:var(--muted);margin-bottom:4px">Cobrado de Helados por medio</div>${mediosHtml}</div>` : ""}
-        ${sizesArr.length ? `<div class="cjd-box"><div style="font-size:0.78rem;font-weight:800;color:var(--muted);margin-bottom:4px">Detalle Helados vendidos</div>${sizesArr.map((x) => `<div class="cjd-row"><span><strong>${x.qty}x</strong> ${esc(x.nombre)}</span><strong class="money">${fmtARS(x.total)}</strong></div>`).join("")}</div>` : `<div style="font-size:0.84rem;color:var(--muted)">Sin ventas de helados en este turno todavía.</div>`}
-      </div>`;
-  };
-
-  const renderResumen = () => {
-    if (!state.cajas) state.cajas = [];
-    const openC = getOpenCaja();
-    const resQuickLocal = document.getElementById("res-quick-local");
-    if (resQuickLocal) {
-      const showQuick = isBodegonOpenNow() || isHeladosOpenNow() || Boolean(openC);
-      resQuickLocal.hidden = !showQuick;
-      resQuickLocal.style.display = showQuick ? "flex" : "none";
-    }
-    syncLocalConfigUI();
-    const btnOpen = document.getElementById("btn-abrir-caja");
-    const btnClose = document.getElementById("btn-cerrar-caja");
-    const headTitle = document.getElementById("caja-head-title");
-    const headSub = document.getElementById("caja-head-sub");
-    const mediosSub = document.getElementById("res-medios-sub");
-
-    let turnoPeds = [];
-    if (openC) {
-      btnOpen.hidden = true;
-      btnClose.hidden = false;
-      headTitle.textContent = `Caja abierta · ${fmtDmy(openC.fecha_caja)}`;
-      headSub.textContent = `Abierta ${fmtTime(openC.abierta_at)} hs`;
-      mediosSub.textContent = `Turno del ${fmtDmy(openC.fecha_caja)} (abierta ${fmtTime(openC.abierta_at)} hs)`;
-      turnoPeds = state.pedidos.filter((p) => p.estado !== "cancelado" && (p.caja_id === openC.id || (!p.caja_id && p.created_at >= openC.abierta_at)));
-    } else {
-      btnOpen.hidden = false;
-      btnClose.hidden = true;
-      headTitle.textContent = "Sin caja abierta";
-      headSub.textContent = "Tocá Abrir caja para iniciar el turno";
-      const today = todayIso();
-      mediosSub.textContent = "Pedidos de hoy (sin turno abierto)";
-      turnoPeds = state.pedidos.filter((p) => p.estado !== "cancelado" && !p.caja_id && String(p.created_at || "").slice(0, 10) === today);
-    }
-
-    const turnoPedsNonEmpty = turnoPeds.filter((p) => Number(p.total || 0) > 0 || state.items.some((i) => i.pedido_id === p.id));
-    const totalVendido = turnoPedsNonEmpty.reduce((s, p) => s + Number(p.total || 0), 0);
-    const cobrados = turnoPedsNonEmpty.filter((p) => p.pagado);
-    const totalCobrado = cobrados.reduce((s, p) => s + Number(p.total || 0), 0);
-    const totalPend = totalVendido - totalCobrado;
-
-    const visHoy = (() => {
-      const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
-      const row = visitasDiarias.find((v) => String(v.fecha || "").slice(0, 10) === todayKey);
-      return Number(row?.visitas || 0);
-    })();
-    const vis7d = (() => {
-      const cutoff = new Date(Date.now() - 6 * 86400000);
-      const cutKey = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(cutoff);
-      return visitasDiarias.filter((v) => String(v.fecha || "").slice(0, 10) >= cutKey).reduce((s, v) => s + Number(v.visitas || 0), 0);
-    })();
-    const visTotal = visitasDiarias.reduce((s, v) => s + Number(v.visitas || 0), 0);
-    const visKpiHtml = isAdminUser()
-      ? `<div class="kpi"><div class="kpi-lbl">Visitas hoy</div><div class="kpi-val">${visHoy}</div><div class="kpi-sub">7 días: ${vis7d} · Total: ${visTotal}</div></div>`
-      : "";
-
-    document.getElementById("res-kpis").innerHTML = `
-      <div class="kpi mint"><div class="kpi-lbl">${openC ? "Vendido en turno" : "Total vendido"}</div><div class="kpi-val money">${fmtARS(totalVendido)}</div><div class="kpi-sub">${turnoPedsNonEmpty.length} pedido(s)</div></div>
-      <div class="kpi navy"><div class="kpi-lbl">Cobrado</div><div class="kpi-val money">${fmtARS(totalCobrado)}</div><div class="kpi-sub">${cobrados.length} pagado(s)</div></div>
-      <div class="kpi amber"><div class="kpi-lbl">Sin cobrar</div><div class="kpi-val money">${fmtARS(totalPend)}</div><div class="kpi-sub">${turnoPedsNonEmpty.length - cobrados.length} pendiente(s)</div></div>
-      <div class="kpi"><div class="kpi-lbl">Ticket promedio</div><div class="kpi-val money">${fmtARS(turnoPedsNonEmpty.length ? totalVendido / turnoPedsNonEmpty.length : 0)}</div><div class="kpi-sub">Promedio por orden</div></div>
-      ${visKpiHtml}
-    `;
-
-    const medios = [
-      ["efectivo", "Efectivo"],
-      ["transferencia", "Transferencia"],
-      ["mp", "Cta Dni"],
-      ["tarjeta", "Tarjeta"],
-    ];
-    document.getElementById("res-medios").innerHTML = medios
-      .map(([k, lbl]) => {
-        const sum = cobrados.filter((p) => p.medio_pago === k).reduce((s, p) => s + Number(p.total || 0), 0);
-        return `<div class="split-box"><div class="split-box-lbl">${lbl}</div><div class="split-box-val money">${fmtARS(sum)}</div></div>`;
-      })
-      .join("");
-    const helCard = document.getElementById("res-helados-card");
-    if (helCard) helCard.innerHTML = renderHeladosBalanceHtml(turnoPeds);
-
-    const cerradas = state.cajas.filter((c) => c.estado === "cerrada").sort((a, b) => String(b.abierta_at || "").localeCompare(String(a.abierta_at || "")));
-    document.getElementById("cajas-hist-list").innerHTML = cerradas.length
-      ? cerradas.map((c) => {
-          const cPeds = state.pedidos.filter((p) =>
-            p.estado !== "cancelado" && (
-              p.caja_id === c.id ||
-              (!p.caja_id && p.created_at >= c.abierta_at && (!c.cerrada_at || p.created_at <= c.cerrada_at))
-            )
-          );
-          const liveVendido = cPeds.length ? cPeds.reduce((s, p) => s + Number(p.total || 0), 0) : Number(c.total_vendido || 0);
-          const liveCobrado = cPeds.length ? cPeds.filter((p) => p.pagado).reduce((s, p) => s + Number(p.total || 0), 0) : Number(c.total_cobrado || 0);
-          const liveCnt = cPeds.length || Number(c.cant_pedidos || 0);
-          const pend = Math.max(0, liveVendido - liveCobrado);
-          return `
-          <div class="grp-row clickable" data-open-caja="${esc(c.id)}" title="Ver qué se consumió y pendientes">
-            <div class="grp-row-main">
-              <div class="grp-row-title">
-                <span>Caja ${fmtDmy(c.fecha_caja)}</span>
-                <span class="pill ok">Cerrada</span>
-                ${pend > 0 ? `<span class="pill warn">Falta cobrar ${fmtARS(pend)}</span>` : ""}
-              </div>
-              <div class="grp-row-meta">${fmtTime(c.abierta_at)} → ${fmtTime(c.cerrada_at)} hs · ${liveCnt} pedido(s) · Cobrado ${fmtARS(liveCobrado)} · Tocá para ver detalle</div>
-            </div>
-            <div class="grp-row-right"><strong class="money" style="font-size:15px">${fmtARS(liveVendido)}</strong></div>
-          </div>`;
-        }).join("")
-      : `<div class="empty-state">Todavía no hay cajas cerradas.</div>`;
-  };
+  const renderResumen = () => window.AS_RESUMEN.renderResumen({
+    state,
+    getOpenCaja,
+    isBodegonOpenNow,
+    isHeladosOpenNow,
+    syncLocalConfigUI,
+    fmtDmy,
+    fmtTime,
+    todayIso,
+    visitasDiarias,
+    isAdminUser,
+    fmtARS,
+    esc,
+    isHeladoProd,
+    fullItemName,
+  });
 
   let currentCajaId = null;
   let cajaDetTab = "resumen";
   const expandedCajaPeds = new Set();
 
-  const renderCajaDetalle = () => {
-    const viewEl = document.getElementById("view-caja-detalle");
-    const c = (state.cajas || []).find((x) => x.id === currentCajaId);
-    if (!viewEl || !c) return;
-
-    const peds = state.pedidos.filter((p) =>
-      p.estado !== "cancelado" && (
-        p.caja_id === c.id ||
-        (!p.caja_id && p.created_at >= c.abierta_at && (!c.cerrada_at || p.created_at <= c.cerrada_at))
-      )
-    ).slice().sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0));
-    const pedIds = new Set(peds.map((p) => p.id));
-    const allItems = state.items.filter((i) => pedIds.has(i.pedido_id));
-    const isRehacerFn = (it) => /\[URGENTE|REHACER\]/i.test(it.nota || "");
-    const soldItems = allItems.filter((i) => !isRehacerFn(i));
-    const rehacerItems = allItems.filter(isRehacerFn);
-    const pendPeds = peds.filter((p) => !p.pagado);
-    const openC = getOpenCaja();
-    const deudaTotal = pendPeds.reduce((s, p) => s + Number(p.total || 0), 0);
-
-    // Ranking de productos vendidos (sin Rehacer $0 y con nombre completo)
-    const byProd = new Map();
-    soldItems.forEach((it) => {
-      const k = fullItemName(it);
-      const cur = byProd.get(k) || { nombre: k, qty: 0, total: 0 };
-      cur.qty += Number(it.cantidad || 0);
-      cur.total += Number(it.precio || 0) * Number(it.cantidad || 0);
-      byProd.set(k, cur);
-    });
-    const prodList = [...byProd.values()].sort((a, b) => b.qty - a.qty || b.total - a.total);
-    const totalSoldUnits = prodList.reduce((s, x) => s + x.qty, 0);
-
-    // Solo medios de pago con valor > 0
-    const mediosActive = [
-      ["efectivo", "Efectivo"], ["transferencia", "Transferencia"], ["mp", "Cta Dni"], ["tarjeta", "Tarjeta"],
-    ].map(([k, lbl]) => ({
-      lbl,
-      sum: peds.filter((p) => p.pagado && p.medio_pago === k).reduce((s, p) => s + Number(p.total || 0), 0),
-    })).filter((m) => m.sum > 0);
-
-    const liveVendidoDet = peds.length ? peds.reduce((s, p) => s + Number(p.total || 0), 0) : Number(c.total_vendido || 0);
-    const liveCobradoDet = peds.length ? peds.filter((p) => p.pagado).reduce((s, p) => s + Number(p.total || 0), 0) : Number(c.total_cobrado || 0);
-
-    const resumenPanel = `
-      <div class="cjd-kpis">
-        <div class="cjd-kpi"><span>Vendido (${peds.length})</span><strong class="money">${fmtARS(liveVendidoDet)}</strong></div>
-        <div class="cjd-kpi ok"><span>Cobrado</span><strong class="money">${fmtARS(liveCobradoDet)}</strong></div>
-        <div class="cjd-kpi warn"><span>Debe (${pendPeds.length})</span><strong class="money">${fmtARS(deudaTotal)}</strong></div>
-      </div>
-      <div>
-        <div class="cjd-sec-title">Medios de pago</div>
-        <div class="cjd-box">
-          ${mediosActive.length
-            ? mediosActive.map((m) => `<div class="cjd-row"><span>${m.lbl}</span><strong class="money">${fmtARS(m.sum)}</strong></div>`).join("")
-            : `<div style="font-size:0.84rem;color:var(--muted)">Sin cobros registrados.</div>`}
-        </div>
-      </div>
-      <div class="card" style="margin-top:12px;border:1px solid var(--border)">
-        ${renderHeladosBalanceHtml(peds)}
-      </div>
-      ${pendPeds.length ? `<div style="margin-top:12px">
-        <div class="cjd-sec-title">Deudas / Sin cobrar (${pendPeds.length})</div>
-        <div class="cjd-box">
-          ${pendPeds.map((p) => `<div class="cjd-row">
-            <span><strong>#${p.numero}</strong> · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")} (<span class="money">${fmtARS(p.total)}</span>)</span>
-            ${openC ? `<button type="button" class="btn btn-sm btn-primary" data-move-caja="${esc(p.id)}">Pasar a hoy</button>` : `<span class="pill warn">Debe</span>`}
-          </div>`).join("")}
-        </div>
-      </div>` : ""}
-    `;
-
-    const productosPanel = `
-      <div class="cjd-box">
-        ${prodList.length
-          ? prodList.map((pr) => `<div class="cjd-row"><span><strong>${pr.qty}x</strong> ${esc(pr.nombre)}</span><strong class="money">${fmtARS(pr.total)}</strong></div>`).join("")
-          : `<div style="font-size:0.84rem;color:var(--muted)">Sin productos vendidos.</div>`}
-      </div>
-      ${rehacerItems.length ? `<div style="margin-top:12px">
-        <div class="cjd-sec-title">Rehacer sin cargo (${rehacerItems.length})</div>
-        <div class="cjd-box">
-          ${rehacerItems.map((it) => `<div class="cjd-row"><span>1x ${esc(fullItemName(it))}</span><span class="pill danger">Sin cargo</span></div>`).join("")}
-        </div>
-      </div>` : ""}
-    `;
-
-    const pedidosPanel = `
-      <div class="cjd-ped-list">
-        ${peds.length ? peds.map((p) => {
-          const pIts = allItems.filter((i) => i.pedido_id === p.id && !isRehacerFn(i));
-          const isOpen = expandedCajaPeds.has(p.id);
-          const pBadge = p.pagado
-            ? `<span class="pill ok" style="font-size:0.68rem;padding:2px 7px">${pmLabel(p.medio_pago)}</span>`
-            : `<span class="pill warn" style="font-size:0.68rem;padding:2px 7px">Debe</span>`;
-          return `<div class="cjd-ped-card ${p.pagado ? "is-paid" : "is-debt"}">
-            <div class="cjd-ped-head" data-cjd-ped-toggle="${esc(p.id)}">
-              <div style="min-width:0;flex:1">
-                <div style="font-weight:800;color:#FFFFFF;font-size:0.95rem">#${p.numero} · ${esc(p.cliente || TIPO_LBL[p.tipo] || "Cuenta")}</div>
-                <div style="font-size:0.75rem;color:rgba(255,255,255,0.8);margin-top:2px">${TIPO_LBL[p.tipo] || ""} · ${fmtTime(p.created_at)} hs${p.creado_por ? ` · Por ${esc(p.creado_por)}` : ""}</div>
-              </div>
-              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
-                <div style="display:flex;align-items:center;gap:6px">${pBadge}<span style="font-size:0.8rem;color:rgba(255,255,255,0.85)">${isOpen ? "▾" : "▸"}</span></div>
-                <strong class="money" style="font-size:0.92rem;color:#FFFFFF">${fmtARS(p.total)}</strong>
-              </div>
-            </div>
-            <div class="cjd-ped-body" ${isOpen ? "" : "hidden"}>
-              ${pIts.map((i) => `<div class="cjd-ped-item"><span><strong>${i.cantidad}x</strong> ${esc(fullItemName(i))}${i.nota ? `<div style="font-size:0.72rem;color:var(--muted)">${esc(i.nota)}</div>` : ""}</span><span class="money">${fmtARS(Number(i.precio) * Number(i.cantidad))}</span></div>`).join("")}
-            </div>
-          </div>`;
-        }).join("") : `<div class="empty-state">Sin pedidos en esta caja.</div>`}
-      </div>
-    `;
-
-    viewEl.innerHTML = `
-      <div class="cjd-head-bar">
-        <button type="button" class="btn btn-sm" data-cjd-back="1">← Volver a Resumen</button>
-        <div style="text-align:right">
-          <div style="font-weight:800;color:var(--navy);font-size:0.98rem">Caja ${fmtDmy(c.fecha_caja)}</div>
-          <div style="font-size:0.76rem;color:var(--muted)">${fmtTime(c.abierta_at)} → ${fmtTime(c.cerrada_at)} hs</div>
-        </div>
-      </div>
-      <div class="com-tabs" style="margin-bottom:12px">
-        <button type="button" class="com-tab ${cajaDetTab === "resumen" ? "active" : ""}" data-cjd-tab="resumen"><span>Resumen</span></button>
-        <button type="button" class="com-tab ${cajaDetTab === "productos" ? "active" : ""}" data-cjd-tab="productos"><span>Productos</span><span class="tab-cnt">${totalSoldUnits}</span></button>
-        <button type="button" class="com-tab ${cajaDetTab === "pedidos" ? "active" : ""}" data-cjd-tab="pedidos"><span>Pedidos</span><span class="tab-cnt">${peds.length}</span></button>
-      </div>
-      ${cajaDetTab === "resumen" ? resumenPanel : cajaDetTab === "productos" ? productosPanel : pedidosPanel}
-    `;
-  };
+  const renderCajaDetalle = () => window.AS_RESUMEN.renderCajaDetalle({
+    state,
+    currentCajaId,
+    cajaDetTab,
+    expandedCajaPeds,
+    getOpenCaja,
+    fullItemName,
+    fmtARS,
+    fmtDmy,
+    fmtTime,
+    TIPO_LBL,
+    pmLabel,
+    esc,
+    isHeladoProd,
+  });
 
   const openCajaDetalle = (cajaId) => {
     currentCajaId = cajaId;
