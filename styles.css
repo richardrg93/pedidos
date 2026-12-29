@@ -1664,7 +1664,7 @@ body[data-role="cliente"] .toast {
   .com-group { box-shadow: none; background: transparent; border-radius: 0; margin-bottom: 10px; }
   .com-group-head { border-radius: 10px; }
   .com-group .comandas-grid { padding: 10px 0 4px; gap: 10px; }
-  .toast-container { top: 108px; right: 12px; left: 12px; bottom: auto; align-items: center; }
+  .toast-container { top: auto; right: 12px; left: 12px; bottom: 86px; align-items: center; }
   .toast {
     width: auto;
     max-width: 100%;
