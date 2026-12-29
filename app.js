@@ -102,9 +102,10 @@
     if (td.t2_ini && td.t2_fin) segs.push(`${td.t2_ini}–${td.t2_fin}`);
     return segs.length ? `Hoy: ${segs.join(" y ")} hs` : "Hoy cerrado";
   };
-  const renderHorariosEditor = () => {
+  const renderHorariosEditor = (force = false) => {
     const box = document.getElementById("cfg-horarios-list");
     if (!box) return;
+    if (!force && (box.contains(document.activeElement) || box.dataset.dirty === "1")) return;
     box.innerHTML = DIAS_ORDER.map(([dow, label]) => {
       const d = getDayHorario(dow);
       return `<div class="horario-day-row ${d.activo ? "" : "off"}" data-hdow="${dow}">
@@ -215,6 +216,18 @@
     if (hidePrEl) hidePrEl.checked = localCfg.ocultar_precios === true;
     if (segEl) segEl.checked = localCfg.mostrar_seguimiento !== false;
     if (waEl && document.activeElement !== waEl) waEl.value = fmtWaDisplay(getLocalWa());
+    const autoBtn = document.getElementById("btn-mode-auto");
+    if (autoBtn) {
+      const dowKey = String(new Date().getDay());
+      const dHoy = getDayHorario(dowKey);
+      const t1 = dHoy.t1_ini && dHoy.t1_fin ? `${dHoy.t1_ini}–${dHoy.t1_fin}` : "";
+      const t2 = dHoy.t2_ini && dHoy.t2_fin ? `${dHoy.t2_ini}–${dHoy.t2_fin}` : "";
+      const hoyTxt = dHoy.activo ? ([t1, t2].filter(Boolean).join(" y ") || "Cerrado") : "Cerrado";
+      const isAuto = localCfg.modo_horario === "auto";
+      autoBtn.textContent = isAuto
+        ? `🕒 Horario automático: ACTIVO (hoy ${hoyTxt})`
+        : `🕒 Activar horario automático (hoy ${hoyTxt})`;
+    }
     renderHorariosEditor();
 
     if (!IS_GUEST_MODE) return;
@@ -5693,7 +5706,7 @@
     renderResumen();
     toast("Estado del local actualizado ✓");
   };
-  document.getElementById("btn-save-horarios")?.addEventListener("click", () => {
+  document.getElementById("btn-save-horarios")?.addEventListener("click", async () => {
     const horarios = {};
     document.querySelectorAll("#cfg-horarios-list .horario-day-row").forEach((row) => {
       const dow = row.dataset.hdow;
@@ -5705,9 +5718,19 @@
         t2_fin: row.querySelector('[data-hf="t2_fin"]')?.value || "",
       };
     });
-    saveLocalCfg({ horarios });
+    const box = document.getElementById("cfg-horarios-list");
+    if (box) box.dataset.dirty = "0";
+    await saveLocalCfg({ horarios });
+    renderHorariosEditor(true);
+    toast("Horarios guardados ✓");
+  });
+  document.getElementById("cfg-horarios-list")?.addEventListener("input", () => {
+    const box = document.getElementById("cfg-horarios-list");
+    if (box) box.dataset.dirty = "1";
   });
   document.getElementById("cfg-horarios-list")?.addEventListener("change", (e) => {
+    const box = document.getElementById("cfg-horarios-list");
+    if (box) box.dataset.dirty = "1";
     if (e.target.dataset.hf === "activo") {
       e.target.closest(".horario-day-row")?.classList.toggle("off", !e.target.checked);
     }
