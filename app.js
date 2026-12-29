@@ -6331,7 +6331,7 @@
             <strong class="comanda-total-val money">${fmtARS(p.total)}</strong>
           </div>
           ${!p.pagado
-            ? `<div class="comanda-actions"><button type="button" class="btn btn-ok btn-sm" data-guest-wa="${esc(p.id)}">WhatsApp</button><button type="button" class="btn btn-primary btn-sm" data-guest-add="${esc(p.id)}">+ Sumar productos</button></div>`
+            ? `<div class="comanda-actions"><button type="button" class="btn btn-ok btn-sm" data-guest-wa="${esc(p.id)}">WhatsApp</button><button type="button" class="btn btn-primary btn-sm" ${est === "pendiente" ? `data-guest-add="${esc(p.id)}"` : `disabled title="Ya está en preparación o listo. Escribinos por WhatsApp para sumar algo." style="opacity:0.45;cursor:not-allowed"`}>+ Sumar productos</button></div>`
             : (est === "listo" && (p.tipo !== "envio" || isEntregado)
                 ? `<div class="comanda-actions"><button type="button" class="btn btn-sm" data-guest-archive="${esc(p.id)}" data-num="${esc(p.numero)}">Quitar de mi lista</button></div>`
                 : "")}
