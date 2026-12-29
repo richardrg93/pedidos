@@ -1104,7 +1104,11 @@
               </div>
             </button>`;
           }
+          const sThumb = p.imagen_url
+            ? `<img class="py-compact-thumb" src="${esc(p.imagen_url)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.style.display='none'" />`
+            : "";
           return `<button type="button" class="dish-card py-compact barra no-price" disabled aria-disabled="true">
+            ${sThumb}
             <div class="py-compact-info">
               <div class="py-dish-name">${esc(p.nombre)}</div>
               ${descHtml}
@@ -1160,7 +1164,11 @@
             </div>
           </button>`;
         }
+        const sThumb = p.imagen_url
+          ? `<img class="py-compact-thumb" src="${esc(p.imagen_url)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.style.display='none'" />`
+          : "";
         return `<button type="button" class="dish-card py-compact barra ${sectorClosed ? "no-price" : ""} ${inCartQty > 0 ? "in-cart" : ""}" data-add-prod="${esc(p.id)}">
+          ${sThumb}
           <div class="py-compact-info">
             <div class="py-dish-name">${esc(p.nombre)}</div>
             ${descHtml}
