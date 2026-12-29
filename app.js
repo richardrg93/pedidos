@@ -4423,7 +4423,7 @@
     };
     const openHeladoModal = (p) => {
       heladoProd = p;
-      heladoMax = /1\/4/.test(p.nombre) ? 3 : 4;
+      heladoMax = /(1\/4|1\/2)/.test(p.nombre) ? 3 : 4;
       heladoPicked = [];
       document.getElementById("helado-modal-title").textContent = p.nombre;
       document.getElementById("helado-modal-sub").textContent = `${fmtARS(p.precio)} · Elegí hasta ${heladoMax} gustos`;
