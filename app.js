@@ -167,11 +167,6 @@
     const envOn = localCfg.envios_activos !== false;
     const retOn = localCfg.retiros_activos !== false;
     const pillTxt = bodOpen && helOpen ? "Todo abierto" : helOpen ? "Solo Helados" : bodOpen ? "Solo Bodegón" : "Cerrado";
-    const pill = document.getElementById("cfg-open-pill");
-    if (pill) {
-      pill.textContent = localCfg.modo_horario === "auto" ? `${pillTxt} (Auto)` : pillTxt;
-      pill.className = `pill ${anyOpen ? "ok" : "danger"}`;
-    }
     const resQuickLocal = document.getElementById("res-quick-local");
     if (resQuickLocal) {
       const showQuick = anyOpen || Boolean(getOpenCaja());
@@ -209,26 +204,11 @@
         b.classList.toggle("active", b.dataset.quickMode === activeQuick);
       }
     });
-    const btnEnv = document.getElementById("btn-toggle-envios");
-    const lblEnv = document.getElementById("lbl-toggle-envios");
-    if (btnEnv) btnEnv.classList.toggle("on", envOn);
-    if (lblEnv) lblEnv.textContent = envOn ? "SÍ" : "NO";
-    const btnRet = document.getElementById("btn-toggle-retiros");
-    const lblRet = document.getElementById("lbl-toggle-retiros");
-    if (btnRet) btnRet.classList.toggle("on", retOn);
-    if (lblRet) lblRet.textContent = retOn ? "SÍ" : "NO";
-    document.getElementById("cfg-del-grid")?.classList.toggle("is-closed", !anyOpen);
     const showNoDelWarn = anyOpen && !envOn && !retOn;
-    const wCfg = document.getElementById("cfg-local-warn");
     const wRes = document.getElementById("res-local-warn");
-    if (wCfg) wCfg.hidden = !showNoDelWarn;
     if (wRes) wRes.hidden = !showNoDelWarn;
     const resPauseDel = document.getElementById("res-btn-pause-del");
     if (resPauseDel) resPauseDel.hidden = !(anyOpen && (envOn || retOn));
-    const cfgEnDel = document.getElementById("cfg-btn-enable-del");
-    const cfgDisDel = document.getElementById("cfg-btn-disable-del");
-    if (cfgEnDel) cfgEnDel.hidden = envOn && retOn;
-    if (cfgDisDel) cfgDisDel.hidden = !envOn && !retOn;
     const btnsIniEl = document.getElementById("cfg-btns-inicio");
     const combosIniEl = document.getElementById("cfg-combos-inicio");
     const hidePrEl = document.getElementById("cfg-ocultar-precios");
@@ -312,62 +292,17 @@
     }
   };
 
-  const ARTESANO_SEED = [
-    { nombre: "Pizzas", platos: [
-      ["Pizza de muzzarella", 12000], ["Pizza napolitana", 14000], ["Pizza de jamón y morrones", 15500],
-      ["Pizza fugazzeta", 14500], ["Pizza cuatro quesos", 17000],
-    ]},
-    { nombre: "Hamburguesas", platos: [
-      ["Hamburguesa clásica", 10500], ["Hamburguesa con cheddar y panceta", 13000],
-      ["Hamburguesa doble", 15500], ["Hamburguesa completa", 14000], ["Hamburguesa de lentejas", 11000],
-    ]},
-    { nombre: "Milanesas XXL", platos: [
-      ["Milanesa XXL clásica", 23000], ["Milanesa XXL napolitana", 28000],
-      ["Milanesa XXL a caballo", 26000], ["Milanesa XXL con cheddar y panceta", 30000],
-    ]},
-    { nombre: "Empanadas", platos: [
-      ["Empanada de carne", 2200], ["Empanada de carne picante", 2300], ["Empanada de pollo", 2100],
-      ["Empanada de jamón y queso", 2000], ["Empanada de humita", 2000], ["Empanada caprese", 2100],
-    ]},
-    { nombre: "Pastas", platos: [
-      ["Ravioles de ricota con filetto", 13500], ["Ravioles de verdura con estofado", 16000],
-      ["Sorrentinos de jamón y queso con crema", 15500], ["Sorrentinos de calabaza con cuatro quesos", 17000],
-      ["Ñoquis de papa con bolognesa", 14000], ["Ñoquis de papa con salsa rosa", 13000],
-      ["Canelones de verdura con salsa mixta", 15000], ["Canelones de carne con salsa blanca", 16500],
-      ["Tallarines con pesto", 12500], ["Tallarines con estofado", 15000],
-    ]},
-    { nombre: "Bebidas", destino: "barra", platos: [
-      ["Coca-Cola", 2500], ["Fanta", 2500], ["Sprite", 2500], ["Pomelo", 2500],
-    ]},
-    { nombre: "Helados", destino: "barra", platos: [
-      ["Pote de helado 1/4 KG", 7000], ["Pote de helado 1/2 KG", 13000], ["Pote de helado 1 KG", 21000],
-    ]},
-  ];
-
-  const HELADO_SABORES = [
-    "Limón",
-    "Dulce de leche",
-    "Super dulce de leche",
-    "Dulce de granizado",
-    "Tramontana",
-    "Frutos rojos al agua",
-    "Crema americana",
-    "Menta granizada",
-    "Chocolate",
-    "Chocolate con almendras",
-    "Granizado",
-    "Sambayón",
-    "Frutilla al agua",
-    "Frutilla a la crema",
-    "Banana con dulce de leche",
-    "Maracuyá",
-  ];
+  // Constantes compartidas extraídas a /js/constants.js (v282)
+  const { HELADO_SABORES, ARTESANO_SEED, catTileImgFor } = window.AS_CONST || {
+    HELADO_SABORES: [],
+    ARTESANO_SEED: [],
+    catTileImgFor: () => "",
+  };
   let heladoProd = null;
   let heladoMax = 3;
   let heladoPicked = [];
   let persProd = null;
   let persChosenSize = null;
-  let persPicked = [];
 
   const makeDemoState = () => {
     const categorias = [];
@@ -698,7 +633,6 @@
   };
 
   const updateBadges = () => {
-    const pill = document.getElementById("sync-status-pill");
     const authLbl = document.getElementById("top-auth-lbl");
     const banner = document.getElementById("demo-banner");
     const logoutBtn = document.getElementById("btn-logout");
@@ -720,13 +654,11 @@
     if (opLbl) opLbl.textContent = activeStaff || "Richard";
     const authBtn = document.getElementById("btn-auth-modal");
     if (sbUser) {
-      if (pill) pill.textContent = "Conectado · Nube";
       authLbl.textContent = sbUser.email.split("@")[0];
       if (authBtn) { authBtn.classList.add("cloud-on"); authBtn.classList.remove("cloud-off"); }
       banner.hidden = true;
       if (logoutBtn) logoutBtn.hidden = false;
     } else {
-      if (pill) pill.textContent = "Sin sesión";
       authLbl.textContent = "Iniciar sesión";
       if (authBtn) { authBtn.classList.add("cloud-off"); authBtn.classList.remove("cloud-on"); }
       banner.hidden = IS_GUEST_MODE;
@@ -1045,18 +977,6 @@
       if (!heladosOnlyMode && drinkTopCats.length) tabsHtml += mkTab("__bebidas__", "Bebidas", "/img/cat-bebidas.jpg");
       chipsEl.innerHTML = tabsHtml;
     } else {
-      const catTileImgFor = (name) => {
-        const n = String(name || "").toLowerCase();
-        if (n.includes("pizza")) return "/img/cat-pizzas.webp";
-        if (n.includes("milanesa") || n.includes("plato del d")) return "/img/cat-milanesas.webp";
-        if (n.includes("hamburg")) return "/img/cat-hamburguesas.webp";
-        if (n.includes("papa")) return "/img/cat-papas.jpg";
-        if (n.includes("empanada")) return "/img/cat-empanadas.webp";
-        if (n.includes("helado") || n.includes("postre")) return "/img/helado-kilo.jpg";
-        if (n.includes("infusi")) return "/img/cat-infusiones.jpg";
-        if (n.includes("bebida") || n.includes("cerveza") || n.includes("trago") || n.includes("vino") || n.includes("lata")) return "/img/cat-bebidas.jpg";
-        return "";
-      };
       const heladosTopCats = topCats.filter((c) => /helado/i.test(c.nombre || ""));
       const staffCats = heladosOnlyMode ? heladosTopCats : topCats;
       if (heladosOnlyMode && activeCatFilter && !heladosTopCats.some((c) => c.id === activeCatFilter)) {
@@ -2260,18 +2180,6 @@
   };
 
   let cartaCatFilter = "";
-  const catTileImgFor = (name) => {
-    const n = String(name || "").toLowerCase();
-    if (n.includes("pizza")) return "/img/cat-pizzas.webp";
-    if (n.includes("milanesa") || n.includes("plato del d")) return "/img/cat-milanesas.webp";
-    if (n.includes("hamburg")) return "/img/cat-hamburguesas.webp";
-    if (n.includes("papa")) return "/img/cat-papas.jpg";
-    if (n.includes("empanada")) return "/img/cat-empanadas.webp";
-    if (n.includes("helado") || n.includes("postre")) return "/img/helado-kilo.jpg";
-    if (n.includes("infusi")) return "/img/cat-infusiones.jpg";
-    if (n.includes("bebida") || n.includes("cerveza") || n.includes("trago") || n.includes("vino") || n.includes("lata")) return "/img/cat-bebidas.jpg";
-    return "";
-  };
 
   const renderCarta = () => {
     const cntProds = document.getElementById("carta-cnt-prods");
@@ -4572,7 +4480,6 @@
 
     function openPersonalizarModal(p) {
       persProd = p;
-      persPicked = [];
       document.getElementById("pers-title").textContent = p.nombre;
       document.getElementById("pers-sub").textContent = fmtARS(p.precio);
       const pImg = document.getElementById("pers-img");
@@ -6489,7 +6396,6 @@
     const url = `${window.location.origin}/`;
     try { await navigator.clipboard.writeText(url); toast("Link cliente copiado ✓"); } catch (_) { toast(url); }
   };
-  document.getElementById("btn-copy-guest-link")?.addEventListener("click", copyGuestLinkFn);
   document.getElementById("btn-copy-guest-more")?.addEventListener("click", copyGuestLinkFn);
   const btnRefMy = document.getElementById("btn-refresh-my");
   if (btnRefMy) btnRefMy.addEventListener("click", loadMyGuestOrders);

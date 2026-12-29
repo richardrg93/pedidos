@@ -1,5 +1,5 @@
-const CACHE_NAME = "synaux-pedidos-v281";
-const ASSETS = ["./index.html", "./styles.css", "./app.js", "./supabase-config.js", "./manifest.json", "./manifest-admin.json", "./icon.svg", "./icon-admin.svg"];
+const CACHE_NAME = "synaux-pedidos-v282";
+const ASSETS = ["./index.html", "./styles.css", "./js/constants.js", "./app.js", "./supabase-config.js", "./manifest.json", "./manifest-admin.json", "./icon.svg", "./icon-admin.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {}));
