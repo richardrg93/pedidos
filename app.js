@@ -2243,6 +2243,68 @@
     if (!prev) return;
     if (url) { prev.src = url; prev.hidden = false; } else { prev.hidden = true; prev.src = ""; }
   });
+  document.getElementById("btn-prod-gen-img")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const nombre = (document.getElementById("prod-nombre")?.value || "").trim();
+    const descripcion = (document.getElementById("prod-desc")?.value || "").trim();
+    const catSel = document.getElementById("prod-cat");
+    const categoria = catSel?.selectedOptions?.[0]?.textContent?.trim() || "";
+    if (!nombre) { toast("Escribí el nombre del producto primero."); return; }
+    if (!sbClient || !sbUser) { toast("Iniciá sesión en el local para generar imágenes."); return; }
+    await runLocked("gen-prod-img", btn, "Generando…", async () => {
+      const { data: sessData } = await sbClient.auth.getSession();
+      const accessToken = sessData?.session?.access_token;
+      if (!accessToken) { toast("Volvé a iniciar sesión."); return; }
+      const resp = await fetch("/api/generar-imagen", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ nombre, descripcion, categoria }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || !json.imageBase64) {
+        toast(json.error || "No se pudo generar la imagen.");
+        return;
+      }
+      // Redimensionar/comprimir a JPEG <= 800px para que cargue rápido en celulares
+      const dataUrl = `data:${json.mimeType || "image/png"};base64,${json.imageBase64}`;
+      const jpegBlob = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 800;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Error al comprimir imagen"))), "image/jpeg", 0.86);
+        };
+        img.onerror = () => reject(new Error("Imagen inválida"));
+        img.src = dataUrl;
+      });
+      const slug = nombre.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "plato";
+      const filePath = `${slug}-${Date.now()}.jpg`;
+      const { error: upErr } = await sbClient.storage.from("productos").upload(filePath, jpegBlob, {
+        contentType: "image/jpeg",
+        upsert: true,
+      });
+      if (upErr) {
+        toast(`No se pudo guardar la imagen: ${upErr.message}`);
+        return;
+      }
+      const { data: pub } = sbClient.storage.from("productos").getPublicUrl(filePath);
+      const imgUrl = pub?.publicUrl || "";
+      if (imgUrl) {
+        const inp = document.getElementById("prod-img");
+        const prev = document.getElementById("prod-img-preview");
+        if (inp) inp.value = imgUrl;
+        if (prev) { prev.src = imgUrl; prev.hidden = false; }
+        toast("¡Imagen generada y lista! Tocá Guardar ✓");
+      }
+    });
+  });
   document.getElementById("form-prod").addEventListener("submit", async (e) => {
     e.preventDefault();
     const nombre = document.getElementById("prod-nombre").value.trim();
