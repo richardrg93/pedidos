@@ -207,7 +207,7 @@
             <div class="pos-main">
               <div class="filters-bar" style="display:flex;gap:8px;align-items:center">
                 <input type="search" id="pos-search" class="input" placeholder="Buscar plato..." style="flex:1;min-width:0" />
-                <button type="button" class="btn btn-sm btn-primary staff-only" id="btn-open-item-libre" style="white-space:nowrap;flex-shrink:0">+ Ítem libre</button>
+                <button type="button" class="btn btn-sm btn-primary staff-only" id="btn-open-item-libre" style="white-space:nowrap;flex-shrink:0">+ Extra</button>
               </div>
               <div id="pos-sticky-bar" class="pos-sticky-bar">
                 <div class="cat-chips" id="pos-cat-chips"></div>
@@ -760,37 +760,48 @@
     </div>
   </div>
 
-  <!-- MODAL: Ítem libre / fuera de carta (solo Local) -->
+  <!-- MODAL: Extra / fuera de carta (solo Local) -->
   <div class="modal-backdrop" id="modal-item-libre" hidden>
     <div class="modal" style="max-width:410px">
       <div class="modal-head">
-        <h3>+ Ítem libre</h3>
+        <h3>+ Extra / fuera de carta</h3>
         <button class="btn-icon" data-close="modal-item-libre">✕</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px">
         <label class="hora-lbl">
           <span>Nombre / descripción *</span>
-          <input type="text" id="libre-nombre" class="input" placeholder="Ej: Media porción, Extra huevo..." maxlength="80" />
+          <input type="text" id="libre-nombre" class="input" placeholder="Ej: Chocolate Arcor, Alfajor..." maxlength="80" />
         </label>
-        <label class="hora-lbl">
-          <span>Precio ($) *</span>
-          <input type="number" id="libre-precio" class="input" placeholder="0" min="0" step="100" inputmode="numeric" />
-        </label>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end">
+          <label class="hora-lbl">
+            <span>Precio unitario ($) *</span>
+            <input type="number" id="libre-precio" class="input" placeholder="0" min="0" step="100" inputmode="numeric" />
+          </label>
+          <div class="hora-lbl">
+            <span>Cantidad</span>
+            <div style="display:flex;align-items:center;gap:6px;height:40px">
+              <button type="button" class="btn btn-sm" id="btn-libre-dec" style="width:36px;height:36px;padding:0;font-size:1.1rem">−</button>
+              <strong id="libre-qty" style="min-width:24px;text-align:center;font-size:1rem">1</strong>
+              <button type="button" class="btn btn-sm" id="btn-libre-inc" style="width:36px;height:36px;padding:0;font-size:1.1rem">+</button>
+            </div>
+          </div>
+        </div>
         <label class="hora-lbl">
           <span>Destino</span>
           <select id="libre-destino" class="input">
+            <option value="barra" selected>Barra / Mostrador (sin cocina)</option>
             <option value="cocina">Cocina (Comida)</option>
-            <option value="barra">Barra (Bebida)</option>
           </select>
         </label>
         <label class="hora-lbl">
           <span>Nota (opcional)</span>
-          <input type="text" id="libre-nota" class="input" placeholder="Aclaración para cocina/barra" maxlength="120" />
+          <input type="text" id="libre-nota" class="input" placeholder="Aclaración para barra/cocina" maxlength="120" />
         </label>
       </div>
-      <div class="modal-actions">
-        <button type="button" class="btn" data-close="modal-item-libre">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="btn-libre-add">Agregar a la orden</button>
+      <div class="modal-actions" style="flex-wrap:wrap;gap:8px;justify-content:flex-end">
+        <button type="button" class="btn" data-close="modal-item-libre">Cerrar</button>
+        <button type="button" class="btn" id="btn-libre-add-more" style="background:#F0FDFA;border:1px solid #5EEAD4;color:#0F766E;font-weight:800">Agregar y otro</button>
+        <button type="button" class="btn btn-primary" id="btn-libre-add">Agregar</button>
       </div>
     </div>
   </div>
@@ -1089,17 +1100,17 @@
     </div>
   </div>
 
-  <script src="/js/constants.js?v=296"></script>
-  <script src="/js/horarios.js?v=296"></script>
-  <script src="/js/inicio.js?v=296"></script>
-  <script src="/js/reservas.js?v=296"></script>
-  <script src="/js/cocina.js?v=296"></script>
-  <script src="/js/cuentas.js?v=296"></script>
-  <script src="/js/resumen.js?v=296"></script>
-  <script src="/js/pos.js?v=296"></script>
-  <script src="/js/carta-abm.js?v=296"></script>
-  <script src="/js/cliente.js?v=296"></script>
-  <script src="/js/pwa.js?v=296"></script>
-  <script src="/app.js?v=296"></script>
+  <script src="/js/constants.js?v=297"></script>
+  <script src="/js/horarios.js?v=297"></script>
+  <script src="/js/inicio.js?v=297"></script>
+  <script src="/js/reservas.js?v=297"></script>
+  <script src="/js/cocina.js?v=297"></script>
+  <script src="/js/cuentas.js?v=297"></script>
+  <script src="/js/resumen.js?v=297"></script>
+  <script src="/js/pos.js?v=297"></script>
+  <script src="/js/carta-abm.js?v=297"></script>
+  <script src="/js/cliente.js?v=297"></script>
+  <script src="/js/pwa.js?v=297"></script>
+  <script src="/app.js?v=297"></script>
 </body>
 </html>

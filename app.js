@@ -4067,33 +4067,48 @@
     });
   });
 
-  // Ítem libre / fuera de carta (solo Local)
+  // Extra / fuera de carta (solo Local)
+  let libreQty = 1;
+  const setLibreQty = (n) => {
+    libreQty = Math.max(1, Math.min(99, Number(n) || 1));
+    const el = document.getElementById("libre-qty");
+    if (el) el.textContent = String(libreQty);
+  };
+  const resetLibreForm = () => {
+    document.getElementById("libre-nombre").value = "";
+    document.getElementById("libre-precio").value = "";
+    document.getElementById("libre-destino").value = "barra";
+    document.getElementById("libre-nota").value = "";
+    setLibreQty(1);
+    setTimeout(() => document.getElementById("libre-nombre")?.focus(), 60);
+  };
+  const submitLibreItem = (keepOpen = false) => {
+    const nombre = (document.getElementById("libre-nombre")?.value || "").trim();
+    const precio = Number(document.getElementById("libre-precio")?.value || 0);
+    const destinoCustom = document.getElementById("libre-destino")?.value === "cocina" ? "cocina" : "barra";
+    const nota = (document.getElementById("libre-nota")?.value || "").trim();
+    if (!nombre) { toast("Ingresá un nombre para el extra."); return; }
+    if (Number.isNaN(precio) || precio < 0) { toast("Ingresá un precio válido."); return; }
+    const libreId = `libre_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    cart.push({ cartKey: libreId, producto_id: libreId, nombre, precio, cantidad: libreQty, nota, isCustom: true, destinoCustom });
+    renderPos();
+    toast(`${libreQty}x ${nombre} agregado ✓`);
+    if (keepOpen) resetLibreForm();
+    else document.getElementById("modal-item-libre").hidden = true;
+  };
   document.getElementById("btn-open-item-libre")?.addEventListener("click", () => {
     if (!IS_GUEST_MODE && !getOpenCaja()) {
       toast("Caja cerrada — abrí la caja en Resumen para cargar pedidos.");
       return;
     }
-    document.getElementById("libre-nombre").value = "";
-    document.getElementById("libre-precio").value = "";
-    document.getElementById("libre-destino").value = "cocina";
-    document.getElementById("libre-nota").value = "";
+    resetLibreForm();
     document.getElementById("modal-item-libre").hidden = false;
     pushNavState("modal");
-    setTimeout(() => document.getElementById("libre-nombre")?.focus(), 60);
   });
-  document.getElementById("btn-libre-add")?.addEventListener("click", () => {
-    const nombre = (document.getElementById("libre-nombre")?.value || "").trim();
-    const precio = Number(document.getElementById("libre-precio")?.value || 0);
-    const destinoCustom = document.getElementById("libre-destino")?.value === "barra" ? "barra" : "cocina";
-    const nota = (document.getElementById("libre-nota")?.value || "").trim();
-    if (!nombre) { toast("Ingresá un nombre para el ítem."); return; }
-    if (Number.isNaN(precio) || precio < 0) { toast("Ingresá un precio válido."); return; }
-    const libreId = `libre_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-    cart.push({ cartKey: libreId, producto_id: libreId, nombre, precio, cantidad: 1, nota, isCustom: true, destinoCustom });
-    document.getElementById("modal-item-libre").hidden = true;
-    renderPos();
-    toast(`${nombre} agregado ✓`);
-  });
+  document.getElementById("btn-libre-dec")?.addEventListener("click", () => setLibreQty(libreQty - 1));
+  document.getElementById("btn-libre-inc")?.addEventListener("click", () => setLibreQty(libreQty + 1));
+  document.getElementById("btn-libre-add")?.addEventListener("click", () => submitLibreItem(false));
+  document.getElementById("btn-libre-add-more")?.addEventListener("click", () => submitLibreItem(true));
 
   // Confirmar gustos de helado
   document.getElementById("btn-helado-add").addEventListener("click", () => {
