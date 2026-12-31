@@ -211,18 +211,22 @@ window.AS_CARTA_ABM = (() => {
       : `<div class="empty-state">No hay categorías cargadas.</div>`;
 
     const prodsEl = document.getElementById("carta-prods-list");
-    const actProds = state.productos.filter((p) => p.disponible);
-    const inactProds = state.productos.filter((p) => !p.disponible);
+    const cartaQ = (document.getElementById("carta-search")?.value || "").trim().toLowerCase();
+    const catFilterIds = catFilter ? new Set([catFilter, ...getSubCats(catFilter).map((s) => s.id)]) : null;
+    const baseProds = state.productos.filter((p) => {
+      if (catFilterIds && !catFilterIds.has(p.categoria_id)) return false;
+      if (cartaQ && !`${p.nombre} ${catNameOf(p.categoria_id)}`.toLowerCase().includes(cartaQ)) return false;
+      return true;
+    });
+    const actProds = baseProds.filter((p) => p.disponible);
+    const inactProds = baseProds.filter((p) => !p.disponible);
     const pfAct = document.getElementById("pf-cnt-act");
     const pfInact = document.getElementById("pf-cnt-inact");
     const pfAll = document.getElementById("pf-cnt-all");
     if (pfAct) pfAct.textContent = actProds.length;
     if (pfInact) pfInact.textContent = inactProds.length;
-    if (pfAll) pfAll.textContent = state.productos.length;
-    const cartaQ = (document.getElementById("carta-search")?.value || "").trim().toLowerCase();
-    const filteredProds = (prodsFilter === "activos" ? actProds : prodsFilter === "inactivos" ? inactProds : state.productos).filter(
-      (p) => !cartaQ || `${p.nombre} ${catNameOf(p.categoria_id)}`.toLowerCase().includes(cartaQ)
-    );
+    if (pfAll) pfAll.textContent = baseProds.length;
+    const filteredProds = prodsFilter === "activos" ? actProds : prodsFilter === "inactivos" ? inactProds : baseProds;
     if (!filteredProds.length) {
       prodsEl.innerHTML = `<div class="empty-state">${cartaQ ? "Sin resultados para tu búsqueda." : prodsFilter === "inactivos" ? "No hay productos inactivos." : prodsFilter === "activos" ? "No hay productos activos." : "No hay productos cargados."}</div>`;
     } else {
