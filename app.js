@@ -232,7 +232,34 @@
     const blocked = guestBrowseOnly || isLoadingCfg || !anyOpen || !anyDelivery;
     document.body.classList.toggle("cliente-browse-only", blocked);
     const modeLbl = document.getElementById("top-mode-lbl");
-    if (modeLbl) modeLbl.textContent = guestBrowseOnly ? "Comer aquí" : "Retiro / Envío";
+    const changeModeBtn = document.getElementById("btn-change-mode");
+    const wcTakeBtn = document.getElementById("btn-wc-take");
+    const onlineAvail = !isLoadingCfg && anyOpen && anyDelivery;
+    const takeLbl = !isLoadingCfg && !anyOpen
+      ? "🔴 Local cerrado (no disponible)"
+      : !isLoadingCfg && !anyDelivery
+        ? "⏸️ Envíos y retiros pausados"
+        : envOn && retOn
+          ? "🛵 Retiro en local / Envío"
+          : envOn
+            ? "🛵 Envío a domicilio"
+            : "🛍️ Retiro en local";
+    const topTakeLbl = envOn && retOn ? "Retiro / Envío" : envOn ? "Envío" : "Retiro";
+    if (wcTakeBtn) {
+      wcTakeBtn.textContent = takeLbl;
+      wcTakeBtn.disabled = !onlineAvail && !isLoadingCfg;
+      wcTakeBtn.style.opacity = (!onlineAvail && !isLoadingCfg) ? "0.48" : "";
+      wcTakeBtn.style.cursor = (!onlineAvail && !isLoadingCfg) ? "not-allowed" : "";
+    }
+    if (modeLbl) {
+      modeLbl.textContent = (guestBrowseOnly || (!isLoadingCfg && !onlineAvail)) ? "Comer aquí" : topTakeLbl;
+    }
+    if (changeModeBtn) {
+      const disableTopMode = !isLoadingCfg && !onlineAvail;
+      changeModeBtn.disabled = disableTopMode;
+      changeModeBtn.style.opacity = disableTopMode ? "0.6" : "";
+      changeModeBtn.style.cursor = disableTopMode ? "not-allowed" : "";
+    }
 
     const banner = document.getElementById("local-status-banner");
     if (banner) {
@@ -4893,6 +4920,11 @@
   }
   renderAll();
   document.getElementById("btn-change-mode")?.addEventListener("click", () => {
+    if (!isAnySectorOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false)) {
+      toast("Por el momento solo está disponible ver la carta.");
+      return;
+    }
+    syncLocalConfigUI();
     document.getElementById("modal-welcome-cliente").hidden = false;
     pushNavState("modal");
   });
@@ -4915,6 +4947,10 @@
     applyFontScale((cur + 1) % 3, true);
   });
   document.getElementById("btn-wc-take")?.addEventListener("click", () => {
+    if (!isAnySectorOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false)) {
+      toast("Envíos y retiros no disponibles en este momento.");
+      return;
+    }
     guestBrowseOnly = false;
     document.getElementById("modal-welcome-cliente").hidden = true;
     try { sessionStorage.setItem("as_welcome_done", "1"); sessionStorage.removeItem("as_browse_only"); } catch (_) {}
