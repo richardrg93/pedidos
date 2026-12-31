@@ -49,6 +49,7 @@ window.AS_POS = (() => {
     const otherTopCats = topCats.filter((c) => !isBebidaTopCat(c) && !isPostreTopCat(c));
     const bebPostresOnlyMode = isHeladosOpenNow() && !isBodegonOpenNow() && localCfg.bebidas_abierto !== false;
     const heladosOnlyMode = isHeladosOpenNow() && !isBodegonOpenNow() && localCfg.bebidas_abierto === false;
+    const soloBodegonMode = isBodegonOpenNow() && !isHeladosOpenNow();
     const chipsEl = document.getElementById("pos-cat-chips");
     let catFilter = activeCatFilter;
     let subFilter = activeSubCatFilter;
@@ -60,6 +61,9 @@ window.AS_POS = (() => {
       } else if (bebPostresOnlyMode && catFilter !== "__postres__" && catFilter !== "__bebidas__") {
         catFilter = "__postres__";
         setActiveCatFilter(catFilter);
+      } else if (soloBodegonMode && catFilter !== "__comidas__" && catFilter !== "__bebidas__") {
+        catFilter = "__comidas__";
+        setActiveCatFilter(catFilter);
       } else if (catFilter !== "__comidas__" && catFilter !== "__postres__" && catFilter !== "__bebidas__") {
         catFilter = "__comidas__";
         setActiveCatFilter(catFilter);
@@ -70,16 +74,22 @@ window.AS_POS = (() => {
           <span>${esc(label)}</span>
         </button>`;
       chipsEl.className = "py-cat-tiles";
-      chipsEl.style.gridTemplateColumns = heladosOnlyMode ? "minmax(0, 1fr)" : bebPostresOnlyMode ? "repeat(2, minmax(0, 1fr))" : "";
+      chipsEl.style.gridTemplateColumns = heladosOnlyMode ? "minmax(0, 1fr)" : (bebPostresOnlyMode || soloBodegonMode) ? "repeat(2, minmax(0, 1fr))" : "";
       let tabsHtml = "";
       if (!heladosOnlyMode && !bebPostresOnlyMode && otherTopCats.length) tabsHtml += mkTab("__comidas__", "Comidas", "/img/cat-pizzas.webp");
-      if (postreTopCats.length) tabsHtml += mkTab("__postres__", "Helados y Postres", "/img/helado-kilo.jpg");
+      if (!soloBodegonMode && postreTopCats.length) tabsHtml += mkTab("__postres__", "Helados y Postres", "/img/helado-kilo.jpg");
       if (!heladosOnlyMode && drinkTopCats.length) tabsHtml += mkTab("__bebidas__", "Bebidas", "/img/cat-bebidas.jpg");
       chipsEl.innerHTML = tabsHtml;
     } else {
       const heladosTopCats = topCats.filter((c) => /helado|postre/i.test(c.nombre || ""));
-      const staffCats = heladosOnlyMode ? heladosTopCats : bebPostresOnlyMode ? [...postreTopCats, ...drinkTopCats] : topCats;
-      if ((heladosOnlyMode || bebPostresOnlyMode) && catFilter && !staffCats.some((c) => c.id === catFilter)) {
+      const staffCats = heladosOnlyMode
+        ? heladosTopCats
+        : bebPostresOnlyMode
+          ? [...postreTopCats, ...drinkTopCats]
+          : soloBodegonMode
+            ? [...otherTopCats, ...drinkTopCats]
+            : topCats;
+      if ((heladosOnlyMode || bebPostresOnlyMode || soloBodegonMode) && catFilter && !staffCats.some((c) => c.id === catFilter)) {
         catFilter = "";
         setActiveCatFilter(catFilter);
       }
@@ -111,6 +121,14 @@ window.AS_POS = (() => {
       if (bebPostresOnlyMode && (!catFilter || catFilter === "__comidas__")) {
         const ids = new Set();
         [...postreTopCats, ...drinkTopCats].forEach((dc) => {
+          ids.add(dc.id);
+          getSubCats(dc.id).forEach((s) => ids.add(s.id));
+        });
+        return ids;
+      }
+      if (soloBodegonMode && (!catFilter || catFilter === "__postres__")) {
+        const ids = new Set();
+        [...otherTopCats, ...drinkTopCats].forEach((dc) => {
           ids.add(dc.id);
           getSubCats(dc.id).forEach((s) => ids.add(s.id));
         });

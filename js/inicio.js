@@ -55,6 +55,7 @@ window.AS_INICIO = (() => {
 
     const heladosOnlyIni = isGuestMode && isHeladosOpenNow() && !isBodegonOpenNow() && localCfg.bebidas_abierto === false;
     const bebPostresOnlyIni = isGuestMode && !isBodegonOpenNow() && isHeladosOpenNow() && localCfg.bebidas_abierto !== false;
+    const soloBodegonIni = isGuestMode && isBodegonOpenNow() && !isHeladosOpenNow();
     const catImgs = heladosOnlyIni
       ? [{ key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" }]
       : bebPostresOnlyIni
@@ -62,11 +63,16 @@ window.AS_INICIO = (() => {
             { key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" },
             { key: "bebida", label: "Bebidas", img: "/img/cat-bebidas.jpg" },
           ]
-        : [
-            { key: "comida", label: "Comidas", img: "/img/cat-pizzas.webp" },
-            { key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" },
-            { key: "bebida", label: "Bebidas", img: "/img/cat-bebidas.jpg" },
-          ];
+        : soloBodegonIni
+          ? [
+              { key: "comida", label: "Comidas", img: "/img/cat-pizzas.webp" },
+              { key: "bebida", label: "Bebidas", img: "/img/cat-bebidas.jpg" },
+            ]
+          : [
+              { key: "comida", label: "Comidas", img: "/img/cat-pizzas.webp" },
+              { key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" },
+              { key: "bebida", label: "Bebidas", img: "/img/cat-bebidas.jpg" },
+            ];
     const prodImgFor = (p) => {
       if (p.imagen_url) return p.imagen_url;
       const cat = state.categorias.find((c) => c.id === p.categoria_id);

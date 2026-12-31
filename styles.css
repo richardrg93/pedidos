@@ -2821,13 +2821,45 @@ body[data-role="cliente"] .py-row-media img[src*="/helado-"],
 /* Control rápido 1-toque del estado del local (Resumen + Ajustes) — v244 */
 .quick-mode-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
-@media (max-width: 640px) {
+@media (max-width: 780px) {
   .quick-mode-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .quick-mode-grid .quick-mode-btn.danger {
+    grid-column: 1 / -1;
+  }
+}
+.quick-chan-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 2px;
+}
+.quick-chan-btn {
+  appearance: none;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.quick-chan-btn.on {
+  border-color: #10B981;
+  background: #ECFDF5;
+  color: #065F46;
+}
+.quick-chan-btn.off {
+  border-color: #FCA5A5;
+  background: #FEF2F2;
+  color: #991B1B;
 }
 .quick-mode-btn {
   appearance: none;

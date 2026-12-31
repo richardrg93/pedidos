@@ -99,17 +99,29 @@
     const parent = cat?.parent_id ? state.categorias.find((c) => c.id === cat.parent_id) : null;
     return /helado/i.test(cat?.nombre || "") || /helado/i.test(parent?.nombre || "") || /pote de helado|helado/i.test(p.nombre || "");
   };
+  const isHeladoOrPostreProd = (p) => {
+    if (!p) return false;
+    const cat = state.categorias.find((c) => c.id === p.categoria_id);
+    const parent = cat?.parent_id ? state.categorias.find((c) => c.id === cat.parent_id) : null;
+    return /helado|postre/i.test(`${cat?.nombre || ""} ${parent?.nombre || ""} ${p.nombre || ""}`);
+  };
   const isBodegonOpenNow = () => isLocalOpenNow() && localCfg.bodegon_abierto !== false;
   const isHeladosOpenNow = () => isLocalOpenNow() && localCfg.helados_abierto !== false;
   const isBebidasOpenNow = () => isLocalOpenNow() && localCfg.bebidas_abierto !== false;
   const isAnySectorOpenNow = () => isBodegonOpenNow() || isHeladosOpenNow() || isBebidasOpenNow();
   const canGuestOrderProd = (p) => {
-    if (isHeladoProd(p)) return isHeladosOpenNow();
+    if (isHeladoOrPostreProd(p)) return isHeladosOpenNow();
     const cat = state.categorias.find((c) => c.id === p?.categoria_id);
     const parent = cat?.parent_id ? state.categorias.find((c) => c.id === cat.parent_id) : null;
-    const isBeb = /bebida|cerveza|lata|vino|trago|infusi/i.test(`${cat?.nombre || ""} ${parent?.nombre || ""}`) || cat?.destino === "barra" || parent?.destino === "barra";
+    const isBeb = /bebida|cerveza|lata|vino|trago|infusi|kiosco|extra/i.test(`${cat?.nombre || ""} ${parent?.nombre || ""}`) || cat?.destino === "barra" || parent?.destino === "barra";
     if (isBeb) return isBebidasOpenNow();
     return isBodegonOpenNow();
+  };
+  const getClosedSectorMsg = (p) => {
+    if (isHeladoOrPostreProd(p)) return "Helados y Postres cerrado por el momento.";
+    if (!isBodegonOpenNow() && isHeladosOpenNow() && isBebidasOpenNow()) return "Cocina cerrada — solo Bebidas y Postres disponible.";
+    if (!isBodegonOpenNow() && isHeladosOpenNow()) return "Cocina cerrada — solo Helados y Postres disponible.";
+    return "Este sector está cerrado por el momento.";
   };
   const fmtOpenStatusLabel = () => _fmtOpenStatusLabel({ bodOpen: isBodegonOpenNow(), helOpen: isHeladosOpenNow(), bebOpen: isBebidasOpenNow() });
 
@@ -117,7 +129,8 @@
     const openNow = isLocalOpenNow();
     const bodOpen = isBodegonOpenNow();
     const helOpen = isHeladosOpenNow();
-    const anyOpen = bodOpen || helOpen;
+    const bebOpen = isBebidasOpenNow();
+    const anyOpen = bodOpen || helOpen || bebOpen;
     const envOn = localCfg.envios_activos !== false;
     const retOn = localCfg.retiros_activos !== false;
     const pillTxt = bodOpen && helOpen ? "Todo abierto" : helOpen ? "Solo Helados" : bodOpen ? "Solo Bodegón" : "Cerrado";
@@ -149,8 +162,10 @@
     const activeQuick = !anyOpen
       ? "cerrado"
       : (helOpen && !bodOpen)
-        ? (localCfg.bebidas_abierto !== false ? "bebidas_postres" : "helados")
-        : "todo";
+        ? (bebOpen ? "bebidas_postres" : "helados")
+        : (bodOpen && !helOpen)
+          ? "bodegon"
+          : "todo";
     document.querySelectorAll("[data-quick-mode]").forEach((b) => {
       if (b.dataset.quickMode === "auto") {
         b.classList.toggle("active", localCfg.modo_horario === "auto");
@@ -158,6 +173,16 @@
         b.classList.toggle("active", b.dataset.quickMode === activeQuick);
       }
     });
+    const envBtn = document.getElementById("res-btn-envios");
+    const envLbl = document.getElementById("res-lbl-envios");
+    const retBtn = document.getElementById("res-btn-retiros");
+    const retLbl = document.getElementById("res-lbl-retiros");
+    if (envBtn) envBtn.className = `quick-chan-btn ${envOn ? "on" : "off"}`;
+    if (envLbl) envLbl.textContent = envOn ? "ON" : "OFF";
+    if (retBtn) retBtn.className = `quick-chan-btn ${retOn ? "on" : "off"}`;
+    if (retLbl) retLbl.textContent = retOn ? "ON" : "OFF";
+    const chanRow = document.getElementById("res-chan-row");
+    if (chanRow) chanRow.hidden = !anyOpen;
     const showNoDelWarn = anyOpen && !envOn && !retOn;
     const wRes = document.getElementById("res-local-warn");
     if (wRes) wRes.hidden = !showNoDelWarn;
@@ -221,20 +246,22 @@
         banner.hidden = false;
         banner.className = "local-banner closed";
         banner.innerHTML = `<span>🔴 Local cerrado · ${esc(fmtTodayScheduleText())}</span>`;
-      } else if (!bodOpen && helOpen && isBebidasOpenNow()) {
+      } else if (!anyDelivery) {
+        banner.hidden = false;
+        banner.className = "local-banner closed";
+        banner.innerHTML = `<span>⏸️ <strong>Envíos y retiros pausados</strong> — solo lectura por el momento.</span>`;
+      } else if (!bodOpen && helOpen && bebOpen) {
         banner.hidden = false;
         banner.className = "local-banner";
         banner.innerHTML = `<span>🥤 <strong>Bebidas y Postres abierto</strong> · Comidas cerrado por el momento.</span>`;
       } else if (!bodOpen && helOpen) {
         banner.hidden = false;
         banner.className = "local-banner";
-        banner.innerHTML = `<span>🍦 <strong>Helados abierto</strong> · Bodegón cerrado por el momento.</span>`;
+        banner.innerHTML = `<span>🍦 <strong>Helados y Postres abierto</strong> · Comidas cerrado por el momento.</span>`;
       } else if (bodOpen && !helOpen) {
         banner.hidden = false;
         banner.className = "local-banner";
-        banner.innerHTML = `<span>🍽️ <strong>Bodegón abierto</strong> · Helados cerrado por el momento.</span>`;
-      } else if (!anyDelivery) {
-        banner.hidden = true;
+        banner.innerHTML = `<span>🍕 <strong>Solo Bodegón abierto</strong> · Helados y Postres cerrado por el momento.</span>`;
       } else if (guestBrowseOnly) {
         banner.hidden = false;
         banner.className = "local-banner";
@@ -1936,6 +1963,14 @@
       // MODO CLIENTE (visitante sin login): envía por RPC segura a Supabase
       if (IS_GUEST_MODE) {
         if (!sbClient) { toast("Sin conexión al servidor."); return; }
+        const closedInCart = cart.filter((it) => {
+          const prod = state.productos.find((x) => x.id === it.producto_id);
+          return prod && !canGuestOrderProd(prod);
+        });
+        if (closedInCart.length) {
+          toast(`Quitá del carrito: ${closedInCart.map((x) => x.nombre).join(", ")} (sector cerrado ahora).`);
+          return;
+        }
         const cliente = document.getElementById("cart-cliente").value.trim();
         const pagoNota = cartTipo === "envio"
           ? (cartPago === "transferencia" ? "Pago: Transferencia (esperando comprobante)" : cartPago === "mp" ? "Pago: Cta Dni (esperando comprobante)" : "Pago: Efectivo")
@@ -2601,7 +2636,7 @@
         return;
       }
       if (IS_GUEST_MODE && !canGuestOrderProd(p)) {
-        toast(isHeladoProd(p) ? "Helados cerrado por el momento." : "Bodegón cerrado — solo Helados disponible.");
+        toast(getClosedSectorMsg(p));
         return;
       }
       if (IS_GUEST_MODE && guestBrowseOnly) {
@@ -3096,7 +3131,7 @@
       const pidCheck = addProd.dataset.addProd;
       const prodCheck = state.productos.find((x) => x.id === pidCheck);
       if (IS_GUEST_MODE && prodCheck && !canGuestOrderProd(prodCheck)) {
-        toast(isHeladoProd(prodCheck) ? "Helados cerrado por el momento." : "Bodegón cerrado — solo Helados disponible.");
+        toast(getClosedSectorMsg(prodCheck));
         return;
       }
       const p = state.productos.find((x) => x.id === addProd.dataset.addProd);
@@ -4247,6 +4282,8 @@
         saveLocalCfg({ modo_horario: "abierto", bodegon_abierto: false, helados_abierto: true, bebidas_abierto: false });
       } else if (mode === "bebidas_postres") {
         saveLocalCfg({ modo_horario: "abierto", bodegon_abierto: false, helados_abierto: true, bebidas_abierto: true });
+      } else if (mode === "bodegon") {
+        saveLocalCfg({ modo_horario: "abierto", bodegon_abierto: true, helados_abierto: false, bebidas_abierto: true });
       } else if (mode === "todo") {
         saveLocalCfg({ modo_horario: "abierto", bodegon_abierto: true, helados_abierto: true, bebidas_abierto: true });
       } else if (mode === "cerrado") {
@@ -4815,10 +4852,16 @@
   const btnRefMy = document.getElementById("btn-refresh-my");
   if (btnRefMy) btnRefMy.addEventListener("click", loadMyGuestOrders);
 
-  // Poll automático cada 8s (pedidos nuevos + recordatorios de retiro/envío + estado cliente)
+  // Poll automático cada 8s (pedidos nuevos + recordatorios + estado cliente + refresco periódico de carta)
+  let guestPollTick = 0;
   setInterval(() => {
     if (!sbClient || document.visibilityState !== "visible") return;
-    if (IS_GUEST_MODE) { loadMyGuestOrders(); return; }
+    if (IS_GUEST_MODE) {
+      loadMyGuestOrders();
+      guestPollTick = (guestPollTick + 1) % 3;
+      if (guestPollTick === 0) loadGuestMenu();
+      return;
+    }
     if (sbUser && currentView === "comandas") loadFromCloud();
     checkHoraReminders();
     if (currentView === "comandas") renderComandas();

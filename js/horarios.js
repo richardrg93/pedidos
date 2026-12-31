@@ -105,8 +105,9 @@ window.AS_HORARIOS = (() => {
   const fmtOpenStatusLabel = ({ bodOpen, helOpen, bebOpen = true }) => {
     if (bodOpen && helOpen && bebOpen) return "🟢 Abierto ahora · Retiro y Envío";
     if (!bodOpen && helOpen && bebOpen) return "🟢 Bebidas y Postres abierto";
-    if (!bodOpen && helOpen && !bebOpen) return "🟢 Helados abierto · Bodegón cerrado";
-    if (bodOpen && !helOpen) return "🟢 Bodegón abierto · Helados cerrado";
+    if (!bodOpen && helOpen && !bebOpen) return "🟢 Helados y Postres abierto · Comidas cerrado";
+    if (bodOpen && !helOpen) return "🟢 Bodegón abierto · Helados y Postres cerrado";
+    if (!bodOpen && !helOpen && bebOpen) return "🟢 Bebidas y Extras abierto";
     return "🔴 Cerrado ahora · Podés ver la carta";
   };
 
