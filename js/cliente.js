@@ -39,6 +39,7 @@ window.AS_CLIENTE = (() => {
         retiros_activos: data.config_local.retiros_activos !== false,
         bodegon_abierto: data.config_local.bodegon_abierto !== false,
         helados_abierto: data.config_local.helados_abierto !== false,
+        bebidas_abierto: data.config_local.bebidas_abierto !== false,
         mostrar_btns_inicio: data.config_local.mostrar_btns_inicio === true,
         mostrar_combos_inicio: data.config_local.mostrar_combos_inicio === true,
         mostrar_mas_pedidos_inicio: data.config_local.mostrar_mas_pedidos_inicio === true,

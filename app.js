@@ -69,7 +69,7 @@
     fmtOpenStatusLabel: _fmtOpenStatusLabel,
   } = window.AS_HORARIOS;
   const DEFAULT_ALIAS = "Artesano2000";
-  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, mostrar_btns_inicio: false, mostrar_combos_inicio: false, mostrar_mas_pedidos_inicio: false, ocultar_precios: false, mostrar_seguimiento: true, whatsapp_local: LOCAL_WA, alias_transferencia: DEFAULT_ALIAS, loaded: !IS_GUEST_MODE };
+  let localCfg = { envios_activos: true, retiros_activos: true, modo_horario: "auto", horarios: makeDefaultHorarios(), caja_abierta: true, bodegon_abierto: true, helados_abierto: true, bebidas_abierto: true, mostrar_btns_inicio: false, mostrar_combos_inicio: false, mostrar_mas_pedidos_inicio: false, ocultar_precios: false, mostrar_seguimiento: true, whatsapp_local: LOCAL_WA, alias_transferencia: DEFAULT_ALIAS, loaded: !IS_GUEST_MODE };
   const getLocalWa = () => String(localCfg.whatsapp_local || LOCAL_WA).replace(/\D/g, "") || LOCAL_WA;
   const getLocalAlias = () => String(localCfg.alias_transferencia || DEFAULT_ALIAS).trim() || DEFAULT_ALIAS;
   const fmtWaDisplay = (raw) => {
@@ -101,9 +101,17 @@
   };
   const isBodegonOpenNow = () => isLocalOpenNow() && localCfg.bodegon_abierto !== false;
   const isHeladosOpenNow = () => isLocalOpenNow() && localCfg.helados_abierto !== false;
-  const isAnySectorOpenNow = () => isBodegonOpenNow() || isHeladosOpenNow();
-  const canGuestOrderProd = (p) => (isHeladoProd(p) ? isHeladosOpenNow() : isBodegonOpenNow());
-  const fmtOpenStatusLabel = () => _fmtOpenStatusLabel({ bodOpen: isBodegonOpenNow(), helOpen: isHeladosOpenNow() });
+  const isBebidasOpenNow = () => isLocalOpenNow() && localCfg.bebidas_abierto !== false;
+  const isAnySectorOpenNow = () => isBodegonOpenNow() || isHeladosOpenNow() || isBebidasOpenNow();
+  const canGuestOrderProd = (p) => {
+    if (isHeladoProd(p)) return isHeladosOpenNow();
+    const cat = state.categorias.find((c) => c.id === p?.categoria_id);
+    const parent = cat?.parent_id ? state.categorias.find((c) => c.id === cat.parent_id) : null;
+    const isBeb = /bebida|cerveza|lata|vino|trago|infusi/i.test(`${cat?.nombre || ""} ${parent?.nombre || ""}`) || cat?.destino === "barra" || parent?.destino === "barra";
+    if (isBeb) return isBebidasOpenNow();
+    return isBodegonOpenNow();
+  };
+  const fmtOpenStatusLabel = () => _fmtOpenStatusLabel({ bodOpen: isBodegonOpenNow(), helOpen: isHeladosOpenNow(), bebOpen: isBebidasOpenNow() });
 
   const syncLocalConfigUI = () => {
     const openNow = isLocalOpenNow();
@@ -141,7 +149,7 @@
     const activeQuick = !anyOpen
       ? "cerrado"
       : (helOpen && !bodOpen)
-        ? "helados"
+        ? (localCfg.bebidas_abierto !== false ? "bebidas_postres" : "helados")
         : "todo";
     document.querySelectorAll("[data-quick-mode]").forEach((b) => {
       if (b.dataset.quickMode === "auto") {
@@ -697,6 +705,7 @@
           horarios: cfgRes.data.horarios && Object.keys(cfgRes.data.horarios).length ? cfgRes.data.horarios : makeDefaultHorarios(),
           bodegon_abierto: cfgRes.data.bodegon_abierto !== false,
           helados_abierto: cfgRes.data.helados_abierto !== false,
+          bebidas_abierto: cfgRes.data.bebidas_abierto !== false,
           mostrar_btns_inicio: cfgRes.data.mostrar_btns_inicio === true,
           mostrar_combos_inicio: cfgRes.data.mostrar_combos_inicio === true,
           mostrar_mas_pedidos_inicio: cfgRes.data.mostrar_mas_pedidos_inicio === true,
@@ -4159,6 +4168,7 @@
       retiros_activos: localCfg.retiros_activos,
       bodegon_abierto: localCfg.bodegon_abierto !== false,
       helados_abierto: localCfg.helados_abierto !== false,
+      bebidas_abierto: localCfg.bebidas_abierto !== false,
       mostrar_btns_inicio: localCfg.mostrar_btns_inicio === true,
       mostrar_combos_inicio: localCfg.mostrar_combos_inicio === true,
       mostrar_mas_pedidos_inicio: localCfg.mostrar_mas_pedidos_inicio === true,
@@ -4214,13 +4224,15 @@
     if (qm) {
       const mode = qm.dataset.quickMode;
       if (mode === "helados") {
-        saveLocalCfg({ modo_horario: "abierto", bodegon_abierto: false, helados_abierto: true });
+        saveLocalCfg({ modo_horario: "abierto", bodegon_abierto: false, helados_abierto: true, bebidas_abierto: false });
+      } else if (mode === "bebidas_postres") {
+        saveLocalCfg({ modo_horario: "abierto", bodegon_abierto: false, helados_abierto: true, bebidas_abierto: true });
       } else if (mode === "todo") {
-        saveLocalCfg({ modo_horario: "abierto", bodegon_abierto: true, helados_abierto: true });
+        saveLocalCfg({ modo_horario: "abierto", bodegon_abierto: true, helados_abierto: true, bebidas_abierto: true });
       } else if (mode === "cerrado") {
         saveLocalCfg({ modo_horario: "cerrado" });
       } else if (mode === "auto") {
-        saveLocalCfg({ modo_horario: "auto", bodegon_abierto: true, helados_abierto: true });
+        saveLocalCfg({ modo_horario: "auto", bodegon_abierto: true, helados_abierto: true, bebidas_abierto: true });
       }
       return;
     }

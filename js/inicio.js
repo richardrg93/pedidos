@@ -53,14 +53,20 @@ window.AS_INICIO = (() => {
       if (f) featured.push(f);
     });
 
-    const heladosOnlyIni = isGuestMode && isHeladosOpenNow() && !isBodegonOpenNow();
+    const heladosOnlyIni = isGuestMode && isHeladosOpenNow() && !isBodegonOpenNow() && localCfg.bebidas_abierto === false;
+    const bebPostresOnlyIni = isGuestMode && !isBodegonOpenNow() && isHeladosOpenNow() && localCfg.bebidas_abierto !== false;
     const catImgs = heladosOnlyIni
       ? [{ key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" }]
-      : [
-          { key: "comida", label: "Comidas", img: "/img/cat-pizzas.webp" },
-          { key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" },
-          { key: "bebida", label: "Bebidas", img: "/img/cat-bebidas.jpg" },
-        ];
+      : bebPostresOnlyIni
+        ? [
+            { key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" },
+            { key: "bebida", label: "Bebidas", img: "/img/cat-bebidas.jpg" },
+          ]
+        : [
+            { key: "comida", label: "Comidas", img: "/img/cat-pizzas.webp" },
+            { key: "helado", label: "Helados y Postres", img: "/img/helado-kilo.jpg" },
+            { key: "bebida", label: "Bebidas", img: "/img/cat-bebidas.jpg" },
+          ];
     const prodImgFor = (p) => {
       if (p.imagen_url) return p.imagen_url;
       const cat = state.categorias.find((c) => c.id === p.categoria_id);
@@ -176,10 +182,10 @@ window.AS_INICIO = (() => {
         </div>
       </section>
 
-      ${heladosOnlyIni ? "" : dailyHtml}
-      ${localCfg.mostrar_mas_pedidos_inicio === true && !heladosOnlyIni ? featHtml : ""}
+      ${heladosOnlyIni || bebPostresOnlyIni ? "" : dailyHtml}
+      ${localCfg.mostrar_mas_pedidos_inicio === true && !heladosOnlyIni && !bebPostresOnlyIni ? featHtml : ""}
 
-      ${localCfg.mostrar_combos_inicio === true && !heladosOnlyIni ? (() => {
+      ${localCfg.mostrar_combos_inicio === true && !heladosOnlyIni && !bebPostresOnlyIni ? (() => {
         const comboCat = state.categorias.find((c) => /^combos?$/i.test((c.nombre || "").trim()));
         const combosList = comboCat ? avail.filter((p) => p.categoria_id === comboCat.id) : [];
         if (!combosList.length) return "";

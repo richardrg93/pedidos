@@ -2821,8 +2821,13 @@ body[data-role="cliente"] .py-row-media img[src*="/helado-"],
 /* Control rápido 1-toque del estado del local (Resumen + Ajustes) — v244 */
 .quick-mode-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+}
+@media (max-width: 640px) {
+  .quick-mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .quick-mode-btn {
   appearance: none;
