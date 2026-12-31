@@ -101,7 +101,7 @@ window.AS_POS = (() => {
     const activeIds = (() => {
       if (heladosOnlyMode) {
         const ids = new Set();
-        const grp = isGuestMode ? postreTopCats : topCats.filter((c) => /helado/i.test(c.nombre || ""));
+        const grp = isGuestMode ? postreTopCats : topCats.filter((c) => /helado|postre/i.test(c.nombre || ""));
         grp.forEach((dc) => {
           ids.add(dc.id);
           getSubCats(dc.id).forEach((s) => ids.add(s.id));

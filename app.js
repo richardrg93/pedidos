@@ -221,6 +221,10 @@
         banner.hidden = false;
         banner.className = "local-banner closed";
         banner.innerHTML = `<span>🔴 Local cerrado · ${esc(fmtTodayScheduleText())}</span>`;
+      } else if (!bodOpen && helOpen && isBebidasOpenNow()) {
+        banner.hidden = false;
+        banner.className = "local-banner";
+        banner.innerHTML = `<span>🥤 <strong>Bebidas y Postres abierto</strong> · Comidas cerrado por el momento.</span>`;
       } else if (!bodOpen && helOpen) {
         banner.hidden = false;
         banner.className = "local-banner";
@@ -4196,6 +4200,7 @@
       updated_at: new Date().toISOString(),
     });
     if (error) { toast(`Error: ${error.message}`); return; }
+    renderPos();
     renderResumen();
     toast("Estado del local actualizado ✓");
   };
