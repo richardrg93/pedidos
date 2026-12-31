@@ -34,7 +34,7 @@ window.AS_INICIO = (() => {
       : !anyOpenNow
         ? "🔴 Cerrado ahora · Podés ver la carta"
         : !anyDelivery
-          ? ""
+          ? "⏸️ Envíos y retiros pausados · Solo carta"
           : fmtOpenStatusLabel();
 
     const avail = state.productos.filter((p) => p.disponible && !isStockOut(p) && Number(p.precio) > 0);
@@ -168,10 +168,16 @@ window.AS_INICIO = (() => {
           <div class="ini-logo-box">${logoSvg}</div>
           ${statusTxt ? `<span class="ini-status-pill ${statusCls}">${statusTxt}</span>` : ""}
           <p class="ini-hero-sub">Cocina casera y abundante. Pedí para retirar, envío a domicilio o mirá la carta en el local.</p>
-          ${localCfg.mostrar_btns_inicio === true ? `<div class="ini-hero-btns">
-            <button type="button" class="ini-btn-main" id="btn-ini-pedir">Retiro / Envío</button>
-            <button type="button" class="ini-btn-ghost" id="btn-ini-carta">Ver carta (Comer aquí)</button>
-          </div>` : ""}
+          ${localCfg.mostrar_btns_inicio === true ? (() => {
+            const envOnIni = localCfg.envios_activos !== false;
+            const retOnIni = localCfg.retiros_activos !== false;
+            const onlineOkIni = !isLoadingCfg && anyOpenNow && anyDelivery;
+            const iniTakeLbl = envOnIni && retOnIni ? "Retiro / Envío" : envOnIni ? "Envío" : "Retiro";
+            return `<div class="ini-hero-btns">
+              ${onlineOkIni ? `<button type="button" class="ini-btn-main" id="btn-ini-pedir">${iniTakeLbl}</button>` : ""}
+              <button type="button" class="ini-btn-ghost" id="btn-ini-carta">Ver carta (Comer aquí)</button>
+            </div>`;
+          })() : ""}
         </div>
       </div>
 

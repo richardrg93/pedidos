@@ -2611,6 +2611,11 @@
 
     const iniPedir = e.target.closest("#btn-ini-pedir");
     if (iniPedir) {
+      if (!isAnySectorOpenNow() || (localCfg.envios_activos === false && localCfg.retiros_activos === false)) {
+        toast("Por el momento solo está disponible ver la carta.");
+        goView("pos");
+        return;
+      }
       guestBrowseOnly = false;
       try { sessionStorage.setItem("as_welcome_done", "1"); sessionStorage.removeItem("as_browse_only"); } catch (_) {}
       syncLocalConfigUI();
@@ -4996,15 +5001,25 @@
       document.querySelectorAll("#cart-tipo-tabs button").forEach((x) => x.classList.toggle("active", x.dataset.tipo === "mesa"));
       syncCartHoraVisibility();
     }
-    loadGuestMenu();
-    loadMyGuestOrders();
     const welcomeDone = (() => {
       try { return sessionStorage.getItem("as_welcome_done") === "1"; } catch (_) { return false; }
     })();
-    if (!welcomeDone && !(FOLLOW_ID && FOLLOW_TOKEN) && !URL_MESA) {
-      const wcModal = document.getElementById("modal-welcome-cliente");
-      if (wcModal) wcModal.hidden = false;
+    const shouldShowWelcome = !welcomeDone && !(FOLLOW_ID && FOLLOW_TOKEN) && !URL_MESA;
+    if (shouldShowWelcome) {
+      let welcomeShown = false;
+      const showWelcomeNow = () => {
+        if (welcomeShown) return;
+        welcomeShown = true;
+        syncLocalConfigUI();
+        const wcModal = document.getElementById("modal-welcome-cliente");
+        if (wcModal) wcModal.hidden = false;
+      };
+      loadGuestMenu().finally(showWelcomeNow);
+      setTimeout(showWelcomeNow, 2500);
+    } else {
+      loadGuestMenu();
     }
+    loadMyGuestOrders();
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") loadGuestMenu();
     });
