@@ -246,19 +246,24 @@
             : "🛍️ Retiro en local";
     const topTakeLbl = envOn && retOn ? "Retiro / Envío" : envOn ? "Envío" : "Retiro";
     if (wcTakeBtn) {
+      const showTake = isLoadingCfg || onlineAvail;
       wcTakeBtn.textContent = takeLbl;
-      wcTakeBtn.disabled = !onlineAvail && !isLoadingCfg;
-      wcTakeBtn.style.opacity = (!onlineAvail && !isLoadingCfg) ? "0.48" : "";
-      wcTakeBtn.style.cursor = (!onlineAvail && !isLoadingCfg) ? "not-allowed" : "";
+      wcTakeBtn.hidden = !showTake;
+      wcTakeBtn.style.display = showTake ? "" : "none";
+      wcTakeBtn.disabled = false;
+      wcTakeBtn.style.opacity = "";
+      wcTakeBtn.style.cursor = "";
     }
     if (modeLbl) {
       modeLbl.textContent = (guestBrowseOnly || (!isLoadingCfg && !onlineAvail)) ? "Comer aquí" : topTakeLbl;
     }
     if (changeModeBtn) {
-      const disableTopMode = !isLoadingCfg && !onlineAvail;
-      changeModeBtn.disabled = disableTopMode;
-      changeModeBtn.style.opacity = disableTopMode ? "0.6" : "";
-      changeModeBtn.style.cursor = disableTopMode ? "not-allowed" : "";
+      const showTopMode = isLoadingCfg || onlineAvail;
+      changeModeBtn.hidden = !showTopMode;
+      changeModeBtn.style.display = showTopMode ? "" : "none";
+      changeModeBtn.disabled = false;
+      changeModeBtn.style.opacity = "";
+      changeModeBtn.style.cursor = "";
     }
 
     const banner = document.getElementById("local-status-banner");
