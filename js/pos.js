@@ -95,12 +95,14 @@ window.AS_POS = (() => {
       }
       chipsEl.style.gridTemplateColumns = "";
       chipsEl.className = "staff-cat-tiles";
+      const showAllTile = staffCats.length > 1;
       chipsEl.innerHTML =
-        (heladosOnlyMode ? "" : `<button type="button" class="staff-cat-tile is-all ${catFilter === "" ? "active" : ""}" data-cat-pick=""><span>Todas</span></button>`) +
+        (showAllTile ? `<button type="button" class="staff-cat-tile is-all ${catFilter === "" ? "active" : ""}" data-cat-pick=""><span>Todas</span></button>` : "") +
         staffCats
           .map((c) => {
             const img = catTileImgFor(c.nombre);
-            return `<button type="button" class="staff-cat-tile ${heladosOnlyMode || catFilter === c.id ? "active" : ""}" data-cat-pick="${esc(c.id)}" aria-label="${esc(c.nombre)}">
+            const isAct = (!showAllTile) || catFilter === c.id;
+            return `<button type="button" class="staff-cat-tile ${isAct ? "active" : ""}" data-cat-pick="${esc(c.id)}" aria-label="${esc(c.nombre)}">
               ${img ? `<img src="${esc(img)}" alt="${esc(c.nombre)}" loading="lazy" />` : ""}
               <span>${esc(c.nombre)}</span>
             </button>`;
@@ -110,6 +112,10 @@ window.AS_POS = (() => {
 
     const activeIds = (() => {
       if (heladosOnlyMode) {
+        if (!isGuestMode && catFilter) {
+          const subs = getSubCats(catFilter).map((s) => s.id);
+          return new Set([catFilter, ...subs]);
+        }
         const ids = new Set();
         const grp = isGuestMode ? postreTopCats : topCats.filter((c) => /helado|postre/i.test(c.nombre || ""));
         grp.forEach((dc) => {
@@ -118,7 +124,7 @@ window.AS_POS = (() => {
         });
         return ids;
       }
-      if (bebPostresOnlyMode && (!catFilter || catFilter === "__comidas__")) {
+      if (bebPostresOnlyMode && ((isGuestMode && q) || !catFilter || catFilter === "__comidas__")) {
         const ids = new Set();
         [...postreTopCats, ...drinkTopCats].forEach((dc) => {
           ids.add(dc.id);
@@ -126,7 +132,7 @@ window.AS_POS = (() => {
         });
         return ids;
       }
-      if (soloBodegonMode && (!catFilter || catFilter === "__postres__")) {
+      if (soloBodegonMode && ((isGuestMode && q) || !catFilter || catFilter === "__postres__")) {
         const ids = new Set();
         [...otherTopCats, ...drinkTopCats].forEach((dc) => {
           ids.add(dc.id);
