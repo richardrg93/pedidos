@@ -123,7 +123,13 @@
     if (!isBodegonOpenNow() && isHeladosOpenNow()) return "Cocina cerrada — solo Helados y Postres disponible.";
     return "Este sector está cerrado por el momento.";
   };
-  const fmtOpenStatusLabel = () => _fmtOpenStatusLabel({ bodOpen: isBodegonOpenNow(), helOpen: isHeladosOpenNow(), bebOpen: isBebidasOpenNow() });
+  const fmtOpenStatusLabel = () => _fmtOpenStatusLabel({
+    bodOpen: isBodegonOpenNow(),
+    helOpen: isHeladosOpenNow(),
+    bebOpen: isBebidasOpenNow(),
+    envOn: localCfg.envios_activos !== false,
+    retOn: localCfg.retiros_activos !== false,
+  });
 
   const syncLocalConfigUI = () => {
     const openNow = isLocalOpenNow();
@@ -212,7 +218,7 @@
     }
     const autoBtn = document.getElementById("btn-mode-auto");
     if (autoBtn) {
-      const dowKey = String(new Date().getDay());
+      const dowKey = String(getArNowParts().dow);
       const dHoy = getDayHorario(dowKey);
       const t1 = dHoy.t1_ini && dHoy.t1_fin ? `${dHoy.t1_ini}–${dHoy.t1_fin}` : "";
       const t2 = dHoy.t2_ini && dHoy.t2_fin ? `${dHoy.t2_ini}–${dHoy.t2_fin}` : "";

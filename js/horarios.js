@@ -102,12 +102,13 @@ window.AS_HORARIOS = (() => {
     }).join("");
   };
 
-  const fmtOpenStatusLabel = ({ bodOpen, helOpen, bebOpen = true }) => {
-    if (bodOpen && helOpen && bebOpen) return "🟢 Abierto ahora · Retiro y Envío";
-    if (!bodOpen && helOpen && bebOpen) return "🟢 Bebidas y Postres abierto";
-    if (!bodOpen && helOpen && !bebOpen) return "🟢 Helados y Postres abierto · Comidas cerrado";
-    if (bodOpen && !helOpen) return "🟢 Bodegón abierto · Helados y Postres cerrado";
-    if (!bodOpen && !helOpen && bebOpen) return "🟢 Bebidas y Extras abierto";
+  const fmtOpenStatusLabel = ({ bodOpen, helOpen, bebOpen = true, envOn = true, retOn = true }) => {
+    const chan = envOn && retOn ? "Retiro y Envío" : envOn ? "Solo Envío" : retOn ? "Solo Retiro" : "Solo carta";
+    if (bodOpen && helOpen && bebOpen) return `🟢 Abierto ahora · ${chan}`;
+    if (!bodOpen && helOpen && bebOpen) return `🟢 Bebidas y Postres · ${chan}`;
+    if (!bodOpen && helOpen && !bebOpen) return `🟢 Helados y Postres · ${chan}`;
+    if (bodOpen && !helOpen) return `🟢 Bodegón abierto · ${chan}`;
+    if (!bodOpen && !helOpen && bebOpen) return `🟢 Bebidas y Extras · ${chan}`;
     return "🔴 Cerrado ahora · Podés ver la carta";
   };
 
