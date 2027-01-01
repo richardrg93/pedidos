@@ -90,6 +90,7 @@ window.AS_CLIENTE = (() => {
     dirBannerHtml,
     buildAccountBodyHtml,
     pmLabel,
+    isAnySectorOpenNow,
   }) => {
     if (!sbClient || !isGuestMode) return;
     const listEl = document.getElementById("micuenta-list");
@@ -199,6 +200,7 @@ window.AS_CLIENTE = (() => {
             !p.pagado
               ? (() => {
                   const canGuestAdd =
+                    (typeof isAnySectorOpenNow !== "function" || isAnySectorOpenNow()) &&
                     est === "pendiente" &&
                     (p.estado || "pendiente") === "pendiente" &&
                     (p.items || []).every((i) => (i.estado_cocina || "pendiente") === "pendiente");

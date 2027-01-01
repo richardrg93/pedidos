@@ -4870,6 +4870,7 @@
     dirBannerHtml,
     buildAccountBodyHtml,
     pmLabel,
+    isAnySectorOpenNow,
   });
 
   const btnGoAdminSide = document.getElementById("btn-go-admin-side");
